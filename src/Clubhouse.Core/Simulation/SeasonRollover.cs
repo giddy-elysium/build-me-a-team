@@ -1,0 +1,126 @@
+using Clubhouse.Core.Competition;
+using Clubhouse.Core.Domain;
+
+namespace Clubhouse.Core.Simulation;
+
+/// <summary>
+/// Season-end processing as a sequence of ledger-guarded steps. Each step has its own key, so running the
+/// rollover again (retry, resume after a crash, or a second call) never duplicates payments, movements or fixtures.
+/// </summary>
+public static class SeasonRollover
+{
+    public sealed record Summary(int SeasonYear, IReadOnlyList<Honour> Honours);
+
+    public static bool IsSeasonComplete(World world, int seasonYear)
+        => world.Fixtures.Where(f => f.SeasonYear == seasonYear).All(f => f.Played);
+
+    public static Summary Run(World world)
+    {
+        int year = world.SeasonYear;
+        if (!IsSeasonComplete(world, year))
+            throw new InvalidOperationException($"Season {year} has unplayed fixtures; rollover refused.");
+
+        // Final tables are computed once and reused by every step (ledger guards make re-runs no-ops).
+        var finals = world.Competitions.ToDictionary(c => c.Id,
+            c => LeagueTable.Build(c, world.Fixtures.Where(f => f.SeasonYear == year && f.Competition == c.Id), world.Seed, year));
+
+        world.Ledger.Run($"rollover:{year}:finalise", () =>
+        {
+            foreach (var comp in world.Competitions)
+            {
+                var table = finals[comp.Id];
+                var rows = table.Select((r, i) => new SeasonTableRow(r.Club, i + 1, r.Played, r.Won, r.Drawn, r.Lost, r.GoalsFor, r.GoalsAgainst, r.Points)).ToList();
+                var top = TopScorer(world, comp);
+                world.SeasonRecords.Add(new SeasonRecord(year, comp.Id, rows, top.Id, top.Goals));
+                world.Honours.Add(new Honour(year, comp.Id, table[0].Club, HonourKind.Champion));
+                world.News.Add($"{year}/{(year + 1) % 100:00}: {world.Club(table[0].Club).Name} are {comp.Name} champions.");
+            }
+        });
+
+        world.Ledger.Run($"rollover:{year}:merit", () =>
+        {
+            foreach (var comp in world.Competitions)
+            {
+                var table = finals[comp.Id];
+                for (int i = 0; i < table.Count; i++)
+                    world.Post(table[i].Club, FinanceCategory.MeritPayment, comp.Economics.MeritPerPlace * (table.Count - i), $"rollover:{year}:merit");
+            }
+        });
+
+        world.Ledger.Run($"rollover:{year}:movement", () =>
+        {
+            var moves = new List<(ClubId Club, CompetitionId From, CompetitionId To, HonourKind Kind)>();
+            foreach (var rule in world.Movements)
+            {
+                var upper = finals[rule.Upper]; var lower = finals[rule.Lower];
+                foreach (var r in upper.Skip(upper.Count - rule.Relegated)) moves.Add((r.Club, rule.Upper, rule.Lower, HonourKind.Relegated));
+                foreach (var r in lower.Take(rule.Promoted)) moves.Add((r.Club, rule.Lower, rule.Upper, HonourKind.Promoted));
+            }
+            // Apply after computing everything so a club cannot move twice in one rollover.
+            foreach (var m in moves)
+            {
+                world.Competition(m.From).Clubs.Remove(m.Club);
+                world.Competition(m.To).Clubs.Add(m.Club);
+                world.Club(m.Club).Competition = m.To;
+                world.Honours.Add(new Honour(year, m.From, m.Club, m.Kind));
+                world.News.Add($"{world.Club(m.Club).Name} {(m.Kind == HonourKind.Promoted ? "promoted to" : "relegated to")} {world.Competition(m.To).Name}.");
+            }
+            foreach (var comp in world.Competitions)
+            {
+                comp.Clubs.Sort((a, b) => a.Value.CompareTo(b.Value));
+                if (comp.Clubs.Count != comp.Rules.Size)
+                    throw new InvalidOperationException($"{comp.Name} has {comp.Clubs.Count} clubs after movement, expected {comp.Rules.Size}.");
+            }
+        });
+
+        world.Ledger.Run($"rollover:{year}:reputation", () =>
+        {
+            foreach (var comp in world.Competitions)
+            {
+                var table = finals[comp.Id];
+                for (int i = 0; i < table.Count; i++)
+                {
+                    var club = world.Club(table[i].Club);
+                    var now = world.Competition(club.Competition).Economics;
+                    double posBonus = (table.Count / 2.0 - i) * 25;
+                    int target = now.ReputationFloor + 1200;
+                    club.Reputation = Math.Clamp((int)(club.Reputation + posBonus + (target - club.Reputation) * 0.1), 100, 10_000);
+                }
+            }
+        });
+
+        world.Ledger.Run($"rollover:{year}:budgets", () =>
+        {
+            foreach (var club in world.Clubs) Economics.SetBudgets(world, club);
+        });
+
+        foreach (var comp in world.Competitions)
+            world.Ledger.Run($"fixtures:{year + 1}:{comp.Id}", () =>
+                world.Fixtures.AddRange(FixtureGenerator.Generate(comp, year + 1, world.Seed, world.NextFixtureId)));
+
+        return new Summary(year, world.Honours.Where(h => h.SeasonYear == year).ToList());
+    }
+
+    private static (PersonId? Id, int Goals) TopScorer(World world, LeagueCompetition comp)
+    {
+        Player? best = null;
+        foreach (var c in comp.Clubs)
+            foreach (var p in world.Squad(c))
+                if (best is null || p.Goals > best.Goals) best = p;
+        return (best?.Id, best?.Goals ?? 0);
+    }
+
+    /// <summary>1 July: the new season begins. Archive last season's fixtures and reset season counters.</summary>
+    public static void StartNewSeason(World world)
+    {
+        int next = world.SeasonYear + 1;
+        world.Ledger.Run($"newseason:{next}", () =>
+        {
+            world.SeasonYear = next;
+            // Fixtures of finished seasons move to cold storage (S2: SQLite); summaries live in SeasonRecords.
+            world.Fixtures.RemoveAll(f => f.SeasonYear < next);
+            foreach (var p in world.Players)
+                if (p is not null) { p.Apps = 0; p.Goals = 0; p.SeasonYellows = 0; }
+        });
+    }
+}

@@ -1,0 +1,148 @@
+namespace Clubhouse.Core.Domain;
+
+// Typed, stable IDs. Never reused within a world (expensive-to-reverse decision; see wiki).
+public readonly record struct ClubId(int Value) { public override string ToString() => $"club-{Value}"; }
+public readonly record struct PersonId(int Value) { public override string ToString() => $"person-{Value}"; }
+public readonly record struct CompetitionId(int Value) { public override string ToString() => $"comp-{Value}"; }
+public readonly record struct FixtureId(int Value) { public override string ToString() => $"fixture-{Value}"; }
+public readonly record struct ContractId(int Value) { public override string ToString() => $"contract-{Value}"; }
+
+public enum Position : byte { GK, DF, MF, FW }
+
+public enum PersonKind : byte { Player, Manager }
+
+public sealed class Player
+{
+    public required PersonId Id { get; init; }
+    public required string FirstName { get; init; }
+    public required string LastName { get; init; }
+    public required DateOnly BirthDate { get; init; }
+    public required Position Position { get; init; }
+
+    // Attributes 1..20 stored compactly (scale assumption).
+    public byte Finishing, Passing, Tackling, Pace, Stamina, Positioning, Goalkeeping, Aggression;
+
+    /// <summary>Potential ability ceiling on the 1..20 scale.</summary>
+    public double Potential;
+
+    public double Fitness = 100;      // 0..100, match sharpness/energy
+    public double Morale = 60;        // 0..100
+    public DateOnly? InjuredUntil;
+    public int BanMatches;
+    public int SeasonYellows;
+    public bool Retired;
+    public ClubId? Club;              // denormalised from active contract for fast lookup
+    public DateOnly? FreeAgentSince;
+
+    // Season stats (reset at rollover; history archived to season records)
+    public int Apps, Goals;
+
+    public string Name => $"{FirstName[0]}. {LastName}";
+    public string FullName => $"{FirstName} {LastName}";
+
+    public int Age(DateOnly on)
+    {
+        int age = on.Year - BirthDate.Year;
+        if (on < BirthDate.AddYears(age)) age--;
+        return age;
+    }
+
+    /// <summary>Current ability (1..20) as a position-weighted blend of attributes.</summary>
+    public double Ability => Position switch
+    {
+        Position.GK => Goalkeeping * 0.7 + Positioning * 0.2 + Passing * 0.1,
+        Position.DF => Tackling * 0.35 + Positioning * 0.3 + Pace * 0.15 + Passing * 0.1 + Stamina * 0.1,
+        Position.MF => Passing * 0.35 + Tackling * 0.15 + Stamina * 0.2 + Positioning * 0.1 + Finishing * 0.1 + Pace * 0.1,
+        _ => Finishing * 0.4 + Pace * 0.2 + Positioning * 0.25 + Passing * 0.1 + Stamina * 0.05,
+    };
+
+    public bool IsAvailable(DateOnly on) => !Retired && BanMatches == 0 && (InjuredUntil is null || InjuredUntil <= on);
+}
+
+public sealed class Manager
+{
+    public required PersonId Id { get; init; }
+    public required string FirstName { get; init; }
+    public required string LastName { get; init; }
+    public required DateOnly BirthDate { get; init; }
+    public int Reputation;            // 0..10000
+    public ClubId? Club;
+    public string Name => $"{FirstName} {LastName}";
+}
+
+public enum ContractStatus : byte { Active, Expired, Terminated }
+
+public sealed class Contract
+{
+    public required ContractId Id { get; init; }
+    public required PersonId Person { get; init; }
+    public required ClubId Club { get; init; }
+    public required DateOnly Start { get; init; }
+    public DateOnly End;
+    public long WeeklyWage;
+    public ContractStatus Status = ContractStatus.Active;
+}
+
+public enum StandSide : byte { North, East, South, West }
+public enum StandStatus : byte { Open, UnderConstruction, Closed }
+
+public sealed class Stand
+{
+    public required StandSide Side { get; init; }
+    public int Capacity;
+    public double Condition = 0.9;
+    public StandStatus Status = StandStatus.Open;
+    public int ClosedSeats;
+    public int OpenCapacity => Status == StandStatus.Closed ? 0 : Math.Max(0, Capacity - ClosedSeats);
+}
+
+public enum Formation : byte { F442, F433, F4231, F352, F532 }
+public enum Pressing : byte { Low, Medium, High }
+public enum Tempo : byte { Slow, Normal, Fast }
+public enum DefensiveLine : byte { Deep, Normal, High }
+
+public sealed record Tactic(Formation Formation, Pressing Pressing, Tempo Tempo, DefensiveLine Line)
+{
+    public static readonly Tactic Default = new(Formation.F442, Pressing.Medium, Tempo.Normal, DefensiveLine.Normal);
+
+    public (int Df, int Mf, int Fw) Shape => Formation switch
+    {
+        Formation.F442 => (4, 4, 2),
+        Formation.F433 => (4, 3, 3),
+        Formation.F4231 => (4, 5, 1),
+        Formation.F352 => (3, 5, 2),
+        _ => (5, 3, 2),
+    };
+}
+
+public sealed class Club
+{
+    public required ClubId Id { get; init; }
+    public required string Name { get; init; }
+    public required string ShortName { get; init; }
+    public CompetitionId Competition;
+    public int Reputation;             // 0..10000
+    public long Balance;
+    public long WageBudget;            // weekly
+    public long TransferBudget;
+    public PersonId? Manager;
+    public Tactic Tactic = Tactic.Default;
+    public Stand[] Stands = [];
+    public int TotalOpenCapacity => Stands.Sum(s => s.OpenCapacity);
+}
+
+public enum FinanceCategory : byte
+{
+    GateReceipts, CentralDistribution, MeritPayment, Commercial, PlayerWages, StaffWages,
+    TransferFee, Construction, Maintenance, Severance, SigningOn
+}
+
+public readonly record struct FinanceTxn(DateOnly Date, ClubId Club, FinanceCategory Category, long Amount, string? OpKey);
+
+public enum HonourKind : byte { Champion, Promoted, Relegated }
+
+public sealed record Honour(int SeasonYear, CompetitionId Competition, ClubId Club, HonourKind Kind);
+
+public sealed record SeasonTableRow(ClubId Club, int Position, int Played, int Won, int Drawn, int Lost, int GoalsFor, int GoalsAgainst, int Points);
+
+public sealed record SeasonRecord(int SeasonYear, CompetitionId Competition, IReadOnlyList<SeasonTableRow> Table, PersonId? TopScorer, int TopScorerGoals);
