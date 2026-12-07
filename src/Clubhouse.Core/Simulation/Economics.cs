@@ -20,11 +20,32 @@ public static class Economics
 
     private static long TierWageBase(int tier) => tier switch { 1 => 50_000, 2 => 9_000, 3 => 2_200, _ => 600 };
 
-    /// <summary>Weekly wage a player of this ability expects at a club in this tier.</summary>
-    public static long MarketWage(double ability, int tier)
+    /// <summary>
+    /// Weekly wage a player of this ability expects at a club in this tier. Ability is priced against the division's
+    /// current level (<paramref name="level"/>; the tier's typical level when 0), so a player who is average for the
+    /// division earns the division's typical wage however abilities drift over the years.
+    /// </summary>
+    public static long MarketWage(double ability, int tier, double level = 0)
     {
-        double w = TierWageBase(tier) * Math.Pow(Math.Max(1, ability) / TierLevel(tier), 3);
+        double w = TierWageBase(tier) * Math.Pow(Math.Max(1, ability) / (level > 0 ? level : TierLevel(tier)), 3);
         return Math.Max(250, (long)Math.Round(w / 50) * 50);
+    }
+
+    /// <summary>Market wage for a player at this club, priced against its division's current level.</summary>
+    public static long MarketWage(World world, double ability, ClubId club)
+    {
+        var comp = world.Competition(world.Club(club).Competition);
+        return MarketWage(ability, comp.Tier, comp.Level);
+    }
+
+    /// <summary>Average best-XI ability across a division's clubs.</summary>
+    public static double DivisionLevel(World world, LeagueCompetition comp)
+        => comp.Clubs.Select(c => world.Squad(c).Select(p => p.Ability).OrderByDescending(a => a).Take(11).DefaultIfEmpty(0).Average()).Average();
+
+    /// <summary>Pre-season: measure every division's level (used to price wages).</summary>
+    public static void UpdateDivisionLevels(World world)
+    {
+        foreach (var comp in world.Competitions) comp.Level = DivisionLevel(world, comp);
     }
 
     public static int Attendance(Club club, LeagueCompetition comp, double noise)
@@ -51,11 +72,12 @@ public static class Economics
         var comp = world.Competition(club.Competition);
         long revenue = ProjectedSeasonRevenue(club, comp);
         long weekly = (long)(revenue * comp.Economics.WageToRevenueRatio / 52);
-        if (club.Balance < 0) weekly = (long)(weekly * 0.9); // indebted clubs are held tighter
+        // Indebted clubs are held tighter, the more so the deeper the debt (10% to 30% off), so they run a surplus.
+        if (club.Balance < 0) weekly = (long)(weekly * (1 - Math.Min(0.3, 0.1 + -club.Balance / (double)Math.Max(1, revenue) * 0.5)));
 
         if (initial)
         {
-            long currentWages = world.Squad(club.Id).Sum(p => world.ActiveContract(p.Id)?.WeeklyWage ?? 0);
+            long currentWages = WeeklyWageBill(world, club.Id);
             weekly = Math.Max(weekly, (long)(currentWages * 1.05));
             club.Balance = revenue / 5;
         }
@@ -63,6 +85,39 @@ public static class Economics
         club.TransferBudget = Math.Max(0, club.Balance * 2 / 5);
     }
 
-    public static long WeeklyWageBill(World world, ClubId club)
+    /// <summary>Everything the wage budget covers: players, key staff and the manager.</summary>
+    public static long WeeklyWageBill(World world, ClubId club) => PlayerWageBill(world, club) + StaffWageBill(world, club);
+
+    public static long PlayerWageBill(World world, ClubId club)
         => world.Squad(club).Sum(p => world.ActiveContract(p.Id)?.WeeklyWage ?? 0);
+
+    /// <summary>Key staff plus the permanent manager.</summary>
+    public static long StaffWageBill(World world, ClubId clubId)
+    {
+        var club = world.Club(clubId);
+        long total = 0;
+        foreach (var s in club.StaffByRole)
+            if (s is { } id) total += world.ActiveContract(id)?.WeeklyWage ?? 0;
+        if (club.Manager is { } m) total += world.ActiveContract(m)?.WeeklyWage ?? 0;
+        return total;
+    }
+
+    private static long StaffTierBase(int tier) => tier switch { 1 => 6_000, 2 => 1_500, 3 => 600, _ => 300 };
+
+    /// <summary>Weekly wage a staff member of this quality (1..20) expects in this tier.</summary>
+    public static long StaffMarketWage(double quality, int tier)
+    {
+        double w = StaffTierBase(tier) * Math.Pow(Math.Max(1, quality) / TierLevel(tier), 2);
+        return Math.Max(200, (long)Math.Round(w / 50) * 50);
+    }
+
+    /// <summary>Weekly wage for a manager of this reputation in this tier.</summary>
+    public static long ManagerWage(int reputation, int tier)
+    {
+        long b = tier switch { 1 => 25_000, 2 => 4_000, 3 => 1_200, _ => 600 };
+        return Math.Max(300, (long)Math.Round(b * (0.5 + reputation / 8000.0) / 50) * 50);
+    }
+
+    /// <summary>Share of projected revenue spent on overheads (non-key staff, travel, utilities).</summary>
+    public const double RunningCostShare = 0.18;
 }

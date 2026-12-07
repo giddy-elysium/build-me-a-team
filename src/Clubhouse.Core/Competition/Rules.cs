@@ -43,6 +43,8 @@ public sealed class LeagueCompetition
     public required CompetitionRules Rules { get; init; }
     public required DivisionEconomics Economics { get; init; }
     public DetailLevel Detail = DetailLevel.Full;
+    /// <summary>The division's current playing level: average best-XI ability of its clubs, measured each pre-season (0 = not yet measured).</summary>
+    public double Level;
     /// <summary>Clubs in this division for the current/next season, ordered by ClubId.</summary>
     public List<ClubId> Clubs = [];
 }

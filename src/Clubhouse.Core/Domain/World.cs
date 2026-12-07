@@ -16,6 +16,12 @@ public sealed class World
     public readonly List<Club> Clubs = [];
     public readonly List<Player?> Players = [];      // index = PersonId.Value (managers share the ID space, slot is null here)
     public readonly List<Manager?> Managers = [];    // index = PersonId.Value
+    public readonly List<Staff?> Staff = [];         // index = PersonId.Value
+    public readonly List<ManagerStint> Stints = [];  // every manager's spell at every club
+    /// <summary>The human player's career; null in a pure AI world.</summary>
+    public PlayerCareer? Career;
+    /// <summary>Club-days without a permanent manager, and all club-days simulated (for the 95% plausibility rule).</summary>
+    public long ManagerlessClubDays, ClubDays;
     public readonly List<Contract> Contracts = [];   // index = ContractId.Value
     public readonly List<LeagueCompetition> Competitions = [];
     public readonly List<MovementRule> Movements = [];
@@ -28,13 +34,16 @@ public sealed class World
 
     private int _nextFixtureId;
 
-    public int NextPersonId() { Players.Add(null); Managers.Add(null); return Players.Count - 1; }
+    public int NextPersonId() { Players.Add(null); Managers.Add(null); Staff.Add(null); return Players.Count - 1; }
     public FixtureId NextFixtureId() => new(_nextFixtureId++);
     public int FixtureIdCounter { get => _nextFixtureId; set => _nextFixtureId = value; }
 
     public Club Club(ClubId id) => Clubs[id.Value];
     public Player Player(PersonId id) => Players[id.Value] ?? throw new KeyNotFoundException(id.ToString());
     public LeagueCompetition Competition(CompetitionId id) => Competitions[id.Value];
+    public Manager Manager(PersonId id) => Managers[id.Value] ?? throw new KeyNotFoundException(id.ToString());
+    public Staff StaffMember(PersonId id) => Staff[id.Value] ?? throw new KeyNotFoundException(id.ToString());
+    public int Tier(ClubId club) => Competition(Club(club).Competition).Tier;
 
     public IEnumerable<Player> ActivePlayers => Players.Where(p => p is { Retired: false })!;
 
@@ -93,7 +102,7 @@ public sealed class World
         Finance.Add(new FinanceTxn(Date, club, cat, amount, opKey));
     }
 
-    public string PersonName(PersonId id) => Players[id.Value]?.Name ?? Managers[id.Value]?.Name ?? id.ToString();
+    public string PersonName(PersonId id) => Players[id.Value]?.Name ?? Managers[id.Value]?.Name ?? Staff[id.Value]?.Name ?? id.ToString();
 
     /// <summary>
     /// Canonical hash of the hot state. Used for determinism checks, save verification and replay bisection.
@@ -108,6 +117,14 @@ public sealed class World
             h.Add(c.Id.Value); h.Add(c.Competition.Value); h.Add(c.Reputation); h.Add(c.Balance);
             h.Add(c.WageBudget); h.Add(c.TransferBudget); h.Add(c.Manager?.Value ?? -1);
             foreach (var s in c.Stands) { h.Add(s.Capacity); h.Add((int)s.Status); h.Add(s.ClosedSeats); h.Add(s.Condition); }
+            foreach (var s in c.StaffByRole) h.Add(s?.Value ?? -1);
+            h.Add(c.Caretaker?.Value ?? -1); h.Add(c.VacantSince?.DayNumber ?? -1); h.Add(c.HireDecisionDate?.DayNumber ?? -1); h.Add(c.CurrentStint ?? -1);
+            var b = c.Board;
+            h.Add(b.Ambition); h.Add(b.Patience); h.Add(b.Prudence); h.Add(b.Wealth); h.Add(b.SquadRank); h.Add(b.ExpectedPpg);
+            h.Add(b.Confidence); h.Add(b.Results); h.Add(b.Finances); h.Add(b.ObjectivesScore); h.Add(b.MatchesInCharge);
+            h.Add(b.UltimatumMatchesLeft ?? -1); h.Add(b.WarningSent); h.Add(b.WageBillAtAppointment); h.Add(b.WageWarningSent); h.Add(b.WageBreachMonths);
+            foreach (var pts in b.RecentPoints) h.Add(pts);
+            foreach (var o in b.Objectives) { h.Add((int)o.Kind); h.Add(o.Target); h.Add((int)o.Importance); h.Add((int)o.Status); }
         }
         foreach (var p in Players)
         {
@@ -118,9 +135,20 @@ public sealed class World
             h.Add(p.Fitness); h.Add(p.Morale); h.Add(p.InjuredUntil?.DayNumber ?? -1); h.Add(p.BanMatches);
             h.Add(p.SeasonYellows); h.Add(p.Apps); h.Add(p.Goals);
         }
-        foreach (var m in Managers) if (m is not null) { h.Add(m.Id.Value); h.Add(m.Club?.Value ?? -1); h.Add(m.Reputation); }
-        foreach (var c in Contracts) { h.Add(c.Id.Value); h.Add(c.Person.Value); h.Add(c.Club.Value); h.Add(c.End.DayNumber); h.Add(c.WeeklyWage); h.Add((int)c.Status); }
-        foreach (var comp in Competitions) { h.Add(comp.Id.Value); foreach (var c in comp.Clubs) h.Add(c.Value); }
+        foreach (var m in Managers) if (m is not null) { h.Add(m.Id.Value); h.Add(m.Club?.Value ?? -1); h.Add(m.Reputation); h.Add(m.Retired); h.Add(m.UnemployedSince?.DayNumber ?? -1); }
+        foreach (var s in Staff)
+            if (s is not null) { h.Add(s.Id.Value); h.Add((int)s.Role); h.Add(s.Club?.Value ?? -1); h.Add(s.Retired); h.Add(s.Coaching); h.Add(s.Tactical); h.Add(s.Judging); h.Add(s.Medical); h.Add(s.Youth); }
+        foreach (var st in Stints) { h.Add(st.Manager.Value); h.Add(st.Club.Value); h.Add(st.Start.DayNumber); h.Add(st.End?.DayNumber ?? -1); h.Add((int)st.EndReason); h.Add(st.Played); h.Add(st.Won); h.Add(st.Drawn); h.Add(st.Lost); h.Add(st.ExpectedPoints); }
+        h.Add(ManagerlessClubDays); h.Add(ClubDays);
+        if (Career is { } career)
+        {
+            h.Add(career.Manager.Value); h.Add(career.Club?.Value ?? -1); h.Add(career.Inbox.Count); h.Add(career.DepartmentLog.Count);
+            foreach (var (d, del) in career.Delegations) { h.Add((int)d); h.Add((int)del.Mode); h.Add(del.ApprovalLimit); }
+            foreach (var i in career.Inbox) { h.Add((int)i.Decision); h.Add((int)i.Outcome); h.Add(i.Subject); }
+            foreach (var a in career.Applications) h.Add(a);
+        }
+        foreach (var c in Contracts) { h.Add(c.Id.Value); h.Add((int)c.Kind); h.Add(c.Person.Value); h.Add(c.Club.Value); h.Add(c.End.DayNumber); h.Add(c.WeeklyWage); h.Add((int)c.Status); }
+        foreach (var comp in Competitions) { h.Add(comp.Id.Value); h.Add(comp.Level); foreach (var c in comp.Clubs) h.Add(c.Value); }
         foreach (var f in Fixtures) { h.Add(f.Id.Value); h.Add(f.Date.DayNumber); h.Add(f.Home.Value); h.Add(f.Away.Value); h.Add(f.Played); h.Add(f.HomeGoals); h.Add(f.AwayGoals); h.Add(f.Attendance); }
         h.Add(Finance.Count);
         foreach (var t in Finance) { h.Add(t.Club.Value); h.Add((int)t.Category); h.Add(t.Amount); }

@@ -34,6 +34,7 @@ dotnet run -c Release --project src/Clubhouse.Headless -- match --seed 7
 | `match --seed S` | Print one full match with commentary and a statistics table |
 | `simulate --seed S --seasons N` | Play N seasons and print each season's champions, promotions, relegations and top scorers, then the world hash |
 | `benchmark --seed S --seasons N` | Time matches, days, weeks and seasons, measure memory, and check that the world stays plausible (default 20 seasons). Exits with an error if a check fails |
+| `career --seed S --seasons N [--club C] [--verbose]` | Play a career with every department delegated: board feedback, sackings, job applications and offers, then the career record. `C` is a club index; `--verbose` prints every inbox item that stopped time |
 
 Run them with `dotnet run -c Release --project src/Clubhouse.Headless -- <command>`. The same seed always gives the same world and the same hash.
 
@@ -52,6 +53,9 @@ CI runs all of these on every pull request, then checks determinism and runs the
 | Folder | Contents |
 | --- | --- |
 | `src/Clubhouse.Core` | The simulation: world, competitions, match engine, economics, season rollover. No UI or I/O |
+| `src/Clubhouse.Core/Clubs` | Key staff, hiring and dismissal, department quality, the inbox |
+| `src/Clubhouse.Core/Boards` | Board objectives, confidence and dismissal |
+| `src/Clubhouse.Core/Careers` | The player's career, delegation, the jobs market and Continue |
 | `src/Clubhouse.Headless` | The command-line runner |
 | `tests/Clubhouse.Tests` | Unit tests and acceptance tests named after the wiki's AC IDs |
 

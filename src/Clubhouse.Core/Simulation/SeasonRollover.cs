@@ -1,3 +1,4 @@
+using Clubhouse.Core.Boards;
 using Clubhouse.Core.Competition;
 using Clubhouse.Core.Domain;
 
@@ -46,6 +47,9 @@ public static class SeasonRollover
                     world.Post(table[i].Club, FinanceCategory.MeritPayment, comp.Economics.MeritPerPlace * (table.Count - i), $"rollover:{year}:merit");
             }
         });
+
+        // Board season-end review: objective outcomes, rule 3 dismissals, manager reputations (judged in the division just played).
+        world.Ledger.Run($"rollover:{year}:board", () => BoardRoom.SeasonEnd(world, finals));
 
         world.Ledger.Run($"rollover:{year}:movement", () =>
         {

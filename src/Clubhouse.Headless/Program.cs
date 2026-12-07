@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using Clubhouse.Core.Careers;
 using Clubhouse.Core.Competition;
 using Clubhouse.Core.Domain;
 using Clubhouse.Core.Generation;
@@ -16,14 +17,61 @@ switch (cmd)
     case "match": RunMatch(); break;
     case "simulate": RunSimulate(); break;
     case "benchmark": RunBenchmark(); break;
+    case "career": RunCareer(); break;
     default:
         Console.WriteLine("""
             clubhouse-headless <command> [options]
               match      --seed S              Print one full-detail match with commentary and stats
               simulate   --seed S --seasons N  Simulate N seasons; print honours, movements and world hash
               benchmark  --seed S --seasons N  Time match/day/week/season, memory, and plausibility checks
+              career     --seed S --seasons N [--club C] [--verbose]
+                                               Play a career with every department delegated: board feedback, sackings,
+                                               job applications and offers. C is a club index (default: first club in tier 2)
             """);
         break;
+}
+
+void RunCareer()
+{
+    var world = WorldGenerator.Generate(seed);
+    var sim = new GameSimulator(world);
+    var start = world.Club(args.Contains("--club") ? new ClubId((int)Arg("--club", 0)) : world.Competitions[1].Clubs[0]);
+    bool verbose = args.Contains("--verbose");
+    var career = CareerCommands.Start(world, start.Id);
+    var me = world.Manager(career.Manager);
+    Console.WriteLine($"{me.Name} takes over {start.Name} ({world.Competition(start.Competition).Name}), reputation {me.Reputation:N0}.");
+    Console.WriteLine("Every department is delegated (Automatic). Decisions are approved, offers accepted, and every vacancy applied for while out of work.");
+    Console.WriteLine();
+
+    var end = new DateOnly(world.SeasonYear + seasons, 7, 1);
+    while (world.Date < end)
+    {
+        var stop = CareerCommands.Continue(sim, end.DayNumber - world.Date.DayNumber);
+        foreach (var item in stop.StoppedOn)
+        {
+            bool headline = item.Category is InboxCategory.Welcome or InboxCategory.Jobs
+                            || item.Title.StartsWith("Dismissed", StringComparison.Ordinal) || item.Title.StartsWith("Ultimatum", StringComparison.Ordinal)
+                            || item.Title.StartsWith("The board is concerned", StringComparison.Ordinal) || item.Title.StartsWith("End-of-season", StringComparison.Ordinal);
+            if (!headline && !verbose) continue;
+            Console.WriteLine($"{item.Date:yyyy-MM-dd}  {item.Title}");
+            if (verbose || item.Title.StartsWith("Dismissed", StringComparison.Ordinal) || item.Title.StartsWith("End-of-season", StringComparison.Ordinal))
+                foreach (var line in item.Body.Split('\n')) Console.WriteLine($"            {line}");
+        }
+        foreach (var d in career.PendingDecisions.ToList()) Delegates.Resolve(world, d.Id, approve: true);
+        if (career.Club is null)
+            foreach (var v in ManagerMarket.Vacancies(world))
+                if (!career.Applications.Contains(v.Club.Value) && me.Reputation >= v.RequiredReputation) CareerCommands.Apply(world, v.Club);
+    }
+
+    Console.WriteLine();
+    Console.WriteLine($"Career of {me.Name} (reputation {me.Reputation:N0}):");
+    Console.WriteLine($"{"Club",-26}{"From",-12}{"To",-12}{"P",4}{"W",4}{"D",4}{"L",4}{"PPG",6}{"vs exp",8}  Ended");
+    foreach (var s in world.Stints.Where(s => s.Manager == me.Id))
+        Console.WriteLine($"{world.Club(s.Club).Name,-26}{s.Start,-12:yyyy-MM-dd}{(s.End is { } e ? e.ToString("yyyy-MM-dd") : "-"),-12}{s.Played,4}{s.Won,4}{s.Drawn,4}{s.Lost,4}{s.Ppg,6:0.00}{s.PpgVsExpected,8:+0.00;-0.00}  {(s.EndReason == StintEnd.Current ? "in charge" : s.EndDetail ?? s.EndReason.ToString())}");
+    int aiSackings = world.Stints.Count(s => s.EndReason == StintEnd.Dismissed && s.Manager != me.Id);
+    Console.WriteLine();
+    Console.WriteLine($"Across the world: {aiSackings} other managers dismissed in {seasons} seasons.");
+    Console.WriteLine($"World hash: {world.ComputeHash():X16}");
 }
 
 long Arg(string name, long fallback)
@@ -155,9 +203,13 @@ void RunBenchmark()
     Console.WriteLine($"Memory:          peak working set {proc.PeakWorkingSet64 / 1048576.0:0} MB, managed heap {peakManaged / 1048576.0:0} MB");
     Console.WriteLine($"State size:      {world.Players.Count} person slots, {world.Contracts.Count} contracts, {world.Finance.Count} finance txns, {world.Ledger.Count} ledger keys");
 
-    Console.WriteLine("\nSeason  Players  Free  Squad(min-max)  XI T1/T3   InDebt  MinBalance       Goals/g  Problems");
+    Console.WriteLine("\nSeason  Players  Free  Squad(min-max)  XI T1/T3   InDebt  MinBalance       Goals/g  Sacked  MgrPool  StaffVac  Problems");
     foreach (var s in snapshots)
-        Console.WriteLine($"{s.SeasonYear,-7} {s.ActivePlayers,7} {s.FreeAgents,5}  {s.MinSquad,5}-{s.MaxSquad,-8}  {s.AvgAbilityTier1,4:0.0}/{s.AvgAbilityTier3,-4:0.0}  {s.ClubsInDebt,6}  {s.MinBalance,15:N0}  {s.GoalsPerGame,7:0.00}  {(s.Problems.Count == 0 ? "-" : string.Join("; ", s.Problems))}");
+        Console.WriteLine($"{s.SeasonYear,-7} {s.ActivePlayers,7} {s.FreeAgents,5}  {s.MinSquad,5}-{s.MaxSquad,-8}  {s.AvgAbilityTier1,4:0.0}/{s.AvgAbilityTier3,-4:0.0}  {s.ClubsInDebt,6}  {s.MinBalance,15:N0}  {s.GoalsPerGame,7:0.00}  {s.DismissalsLastYear,6}  {s.UnemployedManagers,7}  {s.StaffVacancies,8}  {(s.Problems.Count == 0 ? "-" : string.Join("; ", s.Problems))}");
+    var dismissed = world.Stints.Where(x => x.EndReason == StintEnd.Dismissed).ToList();
+    Console.WriteLine($"\nManagers: {dismissed.Count} dismissals in {seasons} seasons; permanent manager in place {1 - world.ManagerlessClubDays / (double)world.ClubDays:0.0%} of club-days");
+    foreach (var g in dismissed.GroupBy(x => x.EndDetail).OrderByDescending(g => g.Count()))
+        Console.WriteLine($"  {g.Count(),4}  {g.Key}");
 
     int failing = snapshots.Count(s => s.Problems.Count > 0);
     Console.WriteLine($"\nPlausibility: {(failing == 0 ? "PASS" : $"FAIL ({failing} season(s) with problems)")}");
