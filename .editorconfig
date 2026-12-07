@@ -1,0 +1,64 @@
+# Code style for Clubhouse. `dotnet format --verify-no-changes` (run by CI) checks against this file.
+root = true
+
+[*]
+charset = utf-8
+end_of_line = lf
+insert_final_newline = true
+trim_trailing_whitespace = true
+indent_style = space
+indent_size = 4
+
+[*.{json,yml,yaml,props,targets,csproj}]
+indent_size = 2
+
+[*.md]
+trim_trailing_whitespace = false
+
+[*.sln]
+end_of_line = crlf
+indent_style = tab
+
+[*.cs]
+# Layout: the simulation code keeps short statements and blocks on one line where it reads better.
+csharp_preserve_single_line_statements = true
+csharp_preserve_single_line_blocks = true
+csharp_new_line_before_open_brace = all
+csharp_new_line_before_else = true
+csharp_new_line_before_catch = true
+csharp_new_line_before_finally = true
+csharp_new_line_before_members_in_object_initializers = false
+csharp_new_line_before_members_in_anonymous_types = false
+csharp_indent_case_contents = true
+csharp_indent_switch_labels = true
+
+# Language preferences
+csharp_style_namespace_declarations = file_scoped:warning
+csharp_style_var_for_built_in_types = true:suggestion
+csharp_style_var_when_type_is_apparent = true:suggestion
+csharp_prefer_braces = when_multiline:suggestion
+dotnet_sort_system_directives_first = true
+dotnet_style_qualification_for_field = false:suggestion
+dotnet_style_qualification_for_property = false:suggestion
+dotnet_style_qualification_for_method = false:suggestion
+
+# Naming: PascalCase for types and public members, _camelCase for private fields.
+dotnet_naming_rule.private_fields_underscore.severity = suggestion
+dotnet_naming_rule.private_fields_underscore.symbols = private_fields
+dotnet_naming_rule.private_fields_underscore.style = underscore_camel
+dotnet_naming_symbols.private_fields.applicable_kinds = field
+dotnet_naming_symbols.private_fields.applicable_accessibilities = private
+dotnet_naming_style.underscore_camel.required_prefix = _
+dotnet_naming_style.underscore_camel.capitalization = camel_case
+
+# Determinism: the simulation must never use System.Random or the clock (see Rng.cs).
+dotnet_diagnostic.CA5394.severity = warning
+
+# Hot simulation state uses public fields on purpose (compact, allocation-free access at large-world scale).
+dotnet_diagnostic.CA1051.severity = none
+# Configuration records spell out every rule value, including defaults such as PointsLoss = 0.
+dotnet_diagnostic.CA1805.severity = none
+
+[tests/**.cs]
+# Test names read as sentences: Given_when_then.
+dotnet_diagnostic.CA1707.severity = none

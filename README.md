@@ -1,0 +1,79 @@
+# Clubhouse
+
+[![CI](https://github.com/giddy-elysium/build-me-a-team/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/giddy-elysium/build-me-a-team/actions/workflows/ci.yml)
+[![Latest release](https://img.shields.io/github/v/tag/giddy-elysium/build-me-a-team?label=version&sort=semver)](CHANGELOG.md)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+[![.NET 10](https://img.shields.io/badge/.NET-10-512BD4?logo=dotnet&logoColor=white)](global.json)
+[![Dependabot](https://img.shields.io/badge/Dependabot-enabled-025E8C?logo=dependabot&logoColor=white)](.github/dependabot.yml)
+[![Keep a Changelog v2.0.0](https://img.shields.io/badge/changelog-Keep%20a%20Changelog%20v2.0.0-%23E05735)](CHANGELOG.md)
+
+Clubhouse is a text-first, single-player football club management game for Windows.
+
+You run the whole club: the first team, recruitment, staff, finances and the stadium. The board sets your budget and can sack you, and your career carries on in the same living world when it does.
+
+The simulation core works today and runs from the command line. The desktop app (Avalonia) comes later in the [milestones](https://github.com/giddy-elysium/build-me-a-team/wiki/Milestones-and-Acceptance-Criteria).
+
+## Getting Started
+
+### Requirements
+
+- **.NET SDK 10** (10.0.100 or later). The version is pinned in `global.json`. On Windows: `winget install --id Microsoft.DotNet.SDK.10 --source winget`.
+
+### Build, test and run
+
+```bash
+dotnet build -c Release
+dotnet test -c Release
+dotnet run -c Release --project src/Clubhouse.Headless -- match --seed 7
+```
+
+### Headless commands
+
+| Command | What it does |
+| --- | --- |
+| `match --seed S` | Print one full match with commentary and a statistics table |
+| `simulate --seed S --seasons N` | Play N seasons and print each season's champions, promotions, relegations and top scorers, then the world hash |
+| `benchmark --seed S --seasons N` | Time matches, days, weeks and seasons, measure memory, and check that the world stays plausible (default 20 seasons). Exits with an error if a check fails |
+
+Run them with `dotnet run -c Release --project src/Clubhouse.Headless -- <command>`. The same seed always gives the same world and the same hash.
+
+### Checks
+
+| Command | What it does |
+| --- | --- |
+| `dotnet format --verify-no-changes` | Check formatting and code style against `.editorconfig` (`dotnet format` fixes it) |
+| `dotnet build -c Release -warnaserror` | Build with compiler and analyzer warnings treated as errors |
+| `dotnet test -c Release --collect:"XPlat Code Coverage"` | Run the tests and collect coverage |
+
+CI runs all of these on every pull request, then checks determinism and runs the 20-season benchmark. Each run's summary shows the test count, coverage, the world hash and the benchmark results.
+
+## Project layout
+
+| Folder | Contents |
+| --- | --- |
+| `src/Clubhouse.Core` | The simulation: world, competitions, match engine, economics, season rollover. No UI or I/O |
+| `src/Clubhouse.Headless` | The command-line runner |
+| `tests/Clubhouse.Tests` | Unit tests and acceptance tests named after the wiki's AC IDs |
+
+## Documentation
+
+The design lives in the [wiki](https://github.com/giddy-elysium/build-me-a-team/wiki):
+
+- [Design brief and the normal week](https://github.com/giddy-elysium/build-me-a-team/wiki/Design-Brief-and-Normal-Week): what you do as manager, delegation, matchday and the stadium.
+- [League format and board oversight](https://github.com/giddy-elysium/build-me-a-team/wiki/League-Format-and-Board-Oversight): the divisions, finances, board expectations and dismissal.
+- [Architecture and database](https://github.com/giddy-elysium/build-me-a-team/wiki/Architecture-and-Database): modules, the daily pipeline, saves and performance targets.
+- [Assumptions and decisions](https://github.com/giddy-elysium/build-me-a-team/wiki/Assumptions-and-Decisions): what was decided, and why.
+
+Docs that must match your checked-out version stay in [docs/](docs/README.md).
+
+## Roadmap
+
+[Milestones and acceptance criteria](https://github.com/giddy-elysium/build-me-a-team/wiki/Milestones-and-Acceptance-Criteria): each milestone's contents, the order they build in, and the Given/When/Then criteria that decide when each one is done.
+
+## Contributing
+
+See the [contributing guide](docs/CONTRIBUTING.md) for the workflow, the tests each change needs, pull request titles, the changelog and releasing.
+
+## License
+
+[MIT](LICENSE)

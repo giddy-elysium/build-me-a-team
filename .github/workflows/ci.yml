@@ -1,0 +1,98 @@
+name: CI
+
+on:
+  push:
+    branches: [main, "release/**"]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  DOTNET_NOLOGO: "true"
+  DOTNET_CLI_TELEMETRY_OPTOUT: "1"
+
+jobs:
+  build:
+    # Windows: the game ships for Windows, and determinism (same seed, same world hash) is checked on the target OS.
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v5
+        with:
+          global-json-file: global.json
+      - uses: actions/cache@v5
+        with:
+          path: ~/.nuget/packages
+          key: nuget-${{ runner.os }}-${{ hashFiles('**/*.csproj', 'Directory.Build.props', 'global.json') }}
+          restore-keys: nuget-${{ runner.os }}-
+      - run: dotnet restore
+      - name: Lint (formatting and code style)
+        run: dotnet format --verify-no-changes --no-restore
+      - name: Build (any compiler or analyzer warning fails)
+        run: dotnet build -c Release --no-restore -warnaserror
+      - name: Test with coverage
+        run: |
+          set -o pipefail
+          dotnet test -c Release --no-build --collect:"XPlat Code Coverage" --results-directory coverage 2>&1 | tee test-output.txt
+      - name: Check coverage minimums
+        run: |
+          file=$(find coverage -name coverage.cobertura.xml | head -1)
+          lines=$(grep -oP '<coverage line-rate="\K[0-9.]+' "$file")
+          branches=$(grep -oP '<coverage [^>]*branch-rate="\K[0-9.]+' "$file")
+          echo "LINES=$(awk -v r="$lines" 'BEGIN { printf "%.1f", r * 100 }')" >> "$GITHUB_ENV"
+          echo "BRANCHES=$(awk -v r="$branches" 'BEGIN { printf "%.1f", r * 100 }')" >> "$GITHUB_ENV"
+          awk -v l="$lines" -v b="$branches" 'BEGIN { if (l < 0.90 || b < 0.85) { print "::error::Coverage below the minimum (90% lines, 85% branches): lines " l * 100 "%, branches " b * 100 "%."; exit 1 } }'
+      - name: Determinism (same seed, same world hash)
+        run: |
+          run() { dotnet run -c Release --no-build --project src/Clubhouse.Headless -- simulate --seasons 3 --seed 42 | grep 'World hash'; }
+          first=$(run); second=$(run)
+          echo "HASH=${first#World hash: }" >> "$GITHUB_ENV"
+          if [ "$first" != "$second" ]; then
+            echo "::error::Two runs with seed 42 gave different worlds: $first vs $second."
+            exit 1
+          fi
+      - name: Twenty-season plausibility
+        run: |
+          set -o pipefail
+          dotnet run -c Release --no-build --project src/Clubhouse.Headless -- benchmark --seasons 20 --seed 1 | tee benchmark.txt
+      - name: Summarise
+        if: ${{ !cancelled() }}
+        run: |
+          count() { grep -oP "$1:\s+\K[0-9]+" test-output.txt | tail -1; }
+          {
+            echo "### Tests"
+            echo
+            echo "| Tests | Passed | Failed | Lines | Branches |"
+            echo "| --- | --- | --- | --- | --- |"
+            echo "| $(count Total) | $(count Passed) | $(count Failed) | ${LINES:-?}% | ${BRANCHES:-?}% |"
+            echo
+            echo "Coverage counts \`Clubhouse.Core\`. Minimums: 90% lines, 85% branches."
+            echo
+            echo "### Simulation"
+            echo
+            echo "- Seed 42, 3 seasons: world hash \`${HASH:-?}\`, identical on two runs."
+            if [ -f benchmark.txt ]; then
+              echo "- 20 seasons, seed 1: $(grep -E '^Plausibility:' benchmark.txt)"
+              echo
+              echo '```'
+              grep -E '^(Match engine|Non-match day|Match day|Week|Season|Memory|Managers):' benchmark.txt
+              echo '```'
+              echo
+              echo "Timings come from a shared CI runner and are only indicative; the wiki records the reference machine's figures."
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
+      - name: Keep the benchmark output with this run
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: benchmark
+          path: benchmark.txt
+          if-no-files-found: ignore
