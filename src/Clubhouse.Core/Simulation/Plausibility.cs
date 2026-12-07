@@ -8,7 +8,8 @@ public static class Plausibility
     public sealed record Snapshot(
         int SeasonYear, int ActivePlayers, int FreeAgents, int MinSquad, int MaxSquad, double AvgAbilityTier1, double AvgAbilityTier3,
         int ClubsInDebt, long MinBalance, long MaxBalance, int ClubsWithoutManager, double GoalsPerGame, IReadOnlyList<string> Problems,
-        int DismissalsLastYear = 0, int StaffVacancies = 0, double ManagerCoverage = 1, int UnemployedManagers = 0);
+        int DismissalsLastYear = 0, int StaffVacancies = 0, double ManagerCoverage = 1, int UnemployedManagers = 0,
+        int TransfersLastYear = 0, long FeesLastYear = 0, int LoansLastYear = 0, int ExpansionsLastYear = 0);
 
     /// <summary>Checks that apply at any time.</summary>
     public static List<string> Structural(World world)
@@ -62,6 +63,15 @@ public static class Plausibility
         int unemployed = world.Managers.Count(m => m is { Club: null, Retired: false });
         if (unemployed > world.Clubs.Count * 2) problems.Add($"{unemployed} unemployed managers (pool is not draining)");
 
+        // The market: permanent moves, fees and loans in the last year; stands completed.
+        var recent = world.Transfers.Where(t => world.Date.DayNumber - t.Date.DayNumber <= 365).ToList();
+        int moves = recent.Count(t => t.Kind == TransferKind.Permanent);
+        long fees = recent.Where(t => t.Kind == TransferKind.Permanent).Sum(t => t.Fee);
+        int loans = recent.Count(t => t.Kind == TransferKind.Loan);
+        int expansions = world.Projects.Count(x => x.Status == ProjectStatus.Complete && world.Date.DayNumber - x.End.DayNumber <= 365);
+        if (moves < world.Clubs.Count / 4)
+            problems.Add($"Only {moves} transfers between clubs in a year (< {world.Clubs.Count / 4}): the market is stuck");
+
         double AvgAbility(int tier) => world.Clubs.Where(c => world.Competition(c.Competition).Tier == tier)
             .Select(c => world.Squad(c.Id).OrderByDescending(p => p.Ability).Take(11).DefaultIfEmpty().Average(p => p?.Ability ?? 0)).Average();
 
@@ -72,6 +82,6 @@ public static class Plausibility
 
         return new Snapshot(world.SeasonYear, active, free, minSquad, maxSquad, t1, t3,
             world.Clubs.Count(c => c.Balance < 0), world.Clubs.Min(c => c.Balance), world.Clubs.Max(c => c.Balance), noManager, gpg, problems,
-            dismissals, vacancies, coverage, unemployed);
+            dismissals, vacancies, coverage, unemployed, moves, fees, loans, expansions);
     }
 }

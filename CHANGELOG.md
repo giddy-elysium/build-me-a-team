@@ -30,6 +30,15 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/2.0.0/),
 - AI clubs sack and appoint managers too: a caretaker the same day, and a new manager within 7 to 21 days, chosen by reputation fit, record against expectations, experience and recent form. A board won't re-hire a manager it sacked in the last two years.
 - Careers carry on in the same world. Out of work, you can apply for any vacancy, clubs may approach you, and offers arrive in the inbox. Every manager's spells are kept with their record.
 - `career` headless command: plays a career with every department delegated and prints the board's feedback, sackings, approaches, offers and the career record. `benchmark` now also reports dismissals, the unemployed-manager pool and staff vacancies.
+- **Market and stadium (S1c).** Bid for players at other clubs during the transfer window. A bid is checked against the transfer budget, the wage budget, the player's wage demand and whether he will drop a division; the selling club then accepts, or rejects and names its price. A completed transfer moves the fee once, pays a 10% agent fee, ends the old contract, starts the new one and is kept in the transfer history.
+- Player values depend on ability, age, potential for young players and the contract left. Clubs ask more for their three best players and less for transfer-listed players or when in debt. You can transfer-list your own players.
+- Loans until the end of the season, with the borrower paying a share of the wage. Players return to their parent club on 30 June.
+- Your chief scout handles the market for you: bids within your approval limit, decisions above it, and offers and loan requests for your players (in Ask me mode they wait for you).
+- Scouting accuracy: a club judges players it doesn't own with an error that depends on its chief scout's judging (about ±3.4 with no scout, ±0.6 with an excellent one). The same report comes back each time within a season.
+- AI clubs buy to strengthen their weakest position (judged through their scouts), list surplus and over-budget players, and loan young fringe players to lower divisions. They trade on Wednesdays in each window and on deadline day, at most two signings per window.
+- Stand expansions: a quote (cost per seat by division, 40 days plus a day per 25 seats), paid once from the balance, half the stand closed while it is built, and the new seats added on completion. Above your spending authority the board approves or rejects on its cash reserve and confidence, and says why. AI clubs that sold out last season expand in June.
+- `simulate` lists transfer totals and the biggest fees. `benchmark` reports transfers, fees, loans and stand expansions each season, and fails if the market stalls.
+- Tests for AC-13 to AC-18, and the transfer-bid version of AC-11.
 
 ### Changed
 
@@ -37,5 +46,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/2.0.0/),
 - The wage budget covers players, key staff and the manager.
 - Player wages are priced against the division's current level, measured each pre-season, instead of a fixed figure per tier. A player who is average for the division earns its typical wage, so wages no longer climb as abilities drift upwards.
 - Clubs in debt get a tighter wage budget: 10% lower, rising to 30% lower the deeper the debt.
+- Free agents can be signed at any time, not only in the transfer window (AC-15). AI clubs still sign them only in the window.
+- Free-agent signings now appear in the transfer history.
 
 [Unreleased]: https://github.com/giddy-elysium/build-me-a-team/commits/main

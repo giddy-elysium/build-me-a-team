@@ -88,8 +88,20 @@ public static class Economics
     /// <summary>Everything the wage budget covers: players, key staff and the manager.</summary>
     public static long WeeklyWageBill(World world, ClubId club) => PlayerWageBill(world, club) + StaffWageBill(world, club);
 
+    /// <summary>Player wages this club pays: its own players in full, loanees at the borrower's share, loaned-out players at the rest.</summary>
     public static long PlayerWageBill(World world, ClubId club)
-        => world.Squad(club).Sum(p => world.ActiveContract(p.Id)?.WeeklyWage ?? 0);
+    {
+        long total = 0;
+        foreach (var p in world.Squad(club))
+        {
+            long wage = world.ActiveContract(p.Id)?.WeeklyWage ?? 0;
+            total += p.LoanId is { } l ? (long)(wage * world.Loans[l].WageShare) : wage;
+        }
+        foreach (var loan in world.Loans)
+            if (loan.Active && loan.Parent == club)
+                total += (long)((world.ActiveContract(loan.Player)?.WeeklyWage ?? 0) * (1 - loan.WageShare));
+        return total;
+    }
 
     /// <summary>Key staff plus the permanent manager.</summary>
     public static long StaffWageBill(World world, ClubId clubId)

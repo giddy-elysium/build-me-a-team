@@ -45,7 +45,7 @@ public sealed class Delegation
 
 public enum InboxCategory : byte { Welcome, Board, Staff, Medical, FirstTeam, Recruitment, Contracts, Jobs, Finance }
 
-public enum DecisionKind : byte { None, SignPlayer, RenewContract, ApproveSelection, PickTeam, JobOffer }
+public enum DecisionKind : byte { None, SignPlayer, RenewContract, ApproveSelection, PickTeam, JobOffer, MakeBid, SellPlayer, LoanOut }
 
 public enum DecisionOutcome : byte { Pending, Approved, Rejected, Expired, Superseded }
 
@@ -66,6 +66,10 @@ public sealed class InboxItem
     public long Wage;
     public int Years;
     public long Amount;
+    /// <summary>The other club in a market decision (the buyer or the borrower).</summary>
+    public int Other = -1;
+    /// <summary>Loan wage share paid by the borrower.</summary>
+    public double Share;
     public DateOnly? Expires;
 
     public bool NeedsAction => Decision != DecisionKind.None && Outcome == DecisionOutcome.Pending;
