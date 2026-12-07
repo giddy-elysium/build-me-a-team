@@ -7,7 +7,8 @@ public static class Plausibility
 {
     public sealed record Snapshot(
         int SeasonYear, int ActivePlayers, int FreeAgents, int MinSquad, int MaxSquad, double AvgAbilityTier1, double AvgAbilityTier3,
-        int ClubsInDebt, long MinBalance, long MaxBalance, int ClubsWithoutManager, double GoalsPerGame, IReadOnlyList<string> Problems);
+        int ClubsInDebt, long MinBalance, long MaxBalance, int ClubsWithoutManager, double GoalsPerGame, IReadOnlyList<string> Problems,
+        int DismissalsLastYear = 0, int StaffVacancies = 0, double ManagerCoverage = 1, int UnemployedManagers = 0);
 
     /// <summary>Checks that apply at any time.</summary>
     public static List<string> Structural(World world)
@@ -51,7 +52,15 @@ public static class Plausibility
             if (club.Balance < -revenue) problems.Add($"{club.Name} debt {club.Balance:N0} exceeds a season's revenue ({revenue:N0})");
         }
         int noManager = world.Clubs.Count(c => c.Manager is null);
-        if (noManager > 0) problems.Add($"{noManager} clubs without a manager");
+        double coverage = world.ClubDays == 0 ? 1 : 1 - world.ManagerlessClubDays / (double)world.ClubDays;
+        if (coverage < 0.95) problems.Add($"Clubs had a permanent manager on only {coverage:0.0%} of days (< 95%)");
+        if (noManager > world.Clubs.Count / 5) problems.Add($"{noManager} clubs without a manager");
+        int dismissals = world.Stints.Count(s => s.EndReason == StintEnd.Dismissed && s.End is { } e && world.Date.DayNumber - e.DayNumber <= 365);
+        if (dismissals > world.Clubs.Count / 2) problems.Add($"{dismissals} managers dismissed in a year (> half the clubs)");
+        int vacancies = world.Clubs.Where(c => world.Career?.Club != c.Id).Sum(c => c.StaffByRole.Count(s => s is null));
+        if (vacancies > 5) problems.Add($"{vacancies} key-staff vacancies at AI clubs");
+        int unemployed = world.Managers.Count(m => m is { Club: null, Retired: false });
+        if (unemployed > world.Clubs.Count * 2) problems.Add($"{unemployed} unemployed managers (pool is not draining)");
 
         double AvgAbility(int tier) => world.Clubs.Where(c => world.Competition(c.Competition).Tier == tier)
             .Select(c => world.Squad(c.Id).OrderByDescending(p => p.Ability).Take(11).DefaultIfEmpty().Average(p => p?.Ability ?? 0)).Average();
@@ -62,6 +71,7 @@ public static class Plausibility
         if (t1 <= t3) problems.Add($"Top tier XI ability ({t1:0.0}) not above bottom tier ({t3:0.0})");
 
         return new Snapshot(world.SeasonYear, active, free, minSquad, maxSquad, t1, t3,
-            world.Clubs.Count(c => c.Balance < 0), world.Clubs.Min(c => c.Balance), world.Clubs.Max(c => c.Balance), noManager, gpg, problems);
+            world.Clubs.Count(c => c.Balance < 0), world.Clubs.Min(c => c.Balance), world.Clubs.Max(c => c.Balance), noManager, gpg, problems,
+            dismissals, vacancies, coverage, unemployed);
     }
 }

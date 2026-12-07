@@ -1,3 +1,6 @@
+using Clubhouse.Core.Boards;
+using Clubhouse.Core.Careers;
+using Clubhouse.Core.Clubs;
 using Clubhouse.Core.Competition;
 using Clubhouse.Core.Domain;
 using Clubhouse.Core.Random;
@@ -30,7 +33,7 @@ public static class WorldGenerator
     [
         "United", "Town", "City", "Rovers", "Athletic", "Wanderers", "Rangers", "County", "FC", "Borough", "Harriers", "Villa",
     ];
-    private static readonly string[] FirstNames =
+    internal static readonly string[] FirstNames =
     [
         "Aaron", "Adam", "Alfie", "Ben", "Callum", "Charlie", "Connor", "Dan", "Declan", "Dylan", "Eddie", "Ethan", "Finn",
         "Fraser", "George", "Harry", "Isaac", "Jack", "Jacob", "Jamie", "Jay", "Joe", "Jordan", "Josh", "Kai", "Kieran",
@@ -38,7 +41,7 @@ public static class WorldGenerator
         "Rhys", "Ryan", "Sam", "Scott", "Sean", "Theo", "Toby", "Tom", "Tyler", "Will", "Zach", "Andre", "Bruno", "Dario",
         "Emil", "Hugo", "Ivan", "Jonas", "Karim", "Lars", "Mateo", "Nico", "Rafael", "Sami", "Tomas", "Yusuf",
     ];
-    private static readonly string[] LastNames =
+    internal static readonly string[] LastNames =
     [
         "Abbott", "Archer", "Bailey", "Barker", "Bennett", "Bishop", "Booth", "Bradley", "Brooks", "Carter", "Chapman",
         "Clarke", "Cole", "Cooper", "Dawson", "Dixon", "Doyle", "Ellis", "Fisher", "Fletcher", "Ford", "Foster", "Gibson",
@@ -104,12 +107,19 @@ public static class WorldGenerator
         }
         for (int i = 0; i < options.FreeManagers; i++) NewManager(world, rng, rng.Next(500, 5000));
 
+        // S1b: key staff, manager contracts and careers, then budgets (which cover them), then boards and objectives.
+        // Each uses its own random stream, so player and club generation above is unchanged.
+        Staffing.GenerateInitial(world);
+        ManagerMarket.GenerateInitial(world);
         foreach (var club in world.Clubs) Economics.SetBudgets(world, club, initial: true);
         foreach (var comp in world.Competitions)
             foreach (var f in FixtureGenerator.Generate(comp, world.SeasonYear, seed, world.NextFixtureId))
                 world.Fixtures.Add(f);
         world.Ledger.Restore(world.Competitions.Select(c => $"fixtures:{world.SeasonYear}:{c.Id}"));
         world.InvalidateRosters();
+        BoardRoom.GenerateInitial(world);
+        Economics.UpdateDivisionLevels(world);
+        world.Ledger.Restore([$"board:objectives:{world.SeasonYear}", $"staffpool:{world.SeasonYear}", $"levels:{world.SeasonYear}"]);
         return world;
     }
 
@@ -154,7 +164,7 @@ public static class WorldGenerator
         return p;
     }
 
-    private static Manager NewManager(World world, Rng rng, int rep)
+    public static Manager NewManager(World world, Rng rng, int rep)
     {
         var m = new Manager
         {

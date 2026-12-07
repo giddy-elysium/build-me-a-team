@@ -28,7 +28,7 @@ public static class MatchApplication
         ServeExistingBans(world, result);
         ApplyAppearancesAndGoals(world, result);
         Discipline(world, comp.Rules, result);
-        Medical(world, result);
+        Medical(world, result, club => Clubs.Staffing.RecoveryMultiplier(world, club));
 
         foreach (var (id, fit) in result.FinalFitness) world.Player(id).Fitness = fit;
 
@@ -77,13 +77,15 @@ public static class MatchApplication
         }
     }
 
-    public static void Medical(World world, MatchResult r, double recoveryMultiplier = 1.0)
+    /// <param name="recoveryMultiplier">Lay-off multiplier per club (the medical department); 1.0 when null.</param>
+    public static void Medical(World world, MatchResult r, Func<ClubId, double>? recoveryMultiplier = null)
     {
         foreach (var e in r.Events)
         {
             if (e.Kind != MatchEventKind.Injury || e.Player is not { } pid) continue;
             int days = int.Parse(e.Detail!.Split('|')[0]);
-            var until = world.Date.AddDays((int)Math.Ceiling(days * recoveryMultiplier));
+            var club = e.Side == 0 ? r.Home : r.Away;
+            var until = world.Date.AddDays((int)Math.Ceiling(days * (recoveryMultiplier?.Invoke(club) ?? 1.0)));
             var p = world.Player(pid);
             if (p.InjuredUntil is null || p.InjuredUntil < until) p.InjuredUntil = until;
         }

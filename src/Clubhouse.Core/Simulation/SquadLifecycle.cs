@@ -1,3 +1,5 @@
+using Clubhouse.Core.Careers;
+using Clubhouse.Core.Clubs;
 using Clubhouse.Core.Domain;
 using Clubhouse.Core.Generation;
 using Clubhouse.Core.Random;
@@ -26,26 +28,38 @@ public static class SquadLifecycle
             double median = squad[squad.Count / 2].Ability;
             int tier = world.Competition(club.Competition).Tier;
             int keep = squad.Count(p => world.ActiveContract(p.Id)?.End > expiry);
-            // Wages already committed beyond this summer; renewals must fit the budget around them.
-            long committed = squad.Sum(p => world.ActiveContract(p.Id) is { } k && k.End > expiry ? k.WeeklyWage : 0);
+            // Wages already committed beyond this summer (players, key staff, manager); renewals must fit the budget around them.
+            long committed = Economics.StaffWageBill(world, club.Id)
+                             + squad.Sum(p => world.ActiveContract(p.Id) is { } k && k.End > expiry ? k.WeeklyWage : 0);
+            bool human = world.Career?.Club == club.Id;
+            var wanted = new List<(Player, long, int)>();
+            var expiring = new List<Player>();
             foreach (var p in squad)
             {
                 var c = world.ActiveContract(p.Id);
                 if (c is null || c.End > expiry) continue;
+                expiring.Add(p);
                 int age = p.Age(expiry);
                 bool valuable = p.Ability >= median - 1.0 || (age <= 21 && p.Potential >= median);
                 bool needed = keep < TargetSquad - 2;
                 // New terms are set at the club's current division rate, so relegated clubs reset wages downward.
-                long wage = Economics.MarketWage(p.Ability, tier);
+                long wage = Economics.MarketWage(world, p.Ability, club.Id);
                 bool affordable = committed + wage <= club.WageBudget || needed;
                 if (age <= 32 && (valuable || needed) && affordable && keep < MaxSquad - 4 && rng.Chance(0.85))
                 {
-                    c.End = new DateOnly(year + 1 + rng.Next(1, 4), 6, 30);
-                    c.WeeklyWage = wage;
+                    int years = rng.Next(1, 4);
+                    if (human) wanted.Add((p, wage, years));
+                    else
+                    {
+                        c.End = new DateOnly(year + 1 + years, 6, 30);
+                        c.WeeklyWage = wage;
+                    }
                     committed += wage;
                     keep++;
                 }
             }
+            // The player's club: the contracts delegate acts according to the delegation settings.
+            if (human) Delegates.ProposeRenewals(world, club.Id, wanted, expiring);
         }
     }
 
@@ -95,10 +109,10 @@ public static class SquadLifecycle
             for (int i = 0; i < n; i++)
             {
                 var pos = (Position)rng.PickWeighted([1, 3, 3, 2.5]);
-                double level = Economics.TierLevel(tier) - 5 + rng.NextGaussian() * 1.2 + club.Reputation / 4000.0;
+                double level = Economics.TierLevel(tier) - 5 + rng.NextGaussian() * 1.2 + club.Reputation / 4000.0 + Staffing.YouthBonus(world, club.Id);
                 var p = WorldGenerator.NewPlayer(world, rng, pos, world.Date.Year - 16, level);
                 p.Potential = Math.Min(20, p.Ability + 2 + rng.NextDouble() * 5 + (rng.Chance(0.05) ? 3 : 0));
-                world.Sign(p, club.Id, new DateOnly(world.SeasonYear + 3, 6, 30), Math.Max(250, Economics.MarketWage(p.Ability, tier) / 4));
+                world.Sign(p, club.Id, new DateOnly(world.SeasonYear + 3, 6, 30), Math.Max(250, Economics.MarketWage(world, p.Ability, club.Id) / 4));
             }
         }
     }
@@ -120,12 +134,21 @@ public static class SquadLifecycle
 
             int tier = world.Competition(club.Competition).Tier;
             long headroom = club.WageBudget - Economics.WeeklyWageBill(world, club.Id);
-            double ceiling = Economics.TierLevel(tier) + 2.5; // better free agents prefer higher-tier clubs
+            // Better free agents prefer higher-tier clubs. Fixed per tier on purpose: tying it to the division's
+            // current level would let lower divisions keep absorbing better players and feed ability creep.
+            double ceiling = Economics.TierLevel(tier) + 2.5;
             var pick = pool.FirstOrDefault(p => (need is null || p.Position == need) && p.Ability <= ceiling
-                                                && Economics.MarketWage(p.Ability, tier) <= Math.Max(headroom, Economics.MarketWage(1, tier) * 2));
+                                                && Economics.MarketWage(world, p.Ability, club.Id) <= Math.Max(headroom, Economics.MarketWage(1, tier) * 2));
             pick ??= pool.LastOrDefault(p => need is null || p.Position == need); // the cheapest option if nothing affordable
             if (pick is null) continue;
-            world.Sign(pick, club.Id, end, Economics.MarketWage(pick.Ability, tier));
+            if (world.Career?.Club == club.Id)
+            {
+                // The player's club: the recruitment delegate proposes or signs within the approval limit.
+                Delegates.ProposeSigning(world, club.Id, pick, Economics.MarketWage(world, pick.Ability, club.Id), 2);
+                if (pick.Club is not null) pool.Remove(pick);
+                continue;
+            }
+            world.Sign(pick, club.Id, end, Economics.MarketWage(world, pick.Ability, club.Id));
             pool.Remove(pick);
         }
     }
@@ -133,6 +156,7 @@ public static class SquadLifecycle
     /// <summary>Weekly development: young players grow toward potential; veterans decline.</summary>
     public static void Develop(World world)
     {
+        var coach = world.Clubs.Select(c => Staffing.TrainingMultiplier(world, c.Id)).ToArray();
         foreach (var p in world.Players)
         {
             if (p is null || p.Retired) continue;
@@ -143,7 +167,7 @@ public static class SquadLifecycle
             if (gap > 0)
             {
                 double ageFactor = age < 24 ? Math.Clamp((24 - age) / 5.0, 0.3, 1.2) : age < 29 ? 0.25 : 0;
-                double playing = p.Club is null ? 0.4 : 1.0 + Math.Min(p.Apps, 30) / 60.0;
+                double playing = p.Club is not { } c ? 0.4 : (1.0 + Math.Min(p.Apps, 30) / 60.0) * coach[c.Value];
                 grow = Math.Clamp(gap / 6.0 * ageFactor * playing * 0.25, 0, 0.4);
             }
             if (grow > 0 && rng.Chance(grow)) Bump(p, rng, +1);

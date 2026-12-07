@@ -6,14 +6,15 @@ namespace Clubhouse.Core.Simulation;
 /// <summary>Team selection used by AI clubs (and, later, by the player's delegated assistant).</summary>
 public static class Selection
 {
-    public static TeamSheet Pick(World world, Club club, DateOnly date, int benchSize = 7)
+    /// <param name="fitnessWeight">How much fitness counts against ability (0..1). Poor assistants weigh it too little.</param>
+    public static TeamSheet Pick(World world, Club club, DateOnly date, int benchSize = 7, double fitnessWeight = 0.4)
     {
         var available = world.Squad(club.Id).Where(p => p.IsAvailable(date)).ToList();
         var (df, mf, fw) = club.Tactic.Shape;
         var chosen = new HashSet<PersonId>();
         var starters = new List<Player>(11);
 
-        static double Score(Player p) => p.Ability * (0.6 + 0.4 * p.Fitness / 100.0);
+        double Score(Player p) => p.Ability * (1 - fitnessWeight + fitnessWeight * p.Fitness / 100.0);
 
         void Take(Position pos, int count)
         {

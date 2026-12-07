@@ -1,3 +1,6 @@
+using Clubhouse.Core.Boards;
+using Clubhouse.Core.Careers;
+using Clubhouse.Core.Clubs;
 using Clubhouse.Core.Competition;
 using Clubhouse.Core.Domain;
 using Clubhouse.Core.Match;
@@ -26,6 +29,8 @@ public sealed class GameSimulator(World world, SimulationOptions? options = null
         var w = World;
         w.Date = w.Date.AddDays(1);
         var d = w.Date;
+        w.ClubDays += w.Clubs.Count;
+        foreach (var c in w.Clubs) if (c.Manager is null) w.ManagerlessClubDays++;
 
         // 1. Scheduled jobs (each ledger-guarded, so a replayed or resumed day cannot double-apply).
         if (d.Day == 1) MonthlyJobs(d);
@@ -40,8 +45,17 @@ public sealed class GameSimulator(World world, SimulationOptions? options = null
         {
             w.Ledger.Run($"contracts:{w.SeasonYear}", () => SquadLifecycle.Expiries(w));
             w.Ledger.Run($"retirements:{w.SeasonYear}", () => SquadLifecycle.Retirements(w));
+            w.Ledger.Run($"staffcontracts:{w.SeasonYear}", () => Staffing.Expiries(w));
+            w.Ledger.Run($"managercontracts:{w.SeasonYear}", () => ManagerMarket.RenewContracts(w));
+            w.Ledger.Run($"staffretire:{w.SeasonYear}", () => { Staffing.Retirements(w); ManagerMarket.Retirements(w); });
         }
-        if (d is { Month: 7, Day: 1 }) SeasonRollover.StartNewSeason(w);
+        if (d is { Month: 7, Day: 1 })
+        {
+            SeasonRollover.StartNewSeason(w);
+            w.Ledger.Run($"staffpool:{w.SeasonYear}", () => Staffing.TopUpPool(w));
+            w.Ledger.Run($"levels:{w.SeasonYear}", () => Economics.UpdateDivisionLevels(w));
+            w.Ledger.Run($"board:objectives:{w.SeasonYear}", () => BoardRoom.SetAllObjectives(w));
+        }
 
         // 2–4. Medical recovery, conditioning, training/development.
         foreach (var p in w.Players)
@@ -53,11 +67,23 @@ public sealed class GameSimulator(World world, SimulationOptions? options = null
         }
         if (d.DayOfWeek == DayOfWeek.Monday) SquadLifecycle.Develop(w);
 
-        // 5. Transfers & contracts (free agents only in S1; transfer market arrives in S1c).
+        // 5. Transfers & contracts (free agents only; the transfer market arrives in S1c).
         if (InTransferWindow(d)) SquadLifecycle.SignFreeAgents(w);
+
+        // 5b. Jobs market (vacancy decisions, offers) and the player's delegates (decision expiry, tomorrow's team).
+        ManagerMarket.Daily(w);
+        Delegates.Daily(w);
 
         // 6–7. Matches.
         PlayMatches(d);
+
+        // 8. Weekly: board confidence, AI staff vacancies; the player's vacancy reminders on Mondays.
+        if (d.DayOfWeek == DayOfWeek.Sunday)
+        {
+            BoardRoom.WeeklyReview(w);
+            Staffing.FillAiVacancies(w);
+        }
+        if (d.DayOfWeek == DayOfWeek.Monday) Staffing.WarnVacancies(w);
     }
 
     public static bool InTransferWindow(DateOnly d) => d.Month is 7 or 8 || d.Month == 1;
@@ -70,7 +96,7 @@ public sealed class GameSimulator(World world, SimulationOptions? options = null
         {
             foreach (var club in w.Clubs)
             {
-                long weekly = Economics.WeeklyWageBill(w, club.Id);
+                long weekly = Economics.PlayerWageBill(w, club.Id);
                 w.Post(club.Id, FinanceCategory.PlayerWages, -weekly * 52 / 12, $"wages:{month}");
             }
         });
@@ -88,18 +114,23 @@ public sealed class GameSimulator(World world, SimulationOptions? options = null
             foreach (var club in w.Clubs)
                 w.Post(club.Id, FinanceCategory.Commercial, Economics.SeasonCommercial(club, w.Competition(club.Competition)) / 12, $"commercial:{month}");
         });
-        // Placeholder for staff wages and running costs until staff are modelled individually (S1b).
-        w.Ledger.Run($"operating:{month}", () =>
+        w.Ledger.Run($"staffwages:{month}", () =>
         {
             foreach (var club in w.Clubs)
-                w.Post(club.Id, FinanceCategory.StaffWages,
-                       -Economics.ProjectedSeasonRevenue(club, w.Competition(club.Competition)) * 22 / 100 / 12, $"operating:{month}");
+                w.Post(club.Id, FinanceCategory.StaffWages, -Economics.StaffWageBill(w, club.Id) * 52 / 12, $"staffwages:{month}");
+        });
+        w.Ledger.Run($"running:{month}", () =>
+        {
+            foreach (var club in w.Clubs)
+                w.Post(club.Id, FinanceCategory.RunningCosts,
+                       -(long)(Economics.ProjectedSeasonRevenue(club, w.Competition(club.Competition)) * Economics.RunningCostShare / 12), $"running:{month}");
         });
         w.Ledger.Run($"maintenance:{month}", () =>
         {
             foreach (var club in w.Clubs)
                 w.Post(club.Id, FinanceCategory.Maintenance, -club.Stands.Sum(s => s.Capacity) * 2L, $"maintenance:{month}");
         });
+        w.Ledger.Run($"board-month:{month}", () => BoardRoom.MonthEnd(w));
     }
 
     private void PlayMatches(DateOnly d)
@@ -111,7 +142,7 @@ public sealed class GameSimulator(World world, SimulationOptions? options = null
 
         // Selection is serial (reads shared state); simulation is independent per match (own RNG stream,
         // engine reads only), so it can run in parallel without affecting results; application is serial in ID order.
-        var sheets = today.Select(f => (Home: Selection.Pick(w, w.Club(f.Home), d), Away: Selection.Pick(w, w.Club(f.Away), d))).ToArray();
+        var sheets = today.Select(f => (Home: Delegates.PickTeam(w, w.Club(f.Home), d), Away: Delegates.PickTeam(w, w.Club(f.Away), d))).ToArray();
         var results = new MatchResult[today.Count];
         void Sim(int i)
         {
@@ -126,6 +157,7 @@ public sealed class GameSimulator(World world, SimulationOptions? options = null
         for (int i = 0; i < today.Count; i++)
         {
             MatchApplication.Apply(w, today[i], results[i]);
+            BoardRoom.OnLeagueMatch(w, today[i]);
             MatchPlayed?.Invoke(today[i]);
         }
     }

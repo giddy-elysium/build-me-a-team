@@ -9,7 +9,7 @@ public readonly record struct ContractId(int Value) { public override string ToS
 
 public enum Position : byte { GK, DF, MF, FW }
 
-public enum PersonKind : byte { Player, Manager }
+public enum PersonKind : byte { Player, Manager, Staff }
 
 public sealed class Player
 {
@@ -67,10 +67,23 @@ public sealed class Manager
     public required DateOnly BirthDate { get; init; }
     public int Reputation;            // 0..10000
     public ClubId? Club;
+    public DateOnly? UnemployedSince;
+    public bool Retired;
+    /// <summary>True for the human player's manager. AI decisions never act for this person.</summary>
+    public bool IsHuman;
     public string Name => $"{FirstName} {LastName}";
+
+    public int Age(DateOnly on)
+    {
+        int age = on.Year - BirthDate.Year;
+        if (on < BirthDate.AddYears(age)) age--;
+        return age;
+    }
 }
 
 public enum ContractStatus : byte { Active, Expired, Terminated }
+
+public enum ContractKind : byte { Player, Staff, Manager }
 
 public sealed class Contract
 {
@@ -78,6 +91,7 @@ public sealed class Contract
     public required PersonId Person { get; init; }
     public required ClubId Club { get; init; }
     public required DateOnly Start { get; init; }
+    public ContractKind Kind { get; init; } = ContractKind.Player;
     public DateOnly End;
     public long WeeklyWage;
     public ContractStatus Status = ContractStatus.Active;
@@ -128,13 +142,26 @@ public sealed class Club
     public PersonId? Manager;
     public Tactic Tactic = Tactic.Default;
     public Stand[] Stands = [];
+    /// <summary>Key staff by role (index = (int)StaffRole); null is a vacancy.</summary>
+    public PersonId?[] StaffByRole = new PersonId?[Domain.Staff.Roles.Length];
+    public BoardState Board = new();
+    /// <summary>Stand-in while the manager's job is vacant (the assistant, or the best coach).</summary>
+    public PersonId? Caretaker;
+    public DateOnly? VacantSince;
+    /// <summary>The day the board picks a new manager for a vacancy.</summary>
+    public DateOnly? HireDecisionDate;
+    /// <summary>Index into World.Stints of the current manager's spell.</summary>
+    public int? CurrentStint;
+    public PersonId? StaffIn(StaffRole role) => StaffByRole[(int)role];
     public int TotalOpenCapacity => Stands.Sum(s => s.OpenCapacity);
 }
 
 public enum FinanceCategory : byte
 {
     GateReceipts, CentralDistribution, MeritPayment, Commercial, PlayerWages, StaffWages,
-    TransferFee, Construction, Maintenance, Severance, SigningOn
+    TransferFee, Construction, Maintenance, Severance, SigningOn,
+    /// <summary>Non-key staff, utilities, travel and other overheads (a share of revenue).</summary>
+    RunningCosts,
 }
 
 public readonly record struct FinanceTxn(DateOnly Date, ClubId Club, FinanceCategory Category, long Amount, string? OpKey);
