@@ -118,6 +118,11 @@ void RunSimulate()
     var problems = Plausibility.Structural(world);
     Console.WriteLine($"\nWorld date {world.Date:yyyy-MM-dd}, season {world.SeasonYear}/{(world.SeasonYear + 1) % 100:00}");
     Console.WriteLine($"Structural checks: {(problems.Count == 0 ? "OK" : string.Join("; ", problems))}");
+    var moves = world.Transfers.Where(t => t.Kind == TransferKind.Permanent).ToList();
+    Console.WriteLine($"\nTransfers: {moves.Count} between clubs (£{moves.Sum(t => t.Fee) / 1e6:0.0}m), {world.Transfers.Count(t => t.Kind == TransferKind.Loan)} loans, " +
+                      $"{world.Projects.Count(p => p.Status == ProjectStatus.Complete)} stand expansions. Biggest fees:");
+    foreach (var t in moves.OrderByDescending(t => t.Fee).ThenBy(t => t.Id).Take(5))
+        Console.WriteLine($"  {t.Date:yyyy-MM-dd}  {world.Player(t.Player).FullName,-24} {world.Club(t.From!.Value).Name,-18} -> {world.Club(t.To).Name,-18} £{t.Fee:N0}");
     Console.WriteLine($"World hash: {world.ComputeHash():X16}");
 }
 
@@ -203,9 +208,9 @@ void RunBenchmark()
     Console.WriteLine($"Memory:          peak working set {proc.PeakWorkingSet64 / 1048576.0:0} MB, managed heap {peakManaged / 1048576.0:0} MB");
     Console.WriteLine($"State size:      {world.Players.Count} person slots, {world.Contracts.Count} contracts, {world.Finance.Count} finance txns, {world.Ledger.Count} ledger keys");
 
-    Console.WriteLine("\nSeason  Players  Free  Squad(min-max)  XI T1/T3   InDebt  MinBalance       Goals/g  Sacked  MgrPool  StaffVac  Problems");
+    Console.WriteLine("\nSeason  Players  Free  Squad(min-max)  XI T1/T3   InDebt  MinBalance       Goals/g  Sacked  MgrPool  StaffVac  Moves  Fees(£m)  Loans  Stands  Problems");
     foreach (var s in snapshots)
-        Console.WriteLine($"{s.SeasonYear,-7} {s.ActivePlayers,7} {s.FreeAgents,5}  {s.MinSquad,5}-{s.MaxSquad,-8}  {s.AvgAbilityTier1,4:0.0}/{s.AvgAbilityTier3,-4:0.0}  {s.ClubsInDebt,6}  {s.MinBalance,15:N0}  {s.GoalsPerGame,7:0.00}  {s.DismissalsLastYear,6}  {s.UnemployedManagers,7}  {s.StaffVacancies,8}  {(s.Problems.Count == 0 ? "-" : string.Join("; ", s.Problems))}");
+        Console.WriteLine($"{s.SeasonYear,-7} {s.ActivePlayers,7} {s.FreeAgents,5}  {s.MinSquad,5}-{s.MaxSquad,-8}  {s.AvgAbilityTier1,4:0.0}/{s.AvgAbilityTier3,-4:0.0}  {s.ClubsInDebt,6}  {s.MinBalance,15:N0}  {s.GoalsPerGame,7:0.00}  {s.DismissalsLastYear,6}  {s.UnemployedManagers,7}  {s.StaffVacancies,8}  {s.TransfersLastYear,5}  {s.FeesLastYear / 1e6,8:0.0}  {s.LoansLastYear,5}  {s.ExpansionsLastYear,6}  {(s.Problems.Count == 0 ? "-" : string.Join("; ", s.Problems))}");
     var dismissed = world.Stints.Where(x => x.EndReason == StintEnd.Dismissed).ToList();
     Console.WriteLine($"\nManagers: {dismissed.Count} dismissals in {seasons} seasons; permanent manager in place {1 - world.ManagerlessClubDays / (double)world.ClubDays:0.0%} of club-days");
     foreach (var g in dismissed.GroupBy(x => x.EndDetail).OrderByDescending(g => g.Count()))

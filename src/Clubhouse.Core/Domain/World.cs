@@ -31,6 +31,9 @@ public sealed class World
     public readonly List<SeasonRecord> SeasonRecords = [];
     public readonly OperationLedger Ledger = new();
     public readonly List<string> News = [];
+    public readonly List<Transfer> Transfers = [];
+    public readonly List<Loan> Loans = [];
+    public readonly List<FacilityProject> Projects = [];
 
     private int _nextFixtureId;
 
@@ -39,6 +42,8 @@ public sealed class World
     public int FixtureIdCounter { get => _nextFixtureId; set => _nextFixtureId = value; }
 
     public Club Club(ClubId id) => Clubs[id.Value];
+    /// <summary>The player with this id, or null when the id is unknown or belongs to someone else.</summary>
+    public Player? FindPlayer(PersonId id) => id.Value >= 0 && id.Value < Players.Count ? Players[id.Value] : null;
     public Player Player(PersonId id) => Players[id.Value] ?? throw new KeyNotFoundException(id.ToString());
     public LeagueCompetition Competition(CompetitionId id) => Competitions[id.Value];
     public Manager Manager(PersonId id) => Managers[id.Value] ?? throw new KeyNotFoundException(id.ToString());
@@ -64,9 +69,31 @@ public sealed class World
 
     public void InvalidateRosters() { _rosters = null; _activeContracts = null; }
 
+    /// <summary>The club currently holding the player's contract (the parent club while on loan).</summary>
+    public ClubId? ContractClub(Player p) => p.LoanId is { } l ? Loans[l].Parent : p.Club;
+
+    /// <summary>Players under contract to the club: its squad except loanees, plus its players out on loan.</summary>
+    public IEnumerable<Player> ContractedPlayers(ClubId club)
+    {
+        foreach (var p in Squad(club)) if (p.LoanId is null) yield return p;
+        foreach (var l in Loans) if (l.Active && l.Parent == club) yield return Player(l.Player);
+    }
+
+    /// <summary>End a player's loan: back to the parent club.</summary>
+    public void EndLoan(Player p)
+    {
+        if (p.LoanId is not { } id) return;
+        var loan = Loans[id];
+        loan.Active = false;
+        p.LoanId = null;
+        p.Club = loan.Parent;
+        InvalidateRosters();
+    }
+
     /// <summary>Sign a player to a club with a new contract (ends any active one).</summary>
     public Contract Sign(Player p, ClubId club, DateOnly end, long weeklyWage)
     {
+        EndLoan(p);
         var old = ActiveContract(p.Id);
         if (old is not null) old.Status = ContractStatus.Terminated;
         var c = new Contract { Id = new ContractId(Contracts.Count), Person = p.Id, Club = club, Start = Date, End = end, WeeklyWage = weeklyWage };
@@ -78,6 +105,7 @@ public sealed class World
 
     public void Release(Player p, ContractStatus why)
     {
+        EndLoan(p);
         var c = ActiveContract(p.Id);
         if (c is not null) c.Status = why;
         p.Club = null; p.FreeAgentSince = Date;
@@ -133,7 +161,7 @@ public sealed class World
             h.Add(p.Finishing); h.Add(p.Passing); h.Add(p.Tackling); h.Add(p.Pace);
             h.Add(p.Stamina); h.Add(p.Positioning); h.Add(p.Goalkeeping); h.Add(p.Aggression);
             h.Add(p.Fitness); h.Add(p.Morale); h.Add(p.InjuredUntil?.DayNumber ?? -1); h.Add(p.BanMatches);
-            h.Add(p.SeasonYellows); h.Add(p.Apps); h.Add(p.Goals);
+            h.Add(p.SeasonYellows); h.Add(p.Apps); h.Add(p.Goals); h.Add(p.LoanId ?? -1); h.Add(p.Listed);
         }
         foreach (var m in Managers) if (m is not null) { h.Add(m.Id.Value); h.Add(m.Club?.Value ?? -1); h.Add(m.Reputation); h.Add(m.Retired); h.Add(m.UnemployedSince?.DayNumber ?? -1); }
         foreach (var s in Staff)
@@ -149,6 +177,9 @@ public sealed class World
         }
         foreach (var c in Contracts) { h.Add(c.Id.Value); h.Add((int)c.Kind); h.Add(c.Person.Value); h.Add(c.Club.Value); h.Add(c.End.DayNumber); h.Add(c.WeeklyWage); h.Add((int)c.Status); }
         foreach (var comp in Competitions) { h.Add(comp.Id.Value); h.Add(comp.Level); foreach (var c in comp.Clubs) h.Add(c.Value); }
+        foreach (var t in Transfers) { h.Add(t.Id); h.Add(t.Date.DayNumber); h.Add(t.Player.Value); h.Add(t.From?.Value ?? -1); h.Add(t.To.Value); h.Add(t.Fee); h.Add((int)t.Kind); }
+        foreach (var l in Loans) { h.Add(l.Player.Value); h.Add(l.Parent.Value); h.Add(l.Borrower.Value); h.Add(l.End.DayNumber); h.Add(l.WageShare); h.Add(l.Active); }
+        foreach (var pr in Projects) { h.Add(pr.Club.Value); h.Add((int)pr.Stand); h.Add(pr.Cost); h.Add(pr.AddedSeats); h.Add(pr.End.DayNumber); h.Add((int)pr.Status); }
         foreach (var f in Fixtures) { h.Add(f.Id.Value); h.Add(f.Date.DayNumber); h.Add(f.Home.Value); h.Add(f.Away.Value); h.Add(f.Played); h.Add(f.HomeGoals); h.Add(f.AwayGoals); h.Add(f.Attendance); }
         h.Add(Finance.Count);
         foreach (var t in Finance) { h.Add(t.Club.Value); h.Add((int)t.Category); h.Add(t.Amount); }

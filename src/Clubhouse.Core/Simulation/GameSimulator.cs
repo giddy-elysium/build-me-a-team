@@ -3,6 +3,7 @@ using Clubhouse.Core.Careers;
 using Clubhouse.Core.Clubs;
 using Clubhouse.Core.Competition;
 using Clubhouse.Core.Domain;
+using Clubhouse.Core.Market;
 using Clubhouse.Core.Match;
 using Clubhouse.Core.Random;
 
@@ -41,8 +42,10 @@ public sealed class GameSimulator(World world, SimulationOptions? options = null
             var summary = SeasonRollover.Run(w); // must run whether or not anyone listens to the event
             SeasonRolledOver?.Invoke(summary);
         }
+        if (d is { Month: 6, Day: 15 }) w.Ledger.Run($"stadiums:{w.SeasonYear}", () => Stadium.AiExpansions(w));
         if (d is { Month: 6, Day: 30 })
         {
+            w.Ledger.Run($"loans:{w.SeasonYear}", () => Transfers.EndSeasonLoans(w));
             w.Ledger.Run($"contracts:{w.SeasonYear}", () => SquadLifecycle.Expiries(w));
             w.Ledger.Run($"retirements:{w.SeasonYear}", () => SquadLifecycle.Retirements(w));
             w.Ledger.Run($"staffcontracts:{w.SeasonYear}", () => Staffing.Expiries(w));
@@ -67,8 +70,10 @@ public sealed class GameSimulator(World world, SimulationOptions? options = null
         }
         if (d.DayOfWeek == DayOfWeek.Monday) SquadLifecycle.Develop(w);
 
-        // 5. Transfers & contracts (free agents only; the transfer market arrives in S1c).
+        // 5. Transfers & contracts: the AI market on market days, free agents to fill gaps, building work.
+        if (AiMarket.IsMarketDay(d)) w.Ledger.Run($"market:{d.DayNumber}", () => AiMarket.Run(w));
         if (InTransferWindow(d)) SquadLifecycle.SignFreeAgents(w);
+        Stadium.Daily(w);
 
         // 5b. Jobs market (vacancy decisions, offers) and the player's delegates (decision expiry, tomorrow's team).
         ManagerMarket.Daily(w);

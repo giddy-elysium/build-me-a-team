@@ -231,7 +231,8 @@ public class ClubControlTests
         // Then no further delegate actions occur in that department
         Assert.Equal(DecisionOutcome.Superseded, pending.Outcome);
         sim.AdvanceDays(20);
-        Assert.Null(target.Club);
+        Assert.NotEqual(club.Id, target.Club); // an AI club may sign him; the player's delegate must not
+        if (target.Club is not null) w.Release(target, ContractStatus.Terminated);
         Assert.DoesNotContain(w.Career.PendingDecisions, i => i.Decision == DecisionKind.SignPlayer);
         Assert.Equal(logBefore, w.Career.DepartmentLog.Count(e => e.Department == Department.Recruitment));
         // and the player can still sign the player personally (with room in the wage budget)
@@ -245,7 +246,7 @@ public class ClubControlTests
     [Fact(DisplayName = "Ask me: recruitment proposals wait for the player, and a rejected player is not proposed again")]
     public void AskMe_recruitment()
     {
-        var (w, sim, _, target) = ShortOfDefenders(50_000_000);
+        var (w, sim, club, target) = ShortOfDefenders(50_000_000);
         Delegates.SetDelegation(w, Department.Recruitment, DelegationMode.AskMe);
         var stop = CareerCommands.Continue(sim, 5);
         var ask = Assert.Single(stop.StoppedOn, i => i.Decision == DecisionKind.SignPlayer);
@@ -254,7 +255,7 @@ public class ClubControlTests
         Assert.False(Delegates.Resolve(w, ask.Id, approve: true).Ok); // already answered
         Assert.False(Delegates.Resolve(w, 9_999, approve: true).Ok);
         sim.AdvanceDays(20);
-        Assert.Null(target.Club);
+        Assert.NotEqual(club.Id, target.Club);
         Assert.DoesNotContain(w.Career!.Inbox, i => i.Decision == DecisionKind.SignPlayer && i.Id != ask.Id);
     }
 

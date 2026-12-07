@@ -9,7 +9,7 @@ namespace Clubhouse.Core.Simulation;
 /// <summary>Contracts, retirements, youth intake, development and AI free-agent recruitment.</summary>
 public static class SquadLifecycle
 {
-    private static readonly Dictionary<Position, int> MinByPosition = new()
+    public static readonly IReadOnlyDictionary<Position, int> MinByPosition = new Dictionary<Position, int>
     {
         [Position.GK] = 2, [Position.DF] = 7, [Position.MF] = 6, [Position.FW] = 4,
     };
@@ -149,6 +149,7 @@ public static class SquadLifecycle
                 continue;
             }
             world.Sign(pick, club.Id, end, Economics.MarketWage(world, pick.Ability, club.Id));
+            Market.Transfers.RecordFree(world, pick, club.Id);
             pool.Remove(pick);
         }
     }

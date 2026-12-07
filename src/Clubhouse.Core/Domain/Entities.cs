@@ -33,6 +33,10 @@ public sealed class Player
     public bool Retired;
     public ClubId? Club;              // denormalised from active contract for fast lookup
     public DateOnly? FreeAgentSince;
+    /// <summary>Active loan (index into World.Loans) while the player is playing for a borrowing club.</summary>
+    public int? LoanId;
+    /// <summary>Transfer-listed by the club: available, and cheaper.</summary>
+    public bool Listed;
 
     // Season stats (reset at rollover; history archived to season records)
     public int Apps, Goals;
