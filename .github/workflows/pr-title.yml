@@ -1,0 +1,21 @@
+name: Pull request title
+
+on:
+  pull_request:
+    types: [opened, edited, synchronize, reopened]
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check title starts with a Keep a Changelog type
+        env:
+          TITLE: ${{ github.event.pull_request.title }}
+        run: |
+          if [[ ! "$TITLE" =~ ^(Added|Changed|Deprecated|Removed|Fixed|Security):\  ]]; then
+            echo "::error::Start the title with Added:, Changed:, Deprecated:, Removed:, Fixed: or Security: (see docs/CONTRIBUTING.md)."
+            exit 1
+          fi

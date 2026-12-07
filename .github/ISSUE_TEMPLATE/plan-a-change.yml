@@ -1,0 +1,52 @@
+name: Plan a change
+description: A problem to solve or an outcome to deliver, written so it can be prioritised and verified.
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Write in plain English. Use a title that describes the problem or outcome, such as "Look for a new job after being sacked". Keep each section as short as the work allows.
+  - type: textarea
+    id: story
+    attributes:
+      label: User story or objective
+      description: Who needs what, and in which situation. For engineering work, state the objective directly.
+      placeholder: As a manager who has just been sacked, I want to apply for another job in the same world, so my career carries on without restarting.
+    validations:
+      required: true
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem statement
+      description: What happens today, where the friction is, and the evidence (a seed, a date, headless output). Mark anything still to verify.
+    validations:
+      required: true
+  - type: textarea
+    id: why
+    attributes:
+      label: Why this is worth doing
+      description: The decision it makes easier, the failure it prevents, or the feature it enables. Name the design pillar it serves if there is one.
+    validations:
+      required: true
+  - type: textarea
+    id: scope
+    attributes:
+      label: Scope and dependencies
+      description: What this issue delivers, what it doesn't, the milestone it belongs to (S1b, S2, M1…), and the issues it depends on (use "Blocked by #123").
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Acceptance criteria
+      description: Observable behaviour, including an edge case or failure path. Reuse the wiki's AC-xx IDs where one applies. For balance or performance work, say what to measure, with which seed and seasons, and the target.
+      value: |
+        - [ ] **Given** …, **when** …, **then** …
+    validations:
+      required: true
+  - type: textarea
+    id: verification
+    attributes:
+      label: Verification
+      description: The tests it adds and the headless commands or benchmark results that show it is ready to close (see Tests in docs/CONTRIBUTING.md).
+    validations:
+      required: true

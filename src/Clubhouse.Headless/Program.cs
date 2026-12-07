@@ -1,4 +1,4 @@
-﻿using System.Diagnostics;
+using System.Diagnostics;
 using Clubhouse.Core.Competition;
 using Clubhouse.Core.Domain;
 using Clubhouse.Core.Generation;
