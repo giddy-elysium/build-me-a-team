@@ -66,8 +66,8 @@ jobs:
           dir="$RUNNER_TEMP/careers"
           $H career --seasons 1 --seed 7 --save-dir "$dir" --no-autosave | tee career.txt
           played=$(grep -oP '^World hash: \K[0-9A-F]+' career.txt)
-          folder=$(grep -oP '^Career folder: \K.+' career.txt | tr -d '')
-          journal=$(grep -oP '^Journal since the last save \([0-9-]+\): \K.+' career.txt | tr -d '')
+          folder=$(grep -oP '^Career folder: \K.+' career.txt | tr -d '\r')
+          journal=$(grep -oP '^Journal since the last save \([0-9-]+\): \K.+' career.txt | tr -d '\r')
           replayed=$($H replay --save "$folder/saves/start.db" --journal "$journal" --quiet | grep -oP '^World hash: \K[0-9A-F]+')
           echo "REPLAY=$replayed" >> "$GITHUB_ENV"
           if [ "$played" != "$replayed" ]; then
