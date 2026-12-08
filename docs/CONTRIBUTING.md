@@ -41,6 +41,8 @@ A change isn't done until it brings the tests for what it changes:
 | Balance: economics, development, the board, AI decisions | Run the 20-season benchmark. Add a check to `Plausibility` for anything that could drift, and record the results in the wiki | `src/Clubhouse.Core/Simulation/Plausibility.cs` |
 | New state, or a change to the save | The AC-24 round trip passes with the new state set to a non-default value | `tests/Clubhouse.Tests/PersistenceTests.cs` |
 | A player command | Add it to `SessionTests.AllCommands`: it must round-trip through the journal and run through the session | `tests/Clubhouse.Tests/SessionTests.cs` |
+| Screen logic: what a screen shows, what a button sends | A view-model test that drives it as the window would | `tests/Clubhouse.Tests/AppTests.cs` |
+| A new or changed view | It loads and binds without errors in the headless test; check it in the app and add a screenshot to the pull request | `tests/Clubhouse.Desktop.Tests/ViewTests.cs` |
 | A headless command | Run it and paste the output in the pull request | — |
 
 ## Code style

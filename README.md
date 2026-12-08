@@ -11,7 +11,7 @@ Clubhouse is a text-first, single-player football club management game for Windo
 
 You run the whole club: the first team, recruitment, staff, finances and the stadium. The board sets your budget and can sack you, and your career carries on in the same living world when it does.
 
-The simulation core works today and runs from the command line. The desktop app (Avalonia) comes later in the [milestones](https://github.com/giddy-elysium/build-me-a-team/wiki/Milestones-and-Acceptance-Criteria).
+The desktop app lets you start or load a career, read and answer the inbox, Continue, and look at your squad and the league tables. Club screens (tactics, staff, transfers, the stadium, finances) and live matches come next in the [milestones](https://github.com/giddy-elysium/build-me-a-team/wiki/Milestones-and-Acceptance-Criteria); until then the whole simulation also runs from the command line.
 
 ## Getting Started
 
@@ -24,8 +24,10 @@ The simulation core works today and runs from the command line. The desktop app 
 ```bash
 dotnet build -c Release
 dotnet test -c Release
-dotnet run -c Release --project src/Clubhouse.Headless -- match --seed 7
+dotnet run -c Release --project src/Clubhouse.Desktop
 ```
+
+The app keeps careers in `%LOCALAPPDATA%\Clubhouse\careers`. Pass `--root DIR` after `--` to keep them somewhere else.
 
 ### Headless commands
 
@@ -39,7 +41,7 @@ dotnet run -c Release --project src/Clubhouse.Headless -- match --seed 7
 | `load --save FILE` | Load a save, check it gives back the world hash it was saved with, and print what it holds |
 | `replay --save FILE --journal FILE [--until yyyy-MM-dd] [--quiet]` | Re-run a command journal on the save it started from and print the world hash after every day. Two replays that differ show the first day a bug changed the world |
 
-Run them with `dotnet run -c Release --project src/Clubhouse.Headless -- <command>`. The same seed always gives the same world and the same hash.
+Run them with `dotnet run -c Release --project src/Clubhouse.Headless -- <command>`, for example `-- match --seed 7`. The same seed always gives the same world and the same hash.
 
 ### Checks
 
@@ -62,8 +64,11 @@ CI runs all of these on every pull request, then checks determinism, plays a sea
 | `src/Clubhouse.Core/Careers` | The player's career, delegation, the jobs market and Continue |
 | `src/Clubhouse.Core/Sessions` | `GameSession` and the player commands it runs and records for the command journal |
 | `src/Clubhouse.Data` | Saves in SQLite: the save schema, safe writes, recovery, careers on disk and autosaves |
+| `src/Clubhouse.App` | The desktop app's view-models: what each screen shows and the commands it sends. No Avalonia types, so the ordinary tests cover it |
+| `src/Clubhouse.Desktop` | The Avalonia desktop app: windows, views and styles |
 | `src/Clubhouse.Headless` | The command-line runner |
-| `tests/Clubhouse.Tests` | Unit tests and acceptance tests named after the wiki's AC IDs |
+| `tests/Clubhouse.Tests` | Unit tests, acceptance tests named after the wiki's AC IDs, and view-model tests |
+| `tests/Clubhouse.Desktop.Tests` | Headless tests that every view loads and binds (xUnit v3, which Avalonia's headless platform needs) |
 
 ## Documentation
 

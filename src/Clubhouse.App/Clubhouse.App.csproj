@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- View-models for the desktop app. No Avalonia types here: the screen logic is tested with the other tests. -->
+
+  <ItemGroup>
+    <ProjectReference Include="..\Clubhouse.Core\Clubhouse.Core.csproj" />
+    <ProjectReference Include="..\Clubhouse.Data\Clubhouse.Data.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.2" />
+  </ItemGroup>
+
+</Project>

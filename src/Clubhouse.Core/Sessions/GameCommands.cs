@@ -31,6 +31,7 @@ namespace Clubhouse.Core.Sessions;
 [JsonDerivedType(typeof(HireStaff), "hire")]
 [JsonDerivedType(typeof(DismissStaff), "dismiss")]
 [JsonDerivedType(typeof(ExpandStand), "expand-stand")]
+[JsonDerivedType(typeof(MarkRead), "mark-read")]
 public abstract record GameCommand
 {
     internal abstract CommandResult Run(GameSession session);
@@ -154,6 +155,17 @@ public sealed record ExpandStand(StandSide Side, int Seats) : GameCommand
 {
     internal override CommandResult Run(GameSession s)
         => s.World.Career?.Club is { } club ? Stadium.Expand(s.World, club, Side, Seats) : NoClub();
+}
+
+/// <summary>Mark an inbox item read (the read flag is part of the world, so it replays like any other change).</summary>
+public sealed record MarkRead(int InboxId) : GameCommand
+{
+    internal override CommandResult Run(GameSession s)
+    {
+        if (s.World.Career?.FindItem(InboxId) is not { } item) return CommandResult.Fail("No such inbox item.");
+        item.Read = true;
+        return CommandResult.Success("Read.");
+    }
 }
 
 /// <summary>One line of the command journal: the game date the command was given on, and the command.</summary>

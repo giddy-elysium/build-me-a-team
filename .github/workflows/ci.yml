@@ -44,7 +44,8 @@ jobs:
           dotnet test -c Release --no-build --collect:"XPlat Code Coverage" --results-directory coverage 2>&1 | tee test-output.txt
       - name: Check coverage minimums
         run: |
-          file=$(find coverage -name coverage.cobertura.xml | head -1)
+          # Only Clubhouse.Tests collects coverage (the headless view tests do not), so there is one report.
+          file=$(grep -l 'package name="Clubhouse.Core"' $(find coverage -name coverage.cobertura.xml) | head -1)
           lines=$(grep -oP '<coverage line-rate="\K[0-9.]+' "$file")
           branches=$(grep -oP '<coverage [^>]*branch-rate="\K[0-9.]+' "$file")
           echo "LINES=$(awk -v r="$lines" 'BEGIN { printf "%.1f", r * 100 }')" >> "$GITHUB_ENV"
@@ -83,7 +84,8 @@ jobs:
       - name: Summarise
         if: ${{ !cancelled() }}
         run: |
-          count() { grep -oP "$1:\s+\K[0-9]+" test-output.txt | tail -1; }
+          # One summary line per test project: add them up.
+          count() { grep -oP "$1:\s+\K[0-9]+" test-output.txt | awk '{ s += $1 } END { print s + 0 }'; }
           {
             echo "### Tests"
             echo
@@ -91,7 +93,7 @@ jobs:
             echo "| --- | --- | --- | --- | --- |"
             echo "| $(count Total) | $(count Passed) | $(count Failed) | ${LINES:-?}% | ${BRANCHES:-?}% |"
             echo
-            echo "Coverage counts \`Clubhouse.Core\` and \`Clubhouse.Data\`. Minimums: 90% lines, 85% branches."
+            echo "Coverage counts \`Clubhouse.Core\`, \`Clubhouse.Data\` and the view-models in \`Clubhouse.App\`; the Avalonia views are checked by headless tests. Minimums: 90% lines, 85% branches."
             echo
             echo "### Simulation"
             echo

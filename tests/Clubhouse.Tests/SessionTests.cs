@@ -28,6 +28,7 @@ public class SessionTests
         new HireStaff(45, 900, 2),
         new DismissStaff(46),
         new ExpandStand(StandSide.West, 1_500),
+        new MarkRead(0),
     ];
 
     [Theory(DisplayName = "Every command round-trips through the journal's JSON")]
