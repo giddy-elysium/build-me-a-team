@@ -1,0 +1,151 @@
+<ResourceDictionary xmlns="https://github.com/avaloniaui"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+  <!-- Generated from docs/design-system/tokens.json by DesignSystemTests. Do not edit by hand: change the JSON and run the tests with CLUBHOUSE_UPDATE_DESIGN=1. -->
+
+  <!-- Colours: Color.<token> and Brush.<token> -->
+  <Color x:Key="Color.chrome-900">#0e2a1f</Color>
+  <Color x:Key="Color.chrome-800">#163a2c</Color>
+  <Color x:Key="Color.chrome-700">#24503f</Color>
+  <Color x:Key="Color.chrome-ink">#ffffff</Color>
+  <Color x:Key="Color.chrome-muted">#cfe3d8</Color>
+  <Color x:Key="Color.chrome-label">#8fb3a2</Color>
+  <Color x:Key="Color.paper">#f4f5f1</Color>
+  <Color x:Key="Color.surface">#ffffff</Color>
+  <Color x:Key="Color.surface-sunken">#f6f8f4</Color>
+  <Color x:Key="Color.line">#e2e5de</Color>
+  <Color x:Key="Color.line-soft">#eef1eb</Color>
+  <Color x:Key="Color.line-strong">#d5dad2</Color>
+  <Color x:Key="Color.ink">#15201a</Color>
+  <Color x:Key="Color.ink-muted">#5b6660</Color>
+  <Color x:Key="Color.green-700">#14503a</Color>
+  <Color x:Key="Color.green-600">#1f6b4a</Color>
+  <Color x:Key="Color.green-100">#e3efe8</Color>
+  <Color x:Key="Color.amber-400">#f2a93b</Color>
+  <Color x:Key="Color.amber-ink">#2a1a00</Color>
+  <Color x:Key="Color.amber-700">#b45309</Color>
+  <Color x:Key="Color.amber-800">#8a4b0a</Color>
+  <Color x:Key="Color.amber-100">#fdf1e3</Color>
+  <Color x:Key="Color.red-600">#b83a3a</Color>
+  <Color x:Key="Color.red-800">#8b2c2c</Color>
+  <Color x:Key="Color.red-100">#fbe7e7</Color>
+  <Color x:Key="Color.blue-600">#2f6fb0</Color>
+  <Color x:Key="Color.blue-800">#24508a</Color>
+  <Color x:Key="Color.blue-100">#e5eef9</Color>
+  <Color x:Key="Color.area-today">#1f6b4a</Color>
+  <Color x:Key="Color.area-team">#2f6fb0</Color>
+  <Color x:Key="Color.area-club">#8a5a14</Color>
+  <Color x:Key="Color.area-competition">#6b3fa0</Color>
+  <Color x:Key="Color.area-you">#4a554f</Color>
+  <Color x:Key="Color.area-today-tint">#e3efe8</Color>
+  <Color x:Key="Color.area-team-tint">#e5eef9</Color>
+  <Color x:Key="Color.area-club-tint">#f6ebda</Color>
+  <Color x:Key="Color.area-competition-tint">#efe7f8</Color>
+  <Color x:Key="Color.area-you-tint">#eceeea</Color>
+  <Color x:Key="Color.pos-gk">#8a4b0a</Color>
+  <Color x:Key="Color.pos-df">#2f6fb0</Color>
+  <Color x:Key="Color.pos-mf">#1f6b4a</Color>
+  <Color x:Key="Color.pos-fw">#a23a3a</Color>
+  <SolidColorBrush x:Key="Brush.chrome-900" Color="{StaticResource Color.chrome-900}" />
+  <SolidColorBrush x:Key="Brush.chrome-800" Color="{StaticResource Color.chrome-800}" />
+  <SolidColorBrush x:Key="Brush.chrome-700" Color="{StaticResource Color.chrome-700}" />
+  <SolidColorBrush x:Key="Brush.chrome-ink" Color="{StaticResource Color.chrome-ink}" />
+  <SolidColorBrush x:Key="Brush.chrome-muted" Color="{StaticResource Color.chrome-muted}" />
+  <SolidColorBrush x:Key="Brush.chrome-label" Color="{StaticResource Color.chrome-label}" />
+  <SolidColorBrush x:Key="Brush.paper" Color="{StaticResource Color.paper}" />
+  <SolidColorBrush x:Key="Brush.surface" Color="{StaticResource Color.surface}" />
+  <SolidColorBrush x:Key="Brush.surface-sunken" Color="{StaticResource Color.surface-sunken}" />
+  <SolidColorBrush x:Key="Brush.line" Color="{StaticResource Color.line}" />
+  <SolidColorBrush x:Key="Brush.line-soft" Color="{StaticResource Color.line-soft}" />
+  <SolidColorBrush x:Key="Brush.line-strong" Color="{StaticResource Color.line-strong}" />
+  <SolidColorBrush x:Key="Brush.ink" Color="{StaticResource Color.ink}" />
+  <SolidColorBrush x:Key="Brush.ink-muted" Color="{StaticResource Color.ink-muted}" />
+  <SolidColorBrush x:Key="Brush.green-700" Color="{StaticResource Color.green-700}" />
+  <SolidColorBrush x:Key="Brush.green-600" Color="{StaticResource Color.green-600}" />
+  <SolidColorBrush x:Key="Brush.green-100" Color="{StaticResource Color.green-100}" />
+  <SolidColorBrush x:Key="Brush.amber-400" Color="{StaticResource Color.amber-400}" />
+  <SolidColorBrush x:Key="Brush.amber-ink" Color="{StaticResource Color.amber-ink}" />
+  <SolidColorBrush x:Key="Brush.amber-700" Color="{StaticResource Color.amber-700}" />
+  <SolidColorBrush x:Key="Brush.amber-800" Color="{StaticResource Color.amber-800}" />
+  <SolidColorBrush x:Key="Brush.amber-100" Color="{StaticResource Color.amber-100}" />
+  <SolidColorBrush x:Key="Brush.red-600" Color="{StaticResource Color.red-600}" />
+  <SolidColorBrush x:Key="Brush.red-800" Color="{StaticResource Color.red-800}" />
+  <SolidColorBrush x:Key="Brush.red-100" Color="{StaticResource Color.red-100}" />
+  <SolidColorBrush x:Key="Brush.blue-600" Color="{StaticResource Color.blue-600}" />
+  <SolidColorBrush x:Key="Brush.blue-800" Color="{StaticResource Color.blue-800}" />
+  <SolidColorBrush x:Key="Brush.blue-100" Color="{StaticResource Color.blue-100}" />
+  <SolidColorBrush x:Key="Brush.area-today" Color="{StaticResource Color.area-today}" />
+  <SolidColorBrush x:Key="Brush.area-team" Color="{StaticResource Color.area-team}" />
+  <SolidColorBrush x:Key="Brush.area-club" Color="{StaticResource Color.area-club}" />
+  <SolidColorBrush x:Key="Brush.area-competition" Color="{StaticResource Color.area-competition}" />
+  <SolidColorBrush x:Key="Brush.area-you" Color="{StaticResource Color.area-you}" />
+  <SolidColorBrush x:Key="Brush.area-today-tint" Color="{StaticResource Color.area-today-tint}" />
+  <SolidColorBrush x:Key="Brush.area-team-tint" Color="{StaticResource Color.area-team-tint}" />
+  <SolidColorBrush x:Key="Brush.area-club-tint" Color="{StaticResource Color.area-club-tint}" />
+  <SolidColorBrush x:Key="Brush.area-competition-tint" Color="{StaticResource Color.area-competition-tint}" />
+  <SolidColorBrush x:Key="Brush.area-you-tint" Color="{StaticResource Color.area-you-tint}" />
+  <SolidColorBrush x:Key="Brush.pos-gk" Color="{StaticResource Color.pos-gk}" />
+  <SolidColorBrush x:Key="Brush.pos-df" Color="{StaticResource Color.pos-df}" />
+  <SolidColorBrush x:Key="Brush.pos-mf" Color="{StaticResource Color.pos-mf}" />
+  <SolidColorBrush x:Key="Brush.pos-fw" Color="{StaticResource Color.pos-fw}" />
+
+  <!-- Spacing (Space.<token>), radii (Radius.<token>) and sizes (Size.<token>) -->
+  <x:Double x:Key="Space.space-1">4</x:Double>
+  <x:Double x:Key="Space.space-2">8</x:Double>
+  <x:Double x:Key="Space.space-3">12</x:Double>
+  <x:Double x:Key="Space.space-4">16</x:Double>
+  <x:Double x:Key="Space.space-5">20</x:Double>
+  <x:Double x:Key="Space.space-6">24</x:Double>
+  <x:Double x:Key="Space.space-7">28</x:Double>
+  <x:Double x:Key="Space.space-8">32</x:Double>
+  <CornerRadius x:Key="Radius.radius-sm">6</CornerRadius>
+  <CornerRadius x:Key="Radius.radius-md">10</CornerRadius>
+  <CornerRadius x:Key="Radius.radius-lg">14</CornerRadius>
+  <CornerRadius x:Key="Radius.radius-full">999</CornerRadius>
+  <x:Double x:Key="Size.control-height">44</x:Double>
+  <x:Double x:Key="Size.control-height-sm">34</x:Double>
+  <x:Double x:Key="Size.nav-item-height">40</x:Double>
+  <x:Double x:Key="Size.sidebar-width">248</x:Double>
+  <x:Double x:Key="Size.rail-width">84</x:Double>
+  <x:Double x:Key="Size.detail-panel-width">340</x:Double>
+  <x:Double x:Key="Size.icon-size">20</x:Double>
+
+  <!-- Type: FontFamily.<family>, and per style FontSize.<style>, LineHeight.<style>, FontWeight.<style> -->
+  <FontFamily x:Key="FontFamily.sans">fonts:Inter#Inter, Segoe UI, sans-serif</FontFamily>
+  <FontFamily x:Key="FontFamily.display">avares://Clubhouse/Assets/Fonts#Space Grotesk, fonts:Inter#Inter, Segoe UI, sans-serif</FontFamily>
+  <x:Double x:Key="FontSize.page-title">28</x:Double>
+  <x:Double x:Key="LineHeight.page-title">34</x:Double>
+  <FontWeight x:Key="FontWeight.page-title">Bold</FontWeight>
+  <x:Double x:Key="FontSize.hero-title">24</x:Double>
+  <x:Double x:Key="LineHeight.hero-title">30</x:Double>
+  <FontWeight x:Key="FontWeight.hero-title">Bold</FontWeight>
+  <x:Double x:Key="FontSize.section-title">20</x:Double>
+  <x:Double x:Key="LineHeight.section-title">26</x:Double>
+  <FontWeight x:Key="FontWeight.section-title">Bold</FontWeight>
+  <x:Double x:Key="FontSize.card-title">17</x:Double>
+  <x:Double x:Key="LineHeight.card-title">22</x:Double>
+  <FontWeight x:Key="FontWeight.card-title">Bold</FontWeight>
+  <x:Double x:Key="FontSize.figure">26</x:Double>
+  <x:Double x:Key="LineHeight.figure">30</x:Double>
+  <FontWeight x:Key="FontWeight.figure">Bold</FontWeight>
+  <x:Double x:Key="FontSize.body">14</x:Double>
+  <x:Double x:Key="LineHeight.body">20</x:Double>
+  <FontWeight x:Key="FontWeight.body">Normal</FontWeight>
+  <x:Double x:Key="FontSize.body-strong">14</x:Double>
+  <x:Double x:Key="LineHeight.body-strong">20</x:Double>
+  <FontWeight x:Key="FontWeight.body-strong">SemiBold</FontWeight>
+  <x:Double x:Key="FontSize.message">16</x:Double>
+  <x:Double x:Key="LineHeight.message">26</x:Double>
+  <FontWeight x:Key="FontWeight.message">Normal</FontWeight>
+  <x:Double x:Key="FontSize.button">15</x:Double>
+  <x:Double x:Key="LineHeight.button">20</x:Double>
+  <FontWeight x:Key="FontWeight.button">Bold</FontWeight>
+  <x:Double x:Key="FontSize.small">13</x:Double>
+  <x:Double x:Key="LineHeight.small">18</x:Double>
+  <FontWeight x:Key="FontWeight.small">Normal</FontWeight>
+  <x:Double x:Key="FontSize.caption">12</x:Double>
+  <x:Double x:Key="LineHeight.caption">16</x:Double>
+  <FontWeight x:Key="FontWeight.caption">Normal</FontWeight>
+  <x:Double x:Key="FontSize.label">11</x:Double>
+  <x:Double x:Key="LineHeight.label">14</x:Double>
+  <FontWeight x:Key="FontWeight.label">SemiBold</FontWeight>
+</ResourceDictionary>

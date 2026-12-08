@@ -3,6 +3,7 @@
 These docs stay in the repository because they must match the version you have checked out:
 
 - [Contributing](CONTRIBUTING.md): the workflow, the tests each change needs, pull request titles, the changelog and how to release.
+- [Design system](design-system/README.md): the brand book, with the tokens and icons that the app's theme is generated from.
 
 Design and planning live in the [wiki](https://github.com/giddy-elysium/build-me-a-team/wiki): the [design brief](https://github.com/giddy-elysium/build-me-a-team/wiki/Design-Brief-and-Normal-Week), [league format and board](https://github.com/giddy-elysium/build-me-a-team/wiki/League-Format-and-Board-Oversight), [architecture](https://github.com/giddy-elysium/build-me-a-team/wiki/Architecture-and-Database), [decisions](https://github.com/giddy-elysium/build-me-a-team/wiki/Assumptions-and-Decisions) and [milestones](https://github.com/giddy-elysium/build-me-a-team/wiki/Milestones-and-Acceptance-Criteria).
 

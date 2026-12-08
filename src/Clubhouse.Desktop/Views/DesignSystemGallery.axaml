@@ -1,0 +1,199 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:views="using:Clubhouse.Desktop.Views"
+             xmlns:c="using:Clubhouse.Desktop.Controls"
+             x:Class="Clubhouse.Desktop.Views.DesignSystemGallery"
+             x:DataType="views:DesignSystemGallery"
+             Background="{StaticResource Brush.paper}">
+  <ScrollViewer>
+    <StackPanel Margin="32" Spacing="28">
+      <StackPanel Spacing="4">
+        <TextBlock Classes="page-title" Text="Clubhouse design system" />
+        <TextBlock Classes="small muted" Text="Every token, component and icon as the app draws them. Source: docs/design-system." />
+      </StackPanel>
+
+      <!-- Colours -->
+      <StackPanel Spacing="10">
+        <TextBlock Classes="section-title" Text="Colours" />
+        <ItemsControl ItemsSource="{Binding Swatches}">
+          <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+          <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="views:Swatch">
+              <Border Classes="card" Padding="0" Width="148" Margin="0,0,10,10" ClipToBounds="True">
+                <StackPanel>
+                  <Border Height="44" Background="{Binding Brush}" />
+                  <StackPanel Margin="10,6">
+                    <TextBlock Classes="caption" FontWeight="SemiBold" Text="{Binding Name}" />
+                    <TextBlock Classes="caption muted" Text="{Binding Hex}" />
+                  </StackPanel>
+                </StackPanel>
+              </Border>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+      </StackPanel>
+
+      <!-- Type -->
+      <StackPanel Spacing="10">
+        <TextBlock Classes="section-title" Text="Type" />
+        <Border Classes="card">
+          <StackPanel Spacing="8">
+            <TextBlock Classes="page-title" Text="page-title · Squad" />
+            <TextBlock Classes="hero-title" Text="hero-title · Ashbury Rovers vs Kelham Town" />
+            <TextBlock Classes="section-title" Text="section-title · North Stand" />
+            <TextBlock Classes="card-title" Text="card-title · Needs you" />
+            <TextBlock Classes="figure" Text="figure · £3.40m" />
+            <TextBlock Classes="message" Text="message · That’s above your £300k approval limit, so it’s your call." />
+            <TextBlock Classes="body" Text="body · Rybar is a 23-year-old striker at Calder Vale." />
+            <TextBlock Classes="body-strong" Text="body-strong · Sam Ellery" />
+            <TextBlock Classes="small muted" Text="small · Division Two · 4th of 24" />
+            <TextBlock Classes="caption muted" Text="caption · Contract ends 30 Jun 2027" />
+            <TextBlock Classes="label muted" Text="LABEL · TEAM" />
+          </StackPanel>
+        </Border>
+      </StackPanel>
+
+      <!-- Buttons -->
+      <StackPanel Spacing="10">
+        <TextBlock Classes="section-title" Text="Buttons" />
+        <WrapPanel>
+          <Button Classes="primary" Margin="0,0,10,10" Content="Approve" />
+          <Button Classes="secondary" Margin="0,0,10,10" Content="Reject" />
+          <Button Classes="primary sm" Margin="0,0,10,10" Content="Offer contract" />
+          <Button Classes="secondary sm" Margin="0,0,10,10" Content="Loan out" />
+          <Button Classes="secondary icon" Margin="0,0,10,10" ToolTip.Tip="Save">
+            <c:LineIcon Data="{StaticResource Icon.Save}" />
+          </Button>
+          <Button Classes="primary" Margin="0,0,10,10">
+            <StackPanel Orientation="Horizontal" Spacing="10">
+              <c:LineIcon Data="{StaticResource Icon.Continue}" Width="18" Height="18" />
+              <TextBlock Text="Continue" VerticalAlignment="Center" />
+              <Border Classes="badge"><TextBlock Text="2 need you" /></Border>
+            </StackPanel>
+          </Button>
+          <Button Classes="primary" Margin="0,0,10,10" Content="Disabled" IsEnabled="False" />
+        </WrapPanel>
+        <Border Classes="hero">
+          <StackPanel Orientation="Horizontal" Spacing="10">
+            <TextBlock Classes="on-chrome-label" Text="On chrome:" VerticalAlignment="Center" />
+            <Button Classes="on-chrome" Content="Tactics" />
+            <Button Classes="on-chrome icon" ToolTip.Tip="Search"><c:LineIcon Data="{StaticResource Icon.Search}" /></Button>
+            <Button Classes="amber" Content="Continue" />
+          </StackPanel>
+        </Border>
+      </StackPanel>
+
+      <!-- Chips and badges -->
+      <StackPanel Spacing="10">
+        <TextBlock Classes="section-title" Text="Chips and badges" />
+        <WrapPanel>
+          <Border Classes="chip good" Margin="0,0,8,8"><TextBlock Text="Available" /></Border>
+          <Border Classes="chip warn" Margin="0,0,8,8"><TextBlock Text="Contract ending" /></Border>
+          <Border Classes="chip bad" Margin="0,0,8,8"><TextBlock Text="Injured" /></Border>
+          <Border Classes="chip info" Margin="0,0,8,8"><TextBlock Text="On loan" /></Border>
+          <Border Classes="chip neutral" Margin="0,0,24,8"><TextBlock Text="Steady" /></Border>
+          <Border Classes="pos gk" Margin="0,0,6,8"><TextBlock Text="GK" /></Border>
+          <Border Classes="pos df" Margin="0,0,6,8"><TextBlock Text="DF" /></Border>
+          <Border Classes="pos mf" Margin="0,0,6,8"><TextBlock Text="MF" /></Border>
+          <Border Classes="pos fw" Margin="0,0,24,8"><TextBlock Text="FW" /></Border>
+          <Border Classes="badge" Margin="0,0,8,8"><TextBlock Text="3" /></Border>
+        </WrapPanel>
+      </StackPanel>
+
+      <!-- Surfaces and navigation -->
+      <StackPanel Spacing="10">
+        <TextBlock Classes="section-title" Text="Surfaces and navigation" />
+        <WrapPanel>
+          <Border Background="{StaticResource Brush.chrome-900}" CornerRadius="{StaticResource Radius.radius-lg}" Padding="12" Width="248" Margin="0,0,16,16">
+            <StackPanel Spacing="6">
+              <TextBlock Classes="label on-chrome-label" Text="TODAY" Margin="10,0" />
+              <ListBox Classes="nav" SelectedIndex="0">
+                <ListBoxItem>
+                  <StackPanel Orientation="Horizontal" Spacing="12">
+                    <c:LineIcon Data="{StaticResource Icon.Home}" />
+                    <TextBlock Text="Home" VerticalAlignment="Center" />
+                  </StackPanel>
+                </ListBoxItem>
+                <ListBoxItem>
+                  <DockPanel>
+                    <Border Classes="badge" DockPanel.Dock="Right"><TextBlock Text="3" /></Border>
+                    <StackPanel Orientation="Horizontal" Spacing="12">
+                      <c:LineIcon Data="{StaticResource Icon.Inbox}" />
+                      <TextBlock Text="Inbox" VerticalAlignment="Center" />
+                    </StackPanel>
+                  </DockPanel>
+                </ListBoxItem>
+                <ListBoxItem>
+                  <StackPanel Orientation="Horizontal" Spacing="12">
+                    <c:LineIcon Data="{StaticResource Icon.Squad}" />
+                    <TextBlock Text="Squad" VerticalAlignment="Center" />
+                  </StackPanel>
+                </ListBoxItem>
+              </ListBox>
+            </StackPanel>
+          </Border>
+          <StackPanel Spacing="16" Margin="0,0,16,16">
+            <ListBox Classes="subtabs" SelectedIndex="0">
+              <ListBoxItem Content="Players" />
+              <ListBoxItem Content="Contracts" />
+              <ListBoxItem Content="Fitness and injuries" />
+              <ListBoxItem Content="Stats" />
+            </ListBox>
+            <StackPanel Orientation="Horizontal" Spacing="16">
+              <Border Classes="card" Width="260">
+                <StackPanel Spacing="6">
+                  <TextBlock Classes="card-title" Text="Card" />
+                  <TextBlock Classes="body muted" TextWrapping="Wrap" Text="White surface, a line border and the large radius." />
+                </StackPanel>
+              </Border>
+              <Border Classes="hero" Width="260">
+                <StackPanel Spacing="6">
+                  <TextBlock Classes="label on-chrome-label" Text="NEXT MATCH" />
+                  <TextBlock Classes="hero-title on-chrome" Text="Kelham Town (H)" />
+                </StackPanel>
+              </Border>
+              <Border Classes="tile" Width="140">
+                <StackPanel>
+                  <TextBlock Classes="figure" Text="27" />
+                  <TextBlock Classes="small muted" Text="Players" />
+                </StackPanel>
+              </Border>
+            </StackPanel>
+          </StackPanel>
+        </WrapPanel>
+      </StackPanel>
+
+      <!-- Icons -->
+      <StackPanel Spacing="10">
+        <TextBlock Classes="section-title" Text="Line icons" />
+        <ItemsControl ItemsSource="{Binding Icons}">
+          <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+          <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="views:IconEntry">
+              <Border Classes="card" Width="104" Height="76" Padding="6" Margin="0,0,8,8">
+                <StackPanel Spacing="6" HorizontalAlignment="Center" VerticalAlignment="Center">
+                  <c:LineIcon Data="{Binding Data}" Width="24" Height="24" HorizontalAlignment="Center" />
+                  <TextBlock Classes="caption muted" Text="{Binding Name}" HorizontalAlignment="Center" />
+                </StackPanel>
+              </Border>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+        <TextBlock Classes="section-title" Text="Game icons" />
+        <ItemsControl ItemsSource="{Binding GameIcons}">
+          <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+          <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="views:GameIconEntry">
+              <Border Classes="card" Width="132" Height="76" Padding="6" Margin="0,0,8,8">
+                <StackPanel Spacing="6" HorizontalAlignment="Center" VerticalAlignment="Center">
+                  <Image Source="{Binding Image}" Width="24" Height="24" HorizontalAlignment="Center" />
+                  <TextBlock Classes="caption muted" Text="{Binding Name}" HorizontalAlignment="Center" />
+                </StackPanel>
+              </Border>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+      </StackPanel>
+    </StackPanel>
+  </ScrollViewer>
+</UserControl>
