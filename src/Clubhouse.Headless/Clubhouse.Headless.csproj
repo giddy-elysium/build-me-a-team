@@ -2,6 +2,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\Clubhouse.Core\Clubhouse.Core.csproj" />
+    <ProjectReference Include="..\Clubhouse.Data\Clubhouse.Data.csproj" />
   </ItemGroup>
 
   <PropertyGroup>

@@ -20,6 +20,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\src\Clubhouse.Core\Clubhouse.Core.csproj" />
+    <ProjectReference Include="..\..\src\Clubhouse.Data\Clubhouse.Data.csproj" />
   </ItemGroup>
 
 </Project>
