@@ -1,0 +1,73 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Clubhouse.App"
+             x:Class="Clubhouse.Desktop.Views.TablesView"
+             x:DataType="vm:TablesViewModel">
+  <UserControl.Styles>
+    <Style Selector="TextBlock.num">
+      <Setter Property="HorizontalAlignment" Value="Right" />
+    </Style>
+  </UserControl.Styles>
+
+  <Grid ColumnDefinitions="3*,24,2*">
+    <!-- League table -->
+    <DockPanel Grid.Column="0">
+      <ComboBox DockPanel.Dock="Top" MinWidth="240" Margin="0,0,0,10" ItemsSource="{Binding Divisions}"
+                SelectedIndex="{Binding SelectedDivision}" />
+      <Grid DockPanel.Dock="Top" ColumnDefinitions="36,*,36,36,36,36,44,44,48,48,90" Margin="8,0,8,4">
+        <TextBlock Grid.Column="0" Classes="muted num" Text="#" />
+        <TextBlock Grid.Column="1" Classes="muted" Text="Club" Margin="8,0,0,0" />
+        <TextBlock Grid.Column="2" Classes="muted num" Text="P" />
+        <TextBlock Grid.Column="3" Classes="muted num" Text="W" />
+        <TextBlock Grid.Column="4" Classes="muted num" Text="D" />
+        <TextBlock Grid.Column="5" Classes="muted num" Text="L" />
+        <TextBlock Grid.Column="6" Classes="muted num" Text="GF" />
+        <TextBlock Grid.Column="7" Classes="muted num" Text="GA" />
+        <TextBlock Grid.Column="8" Classes="muted num" Text="GD" />
+        <TextBlock Grid.Column="9" Classes="muted num" Text="Pts" FontWeight="SemiBold" />
+      </Grid>
+      <ScrollViewer>
+        <ItemsControl ItemsSource="{Binding Standings}">
+          <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="vm:StandingRow">
+              <Border Classes.yours="{Binding IsYours}" Padding="8,4" CornerRadius="4">
+                <Grid ColumnDefinitions="36,*,36,36,36,36,44,44,48,48,90">
+                  <TextBlock Grid.Column="0" Classes="num" Text="{Binding Position}" />
+                  <TextBlock Grid.Column="1" Text="{Binding Club}" Margin="8,0,0,0" TextTrimming="CharacterEllipsis" />
+                  <TextBlock Grid.Column="2" Classes="num" Text="{Binding Played}" />
+                  <TextBlock Grid.Column="3" Classes="num" Text="{Binding Won}" />
+                  <TextBlock Grid.Column="4" Classes="num" Text="{Binding Drawn}" />
+                  <TextBlock Grid.Column="5" Classes="num" Text="{Binding Lost}" />
+                  <TextBlock Grid.Column="6" Classes="num" Text="{Binding GoalsFor}" />
+                  <TextBlock Grid.Column="7" Classes="num" Text="{Binding GoalsAgainst}" />
+                  <TextBlock Grid.Column="8" Classes="num" Text="{Binding GoalDifference}" />
+                  <TextBlock Grid.Column="9" Classes="num" Text="{Binding Points}" FontWeight="SemiBold" />
+                  <TextBlock Grid.Column="10" Classes="muted" Text="{Binding Zone}" Margin="12,0,0,0" FontSize="12" VerticalAlignment="Center" />
+                </Grid>
+              </Border>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+      </ScrollViewer>
+    </DockPanel>
+
+    <!-- Your fixtures and results -->
+    <DockPanel Grid.Column="2">
+      <TextBlock DockPanel.Dock="Top" Classes="h2" Text="{Binding FixturesTitle}" TextWrapping="Wrap" />
+      <ScrollViewer>
+        <ItemsControl ItemsSource="{Binding Fixtures}">
+          <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="vm:FixtureRow">
+              <Grid ColumnDefinitions="100,50,*,70" Margin="0,3">
+                <TextBlock Grid.Column="0" Classes="muted" Text="{Binding Date}" />
+                <TextBlock Grid.Column="1" Classes="muted" Text="{Binding Venue}" />
+                <TextBlock Grid.Column="2" Text="{Binding Opponent}" TextTrimming="CharacterEllipsis" />
+                <TextBlock Grid.Column="3" Classes="num" Text="{Binding Result}" FontWeight="SemiBold" />
+              </Grid>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+      </ScrollViewer>
+    </DockPanel>
+  </Grid>
+</UserControl>

@@ -1,0 +1,77 @@
+using System.Collections.ObjectModel;
+using Clubhouse.Core.Domain;
+using Clubhouse.Core.Sessions;
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+
+namespace Clubhouse.App;
+
+public sealed record InboxEntry(int Id, string Date, string Category, string Title, string Body, bool Read, bool NeedsAction, string? DecisionState)
+{
+    /// <summary>A short note after the category in the list, so items waiting on the player stand out.</summary>
+    public string ActionNote => NeedsAction ? " · needs a decision" : "";
+
+    public static InboxEntry From(InboxItem i) => new(
+        i.Id, Format.ShortDate(i.Date), i.Category.ToString(), i.Title, i.Body, i.Read, i.NeedsAction,
+        i.Decision == DecisionKind.None ? null
+        : i.Outcome switch
+        {
+            DecisionOutcome.Pending => i.Expires is { } e ? $"Waiting for your answer (until {Format.ShortDate(e)})" : "Waiting for your answer",
+            DecisionOutcome.Approved => "You approved this.",
+            DecisionOutcome.Rejected => "You rejected this.",
+            DecisionOutcome.Expired => "This lapsed.",
+            _ => "No longer needed.",
+        });
+}
+
+/// <summary>The inbox, newest first. Opening an unread item marks it read; decisions can be approved or rejected.</summary>
+public sealed partial class InboxViewModel(ShellViewModel shell) : ViewModelBase, IPage
+{
+    bool _refreshing;
+
+    public string Title => Unread == 0 ? "Inbox" : $"Inbox ({Unread})";
+    public ObservableCollection<InboxEntry> Items { get; } = [];
+
+    [ObservableProperty, NotifyCanExecuteChangedFor(nameof(ApproveCommand), nameof(RejectCommand)), NotifyPropertyChangedFor(nameof(ShowDecision))]
+    public partial InboxEntry? SelectedItem { get; set; }
+
+    /// <summary>The selected item waits on the player: show Approve and Reject.</summary>
+    public bool ShowDecision => SelectedItem is { NeedsAction: true };
+
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(Title))]
+    public partial int Unread { get; set; }
+
+    public void Refresh(World world)
+    {
+        int? keep = SelectedItem?.Id;
+        _refreshing = true;
+        try
+        {
+            Items.Clear();
+            if (world.Career is { } career)
+                for (int i = career.Inbox.Count - 1; i >= 0; i--) Items.Add(InboxEntry.From(career.Inbox[i]));
+            Unread = Items.Count(i => !i.Read);
+            SelectedItem = keep is { } id ? Items.FirstOrDefault(i => i.Id == id) : null;
+        }
+        finally { _refreshing = false; }
+        ApproveCommand.NotifyCanExecuteChanged();
+        RejectCommand.NotifyCanExecuteChanged();
+    }
+
+    /// <summary>Show an item (Continue opens the first item that stopped time).</summary>
+    public void Select(int id) => SelectedItem = Items.FirstOrDefault(i => i.Id == id);
+
+    partial void OnSelectedItemChanged(InboxEntry? value)
+    {
+        if (_refreshing || value is not { Read: false }) return;
+        _ = shell.Execute(new MarkRead(value.Id));
+    }
+
+    bool CanDecide() => SelectedItem is { NeedsAction: true } && !shell.IsBusy;
+
+    [RelayCommand(CanExecute = nameof(CanDecide))]
+    Task<Core.Clubs.CommandResult> Approve() => shell.Execute(new ResolveDecision(SelectedItem!.Id, Approve: true));
+
+    [RelayCommand(CanExecute = nameof(CanDecide))]
+    Task<Core.Clubs.CommandResult> Reject() => shell.Execute(new ResolveDecision(SelectedItem!.Id, Approve: false));
+}

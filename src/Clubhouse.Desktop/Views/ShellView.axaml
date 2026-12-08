@@ -1,0 +1,57 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Clubhouse.App"
+             x:Class="Clubhouse.Desktop.Views.ShellView"
+             x:DataType="vm:ShellViewModel">
+  <Grid RowDefinitions="Auto,*,Auto" ColumnDefinitions="200,*">
+
+    <!-- Header: who and where you are, the date and money, Save and Continue -->
+    <Border Grid.Row="0" Grid.ColumnSpan="2" Background="{StaticResource ClubhouseGreenBrush}" Padding="20,12">
+      <Grid ColumnDefinitions="*,Auto,Auto">
+        <StackPanel Grid.Column="0" VerticalAlignment="Center">
+          <TextBlock Text="{Binding ClubName}" FontSize="20" FontWeight="SemiBold" Foreground="White" />
+          <TextBlock Foreground="White" Opacity="0.85">
+            <Run Text="{Binding ManagerName}" />
+            <Run Text="  ·  " />
+            <Run Text="{Binding Division}" />
+          </TextBlock>
+        </StackPanel>
+        <StackPanel Grid.Column="1" VerticalAlignment="Center" HorizontalAlignment="Right" Margin="0,0,24,0">
+          <TextBlock Text="{Binding DateText}" FontSize="16" FontWeight="SemiBold" Foreground="White" HorizontalAlignment="Right" />
+          <TextBlock Text="{Binding BalanceText}" Foreground="White" Opacity="0.85" HorizontalAlignment="Right" />
+        </StackPanel>
+        <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+          <TextBox Width="160" PlaceholderText="Save name" Text="{Binding SaveName}" />
+          <Button Name="Save" Content="Save" Command="{Binding SaveCommand}" />
+          <Button Name="Continue" Content="Continue" Command="{Binding ContinueCommand}" HotKey="Space"
+                  Background="White" Foreground="{StaticResource ClubhouseGreenBrush}" FontWeight="SemiBold" Padding="24,8" />
+        </StackPanel>
+      </Grid>
+    </Border>
+
+    <!-- Navigation rail -->
+    <DockPanel Grid.Row="1" Grid.Column="0" Background="{DynamicResource SystemControlBackgroundChromeMediumLowBrush}">
+      <Button DockPanel.Dock="Bottom" Margin="12" HorizontalAlignment="Stretch" Content="Main menu"
+              Command="{Binding MainMenuCommand}" />
+      <ListBox ItemsSource="{Binding Pages}" SelectedItem="{Binding SelectedPage}" Background="Transparent" Margin="0,8">
+        <ListBox.ItemTemplate>
+          <DataTemplate x:DataType="vm:IPage">
+            <TextBlock Text="{Binding Title}" FontSize="15" Margin="8,6" />
+          </DataTemplate>
+        </ListBox.ItemTemplate>
+      </ListBox>
+    </DockPanel>
+
+    <!-- The selected screen. While a command runs the world is changing, so the screen is not interactive. -->
+    <ContentControl Grid.Row="1" Grid.Column="1" Margin="20,16" Content="{Binding SelectedPage}" IsEnabled="{Binding !IsBusy}" />
+
+    <!-- Status line -->
+    <Border Grid.Row="2" Grid.ColumnSpan="2" Padding="20,6" BorderThickness="0,1,0,0"
+            BorderBrush="{DynamicResource SystemControlForegroundBaseLowBrush}">
+      <Grid ColumnDefinitions="*,Auto">
+        <TextBlock Grid.Column="0" Text="{Binding Status}" TextWrapping="Wrap" VerticalAlignment="Center" />
+        <ProgressBar Grid.Column="1" IsIndeterminate="True" Width="160" IsVisible="{Binding IsBusy}" />
+      </Grid>
+    </Border>
+  </Grid>
+</UserControl>
