@@ -59,6 +59,23 @@ jobs:
             echo "::error::Two runs with seed 42 gave different worlds: $first vs $second."
             exit 1
           fi
+      - name: Saves (play a season on disk, replay its journal, load a save)
+        run: |
+          set -o pipefail
+          H="dotnet run -c Release --no-build --project src/Clubhouse.Headless --"
+          dir="$RUNNER_TEMP/careers"
+          $H career --seasons 1 --seed 7 --save-dir "$dir" --no-autosave | tee career.txt
+          played=$(grep -oP '^World hash: \K[0-9A-F]+' career.txt)
+          folder=$(grep -oP '^Career folder: \K.+' career.txt | tr -d '')
+          journal=$(grep -oP '^Journal since the last save \([0-9-]+\): \K.+' career.txt | tr -d '')
+          replayed=$($H replay --save "$folder/saves/start.db" --journal "$journal" --quiet | grep -oP '^World hash: \K[0-9A-F]+')
+          echo "REPLAY=$replayed" >> "$GITHUB_ENV"
+          if [ "$played" != "$replayed" ]; then
+            echo "::error::Replaying the career's journal gave world $replayed, but the career ended at $played."
+            exit 1
+          fi
+          $H save --seasons 1 --seed 42 --out "$RUNNER_TEMP/one.db"
+          $H load --save "$RUNNER_TEMP/one.db"
       - name: Twenty-season plausibility
         run: |
           set -o pipefail
@@ -74,16 +91,17 @@ jobs:
             echo "| --- | --- | --- | --- | --- |"
             echo "| $(count Total) | $(count Passed) | $(count Failed) | ${LINES:-?}% | ${BRANCHES:-?}% |"
             echo
-            echo "Coverage counts \`Clubhouse.Core\`. Minimums: 90% lines, 85% branches."
+            echo "Coverage counts \`Clubhouse.Core\` and \`Clubhouse.Data\`. Minimums: 90% lines, 85% branches."
             echo
             echo "### Simulation"
             echo
             echo "- Seed 42, 3 seasons: world hash \`${HASH:-?}\`, identical on two runs."
+            echo "- A one-season career saved to disk and replayed from its journal: world hash \`${REPLAY:-?}\`, the same as played."
             if [ -f benchmark.txt ]; then
-              echo "- 20 seasons, seed 1: $(grep -E '^Plausibility:' benchmark.txt)"
+              echo "- 20 seasons, seed 1: $(grep -E '^Plausibility:' benchmark.txt); $(grep -E '^Save size:' benchmark.txt | tail -1)"
               echo
               echo '```'
-              grep -E '^(Match engine|Non-match day|Match day|Week|Season|Memory|Managers):' benchmark.txt
+              grep -E '^(Match engine|Non-match day|Match day|Week|Season|Memory|Managers|Save|Load|Save size):' benchmark.txt
               echo '```'
               echo
               echo "Timings come from a shared CI runner and are only indicative; the wiki records the reference machine's figures."

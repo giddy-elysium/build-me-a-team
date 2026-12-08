@@ -5,7 +5,9 @@ using Clubhouse.Core.Domain;
 using Clubhouse.Core.Generation;
 using Clubhouse.Core.Match;
 using Clubhouse.Core.Random;
+using Clubhouse.Core.Sessions;
 using Clubhouse.Core.Simulation;
+using Clubhouse.Data;
 
 // Clubhouse headless runner: simulate and benchmark without the desktop app.
 var cmd = args.Length > 0 ? args[0] : "help";
@@ -18,15 +20,24 @@ switch (cmd)
     case "simulate": RunSimulate(); break;
     case "benchmark": RunBenchmark(); break;
     case "career": RunCareer(); break;
+    case "save": RunSave(); break;
+    case "load": RunLoad(); break;
+    case "replay": RunReplay(); break;
     default:
         Console.WriteLine("""
             clubhouse-headless <command> [options]
               match      --seed S              Print one full-detail match with commentary and stats
               simulate   --seed S --seasons N  Simulate N seasons; print honours, movements and world hash
               benchmark  --seed S --seasons N  Time match/day/week/season, memory, and plausibility checks
-              career     --seed S --seasons N [--club C] [--verbose]
+              career     --seed S --seasons N [--club C] [--verbose] [--save-dir DIR [--no-autosave]]
                                                Play a career with every department delegated: board feedback, sackings,
-                                               job applications and offers. C is a club index (default: first club in tier 2)
+                                               job applications and offers. C is a club index (default: first club in tier 2).
+                                               With --save-dir the career is kept on disk: saves, autosaves, command journals
+              save       --seed S --seasons N --out FILE
+                                               Simulate N seasons and write a save; print its size, time and world hash
+              load       --save FILE           Load a save, check its world hash, and print what it holds
+              replay     --save FILE --journal FILE [--until yyyy-MM-dd] [--quiet]
+                                               Re-run a command journal on its save; print the world hash after every day
             """);
         break;
 }
@@ -34,10 +45,14 @@ switch (cmd)
 void RunCareer()
 {
     var world = WorldGenerator.Generate(seed);
-    var sim = new GameSimulator(world);
     var start = world.Club(args.Contains("--club") ? new ClubId((int)Arg("--club", 0)) : world.Competitions[1].Clubs[0]);
     bool verbose = args.Contains("--verbose");
-    var career = CareerCommands.Start(world, start.Id);
+    // Every player command goes through the session, so with --save-dir the journal can replay the whole career.
+    SavedGame? saved = Str("--save-dir") is { } dir ? SavedGame.New(new CareerStore(dir), $"Seed {seed}", world) : null;
+    if (saved is not null) saved.AutosaveEnabled = !args.Contains("--no-autosave");
+    var session = saved?.Session ?? new GameSession(world);
+    session.Execute(new StartCareer(start.Id.Value));
+    var career = world.Career!;
     var me = world.Manager(career.Manager);
     Console.WriteLine($"{me.Name} takes over {start.Name} ({world.Competition(start.Competition).Name}), reputation {me.Reputation:N0}.");
     Console.WriteLine("Every department is delegated (Automatic). Decisions are approved, offers accepted, and every vacancy applied for while out of work.");
@@ -46,7 +61,7 @@ void RunCareer()
     var end = new DateOnly(world.SeasonYear + seasons, 7, 1);
     while (world.Date < end)
     {
-        var stop = CareerCommands.Continue(sim, end.DayNumber - world.Date.DayNumber);
+        var stop = session.Continue(end.DayNumber - world.Date.DayNumber);
         foreach (var item in stop.StoppedOn)
         {
             bool headline = item.Category is InboxCategory.Welcome or InboxCategory.Jobs
@@ -57,10 +72,10 @@ void RunCareer()
             if (verbose || item.Title.StartsWith("Dismissed", StringComparison.Ordinal) || item.Title.StartsWith("End-of-season", StringComparison.Ordinal))
                 foreach (var line in item.Body.Split('\n')) Console.WriteLine($"            {line}");
         }
-        foreach (var d in career.PendingDecisions.ToList()) Delegates.Resolve(world, d.Id, approve: true);
+        foreach (var d in career.PendingDecisions.ToList()) session.Execute(new ResolveDecision(d.Id, Approve: true));
         if (career.Club is null)
             foreach (var v in ManagerMarket.Vacancies(world))
-                if (!career.Applications.Contains(v.Club.Value) && me.Reputation >= v.RequiredReputation) CareerCommands.Apply(world, v.Club);
+                if (!career.Applications.Contains(v.Club.Value) && me.Reputation >= v.RequiredReputation) session.Execute(new ApplyForJob(v.Club.Value));
     }
 
     Console.WriteLine();
@@ -71,6 +86,57 @@ void RunCareer()
     int aiSackings = world.Stints.Count(s => s.EndReason == StintEnd.Dismissed && s.Manager != me.Id);
     Console.WriteLine();
     Console.WriteLine($"Across the world: {aiSackings} other managers dismissed in {seasons} seasons.");
+    if (saved is not null)
+    {
+        Console.WriteLine($"Career folder: {saved.CareerFolder}");
+        Console.WriteLine($"Journal since the last save ({saved.BaseSave.GameDate:yyyy-MM-dd}): {saved.JournalPath}");
+        saved.Dispose();
+    }
+    Console.WriteLine($"World hash: {world.ComputeHash():X16}");
+}
+
+void RunSave()
+{
+    string outPath = Str("--out") ?? "clubhouse-save.db";
+    var world = WorldGenerator.Generate(seed);
+    var sim = new GameSimulator(world);
+    for (int i = 0; i < seasons; i++) sim.AdvanceSeason();
+    var sw = Stopwatch.StartNew();
+    var meta = SaveFile.Write(world, outPath, "headless", DateTime.UtcNow);
+    Console.WriteLine($"Saved {world.Date:yyyy-MM-dd} to {Path.GetFullPath(outPath)} in {sw.Elapsed.TotalMilliseconds:0} ms, {new FileInfo(outPath).Length / 1048576.0:0.00} MB");
+    Console.WriteLine($"World hash: {meta.WorldHash:X16}");
+}
+
+void RunLoad()
+{
+    string path = Str("--save") ?? throw new ArgumentException("--save FILE is required.");
+    var sw = Stopwatch.StartNew();
+    var (world, meta) = SaveFile.Read(path);
+    double ms = sw.Elapsed.TotalMilliseconds;
+    ulong hash = world.ComputeHash();
+    Console.WriteLine($"Save format {meta.SchemaVersion}, written by {meta.GameVersion} at {meta.SavedAtUtc:yyyy-MM-dd HH:mm} UTC, save id {meta.SaveId}");
+    Console.WriteLine($"Game date {meta.GameDate:yyyy-MM-dd}, seed {meta.Seed}; {meta.ManagerName ?? "no player career"}{(meta.ClubName is { } c ? $" at {c}" : "")}");
+    Console.WriteLine($"Loaded in {ms:0} ms: {world.Clubs.Count} clubs, {world.ActivePlayers.Count()} active players, {world.Fixtures.Count} fixtures, {world.Finance.Count} finance txns");
+    Console.WriteLine($"World hash: {hash:X16} ({(hash == meta.WorldHash ? "matches the save" : $"DOES NOT MATCH the save's {meta.WorldHash:X16}")})");
+    Environment.ExitCode = hash == meta.WorldHash ? 0 : 1;
+}
+
+void RunReplay()
+{
+    string save = Str("--save") ?? throw new ArgumentException("--save FILE is required.");
+    string journal = Str("--journal") ?? throw new ArgumentException("--journal FILE is required.");
+    DateOnly? until = Str("--until") is { } u ? DateOnly.ParseExact(u, "yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture) : null;
+    bool quiet = args.Contains("--quiet");
+    var (world, meta) = SaveFile.Read(save);
+    Console.WriteLine($"Replaying {Path.GetFileName(journal)} on save {meta.SaveId} ({meta.GameDate:yyyy-MM-dd})");
+    var session = new GameSession(world);
+    int days = 0;
+    session.Replay(SavedGame.ReadJournal(journal), w =>
+    {
+        days++;
+        if (!quiet) Console.WriteLine($"{w.Date:yyyy-MM-dd}  {w.ComputeHash():X16}");
+    }, until);
+    Console.WriteLine($"Replayed {days} days to {world.Date:yyyy-MM-dd}.");
     Console.WriteLine($"World hash: {world.ComputeHash():X16}");
 }
 
@@ -78,6 +144,12 @@ long Arg(string name, long fallback)
 {
     int i = Array.IndexOf(args, name);
     return i >= 0 && i + 1 < args.Length && long.TryParse(args[i + 1], out var v) ? v : fallback;
+}
+
+string? Str(string name)
+{
+    int i = Array.IndexOf(args, name);
+    return i >= 0 && i + 1 < args.Length ? args[i + 1] : null;
 }
 
 void RunMatch()
@@ -167,6 +239,23 @@ void RunBenchmark()
     double msPerMatch = sw.Elapsed.TotalMilliseconds / matchCount;
     Console.WriteLine($"Match engine: {msPerMatch:0.000} ms/match (serial), {goals / (double)matchCount:0.00} goals/match over {matchCount}");
 
+    // Saves: a new career now, then each 1 February (mid-season, when a save holds the most match events).
+    string saveDir = Path.Combine(Path.GetTempPath(), "clubhouse-benchmark-" + Environment.ProcessId);
+    Directory.CreateDirectory(saveDir);
+    string savePath = Path.Combine(saveDir, "bench.db");
+    var saveTimes = new List<double>(); var saveSizes = new List<long>(); var saveSteps = new List<SaveTimings>();
+    double TimedSave()
+    {
+        var steps = new SaveTimings();
+        var t = Stopwatch.StartNew();
+        SaveFile.Write(world, savePath, "benchmark", DateTime.UtcNow, timings: steps);
+        double ms = t.Elapsed.TotalMilliseconds;
+        saveTimes.Add(ms); saveSizes.Add(new FileInfo(savePath).Length); saveSteps.Add(steps);
+        return ms;
+    }
+    TimedSave();
+    long newCareerSize = saveSizes[0];
+
     var sim = new GameSimulator(world);
     var dayTimes = new List<double>(); var matchDayTimes = new List<double>(); var weekTimes = new List<double>();
     var seasonTimes = new List<double>(); var snapshots = new List<Plausibility.Snapshot>();
@@ -194,6 +283,13 @@ void RunBenchmark()
                 snapshots.Add(snap);
                 scores.Clear();
             }
+            if (world.Date is { Month: 2, Day: 1 })
+            {
+                // Saving is not simulation time: keep it out of the day, week and season timings.
+                seasonSw.Stop(); weekSw.Stop();
+                TimedSave();
+                seasonSw.Start(); weekSw.Start();
+            }
         }
         seasonTimes.Add(seasonSw.Elapsed.TotalMilliseconds);
         peakManaged = Math.Max(peakManaged, GC.GetTotalMemory(false));
@@ -208,6 +304,28 @@ void RunBenchmark()
     Console.WriteLine($"Memory:          peak working set {proc.PeakWorkingSet64 / 1048576.0:0} MB, managed heap {peakManaged / 1048576.0:0} MB");
     Console.WriteLine($"State size:      {world.Players.Count} person slots, {world.Contracts.Count} contracts, {world.Finance.Count} finance txns, {world.Ledger.Count} ledger keys");
 
+    var loadTimes = new List<double>();
+    for (int i = 0; i < 3; i++)
+    {
+        var t = Stopwatch.StartNew();
+        SaveFile.Read(savePath);
+        loadTimes.Add(t.Elapsed.TotalMilliseconds);
+    }
+    // Growth per season: from the first mid-season save to the last (the new-career save has no results yet).
+    double growthMb = saveSizes.Count > 2 ? (saveSizes[^1] - saveSizes[1]) / 1048576.0 / (saveSizes.Count - 2) : 0;
+    var steadySaves = saveTimes.Skip(1).ToList();
+    Console.WriteLine($"Save:            avg {steadySaves.Average():0} ms, max {steadySaves.Max():0} ms (mid-season, written, checked and swapped in); first {saveTimes[0]:0} ms");
+    var slowest = saveSteps[saveTimes.IndexOf(steadySaves.Max())];
+    Console.WriteLine($"                 slowest: {slowest}; last: {saveSteps[^1]}");
+    Console.WriteLine($"Load:            avg {loadTimes.Skip(1).Average():0} ms; first {loadTimes[0]:0} ms");
+    Console.WriteLine($"Save size:       new career {newCareerSize / 1048576.0:0.00} MB, mid-season {saveSizes[1] / 1048576.0:0.00} MB, " +
+                      $"after {seasons} seasons {saveSizes[^1] / 1048576.0:0.00} MB, growth {growthMb:0.00} MB/season");
+    Directory.Delete(saveDir, recursive: true);
+    // Save size is the one storage target that does not depend on the machine, so the benchmark enforces it.
+    const double MaxGrowthMb = 6, MaxNewCareerMb = 10;
+    bool saveSizeOk = growthMb <= MaxGrowthMb && newCareerSize / 1048576.0 <= MaxNewCareerMb;
+    if (!saveSizeOk) Console.WriteLine($"Save size over target: new career ≤ {MaxNewCareerMb} MB, growth ≤ {MaxGrowthMb} MB/season.");
+
     Console.WriteLine("\nSeason  Players  Free  Squad(min-max)  XI T1/T3   InDebt  MinBalance       Goals/g  Sacked  MgrPool  StaffVac  Moves  Fees(£m)  Loans  Stands  Problems");
     foreach (var s in snapshots)
         Console.WriteLine($"{s.SeasonYear,-7} {s.ActivePlayers,7} {s.FreeAgents,5}  {s.MinSquad,5}-{s.MaxSquad,-8}  {s.AvgAbilityTier1,4:0.0}/{s.AvgAbilityTier3,-4:0.0}  {s.ClubsInDebt,6}  {s.MinBalance,15:N0}  {s.GoalsPerGame,7:0.00}  {s.DismissalsLastYear,6}  {s.UnemployedManagers,7}  {s.StaffVacancies,8}  {s.TransfersLastYear,5}  {s.FeesLastYear / 1e6,8:0.0}  {s.LoansLastYear,5}  {s.ExpansionsLastYear,6}  {(s.Problems.Count == 0 ? "-" : string.Join("; ", s.Problems))}");
@@ -218,8 +336,9 @@ void RunBenchmark()
 
     int failing = snapshots.Count(s => s.Problems.Count > 0);
     Console.WriteLine($"\nPlausibility: {(failing == 0 ? "PASS" : $"FAIL ({failing} season(s) with problems)")}");
+    Console.WriteLine($"Save size: {(saveSizeOk ? "PASS" : "FAIL")}");
     Console.WriteLine($"World hash: {world.ComputeHash():X16}");
-    Environment.ExitCode = failing == 0 ? 0 : 1;
+    Environment.ExitCode = failing == 0 && saveSizeOk ? 0 : 1;
 }
 
 static double P95(List<double> xs) { var s = xs.OrderBy(x => x).ToList(); return s[(int)(s.Count * 0.95)]; }

@@ -39,6 +39,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/2.0.0/),
 - Stand expansions: a quote (cost per seat by division, 40 days plus a day per 25 seats), paid once from the balance, half the stand closed while it is built, and the new seats added on completion. Above your spending authority the board approves or rejects on its cash reserve and confidence, and says why. AI clubs that sold out last season expand in June.
 - `simulate` lists transfer totals and the biggest fees. `benchmark` reports transfers, fees, loans and stand expansions each season, and fails if the market stalls.
 - Tests for AC-13 to AC-18, and the transfer-bid version of AC-11.
+- **Saves (S2).** A career is kept on disk and survives closing the game. Each career has its own folder with a first save, manual saves and three autosaves that rotate weekly. Several careers can sit side by side.
+- Saving never damages the previous save: the new save is written to a temporary file, checked (SQLite's integrity check, then loaded back and compared with the world in memory), and only then swapped in, keeping the previous one as a backup. After a crash or power cut during a save, the previous save is restored and the save list says so.
+- A save from a newer version of the game is refused with a message, and the file is left untouched.
+- Every player command (Continue, decisions, delegation, team selection, tactics, bids, loans, staff, stand expansions, job applications) is recorded in a command journal next to the save. Replaying a save's journal gives the same world on every day, so a bug can be reproduced and traced to the day it appears.
+- Tactics can be set by the player (formation, pressing, tempo and defensive line).
+- `save`, `load` and `replay` headless commands. `career --save-dir` plays a career on disk. `benchmark` reports save and load times and save size, and fails if saves grow faster than 6 MB a season.
+- Tests for AC-24 to AC-27 and the save-and-load case of AC-03. CI plays a season on disk, replays its journal and checks it ends in the same world.
 
 ### Changed
 
@@ -48,5 +55,6 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/2.0.0/),
 - Clubs in debt get a tighter wage budget: 10% lower, rising to 30% lower the deeper the debt.
 - Free agents can be signed at any time, not only in the transfer window (AC-15). AI clubs still sign them only in the window.
 - Free-agent signings now appear in the transfer history.
+- The world hash now covers everything a save holds (names, potential, inbox contents, match events and more), so hashes printed by earlier builds differ.
 
 [Unreleased]: https://github.com/giddy-elysium/build-me-a-team/commits/main

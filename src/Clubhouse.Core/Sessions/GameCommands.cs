@@ -1,0 +1,181 @@
+using System.Text.Json;
+using System.Text.Json.Serialization;
+using Clubhouse.Core.Careers;
+using Clubhouse.Core.Clubs;
+using Clubhouse.Core.Domain;
+
+namespace Clubhouse.Core.Sessions;
+
+/// <summary>
+/// A player command. Every change the player makes to the world is one of these, run through
+/// <see cref="GameSession.Execute"/>, which records it in the command journal. Replaying the journal's commands
+/// in order on the save they started from gives the same world, day by day.
+/// </summary>
+/// <remarks>
+/// The JSON names are part of the journal format: never rename one. Add new commands with new names.
+/// </remarks>
+[JsonPolymorphic(TypeDiscriminatorPropertyName = "cmd")]
+[JsonDerivedType(typeof(StartCareer), "start-career")]
+[JsonDerivedType(typeof(ContinueCommand), "continue")]
+[JsonDerivedType(typeof(AdvanceDays), "advance")]
+[JsonDerivedType(typeof(ApplyForJob), "apply")]
+[JsonDerivedType(typeof(ResolveDecision), "resolve")]
+[JsonDerivedType(typeof(SetDelegation), "set-delegation")]
+[JsonDerivedType(typeof(SetSelection), "set-selection")]
+[JsonDerivedType(typeof(SetTactic), "set-tactic")]
+[JsonDerivedType(typeof(SignFreeAgent), "sign-free-agent")]
+[JsonDerivedType(typeof(MakeBid), "bid")]
+[JsonDerivedType(typeof(SetListed), "set-listed")]
+[JsonDerivedType(typeof(LoanIn), "loan-in")]
+[JsonDerivedType(typeof(LoanOut), "loan-out")]
+[JsonDerivedType(typeof(HireStaff), "hire")]
+[JsonDerivedType(typeof(DismissStaff), "dismiss")]
+[JsonDerivedType(typeof(ExpandStand), "expand-stand")]
+public abstract record GameCommand
+{
+    internal abstract CommandResult Run(GameSession session);
+
+    /// <summary>Commands that move the calendar (and so may trigger an autosave afterwards).</summary>
+    internal virtual bool AdvancesTime => false;
+
+    private protected static CommandResult NoClub() => CommandResult.Fail("You are not managing a club.");
+}
+
+/// <summary>Start the player's career, at a club or unemployed.</summary>
+public sealed record StartCareer(int? Club, string FirstName = "Alex", string LastName = "Morgan", int? Reputation = null) : GameCommand
+{
+    internal override CommandResult Run(GameSession s)
+    {
+        if (s.World.Career is not null) return CommandResult.Fail("This world already has a player career.");
+        CareerCommands.Start(s.World, Club is { } c ? new ClubId(c) : null, FirstName, LastName, Reputation);
+        return CommandResult.Success(Club is { } id ? $"You are the manager of {s.World.Club(new ClubId(id)).Name}." : "Your career starts out of work.");
+    }
+}
+
+/// <summary>Continue: advance until something needs the player, or for at most <paramref name="MaxDays"/> days.</summary>
+public sealed record ContinueCommand(int MaxDays = 400) : GameCommand
+{
+    internal override bool AdvancesTime => true;
+
+    internal override CommandResult Run(GameSession s)
+    {
+        if (s.World.Career is null) return CommandResult.Fail("No player career.");
+        var r = CareerCommands.Continue(s.Simulator, MaxDays);
+        s.LastContinue = r;
+        return CommandResult.Success($"{r.DaysAdvanced} days. {r.Reason}");
+    }
+}
+
+/// <summary>Advance a fixed number of days without stopping (headless runs and tests).</summary>
+public sealed record AdvanceDays(int Days) : GameCommand
+{
+    internal override bool AdvancesTime => true;
+
+    internal override CommandResult Run(GameSession s)
+    {
+        s.Simulator.AdvanceDays(Days);
+        return CommandResult.Success($"Advanced {Days} days to {s.World.Date:yyyy-MM-dd}.");
+    }
+}
+
+public sealed record ApplyForJob(int Club) : GameCommand
+{
+    internal override CommandResult Run(GameSession s) => CareerCommands.Apply(s.World, new ClubId(Club));
+}
+
+public sealed record ResolveDecision(int InboxId, bool Approve) : GameCommand
+{
+    internal override CommandResult Run(GameSession s) => Delegates.Resolve(s.World, InboxId, Approve);
+}
+
+public sealed record SetDelegation(Department Department, DelegationMode Mode, long? ApprovalLimit = null) : GameCommand
+{
+    internal override CommandResult Run(GameSession s) => Delegates.SetDelegation(s.World, Department, Mode, ApprovalLimit);
+}
+
+public sealed record SetSelection(IReadOnlyList<int> Starters, IReadOnlyList<int>? Bench = null) : GameCommand
+{
+    internal override CommandResult Run(GameSession s)
+        => Delegates.SetSelection(s.World, [.. Starters.Select(i => new PersonId(i))], Bench?.Select(i => new PersonId(i)).ToList());
+}
+
+public sealed record SetTactic(Formation Formation, Pressing Pressing, Tempo Tempo, DefensiveLine Line) : GameCommand
+{
+    internal override CommandResult Run(GameSession s)
+    {
+        if (s.World.Career?.Club is not { } club) return NoClub();
+        s.World.Club(club).Tactic = new Tactic(Formation, Pressing, Tempo, Line);
+        return CommandResult.Success($"Tactic set: {Formation}, {Pressing} press, {Tempo} tempo, {Line} line.");
+    }
+}
+
+public sealed record SignFreeAgent(int Player, long WeeklyWage, int Years) : GameCommand
+{
+    internal override CommandResult Run(GameSession s) => Delegates.SignFreeAgent(s.World, new PersonId(Player), WeeklyWage, Years);
+}
+
+public sealed record MakeBid(int Player, long Fee, long WeeklyWage, int Years) : GameCommand
+{
+    internal override CommandResult Run(GameSession s)
+    {
+        var r = Delegates.MakeBid(s.World, new PersonId(Player), Fee, WeeklyWage, Years);
+        return new CommandResult(r.Ok, r.Reason);
+    }
+}
+
+public sealed record SetListed(int Player, bool Listed) : GameCommand
+{
+    internal override CommandResult Run(GameSession s) => Delegates.SetListed(s.World, new PersonId(Player), Listed);
+}
+
+public sealed record LoanIn(int Player, double WageShare) : GameCommand
+{
+    internal override CommandResult Run(GameSession s) => Delegates.LoanIn(s.World, new PersonId(Player), WageShare);
+}
+
+public sealed record LoanOut(int Player, int To, double WageShare) : GameCommand
+{
+    internal override CommandResult Run(GameSession s) => Delegates.LoanOut(s.World, new PersonId(Player), new ClubId(To), WageShare);
+}
+
+public sealed record HireStaff(int Candidate, long WeeklyWage, int Years) : GameCommand
+{
+    internal override CommandResult Run(GameSession s)
+        => s.World.Career?.Club is { } club ? Staffing.Hire(s.World, club, new PersonId(Candidate), WeeklyWage, Years) : NoClub();
+}
+
+public sealed record DismissStaff(int Staff) : GameCommand
+{
+    internal override CommandResult Run(GameSession s)
+        => s.World.Career?.Club is { } club ? Staffing.Dismiss(s.World, club, new PersonId(Staff)) : NoClub();
+}
+
+public sealed record ExpandStand(StandSide Side, int Seats) : GameCommand
+{
+    internal override CommandResult Run(GameSession s)
+        => s.World.Career?.Club is { } club ? Stadium.Expand(s.World, club, Side, Seats) : NoClub();
+}
+
+/// <summary>One line of the command journal: the game date the command was given on, and the command.</summary>
+public sealed record JournalEntry(DateOnly Date, GameCommand Command)
+{
+    static readonly JsonSerializerOptions Options = new()
+    {
+        PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
+        Converters = { new JsonStringEnumConverter() },
+        DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull,
+    };
+
+    /// <summary>One JSON line, e.g. <c>{"date":"2026-07-01","command":{"cmd":"continue","maxDays":400}}</c>.</summary>
+    public string ToJson() => JsonSerializer.Serialize(new Line(Date.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture), Command), Options);
+
+    public static JournalEntry FromJson(string json)
+    {
+        var line = JsonSerializer.Deserialize<Line>(json, Options) ?? throw new FormatException("Empty journal line.");
+        return new JournalEntry(DateOnly.ParseExact(line.Date, "yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture), line.Command);
+    }
+
+    sealed record Line(
+        [property: JsonPropertyName("date")] string Date,
+        [property: JsonPropertyName("command")] GameCommand Command);
+}

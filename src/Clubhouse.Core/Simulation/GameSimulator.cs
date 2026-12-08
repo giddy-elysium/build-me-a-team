@@ -22,6 +22,8 @@ public sealed class GameSimulator(World world, SimulationOptions? options = null
     /// <summary>Raised after each match is applied (headless reporting, UI notifications).</summary>
     public event Action<Fixture>? MatchPlayed;
     public event Action<SeasonRollover.Summary>? SeasonRolledOver;
+    /// <summary>Raised at the end of every simulated day (replay prints a world hash per day from here).</summary>
+    public event Action? DayAdvanced;
 
     public void AdvanceDays(int days) { for (int i = 0; i < days; i++) AdvanceDay(); }
 
@@ -89,6 +91,7 @@ public sealed class GameSimulator(World world, SimulationOptions? options = null
             Staffing.FillAiVacancies(w);
         }
         if (d.DayOfWeek == DayOfWeek.Monday) Staffing.WarnVacancies(w);
+        DayAdvanced?.Invoke();
     }
 
     public static bool InTransferWindow(DateOnly d) => d.Month is 7 or 8 || d.Month == 1;

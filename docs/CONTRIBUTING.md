@@ -13,8 +13,8 @@
    dotnet run -c Release --project src/Clubhouse.Headless -- benchmark --seasons 20 --seed 1
    ```
 
-   Coverage of `Clubhouse.Core` must stay at or above 90% of lines and 85% of branches. The benchmark must end with `Plausibility: PASS`.
-4. Open a pull request, and link its issue with `Closes #123`. CI runs the `build` job (lint, build, tests, coverage, determinism, benchmark), and the `check` job checks the pull request title.
+   Coverage of `Clubhouse.Core` and `Clubhouse.Data` must stay at or above 90% of lines and 85% of branches. The benchmark must end with `Plausibility: PASS` and `Save size: PASS`.
+4. Open a pull request, and link its issue with `Closes #123`. CI runs the `build` job (lint, build, tests, coverage, determinism, save and replay, benchmark), and the `check` job checks the pull request title.
 5. Squash-merge once CI passes. The pull request title becomes the commit message on `main`.
 
 If the change affects design, balance or results recorded in the [wiki](https://github.com/giddy-elysium/build-me-a-team/wiki), update the wiki page in the same piece of work.
@@ -24,7 +24,8 @@ If the change affects design, balance or results recorded in the [wiki](https://
 - **Determinism.** Never use `System.Random`, `DateTime.Now` or anything else that varies between runs inside `Clubhouse.Core`. Every random decision comes from `Rng.For(seed, purpose, …)` with its own purpose and scope, so results don't depend on the order things run in or on threads. Analyzer rule CA5394 flags `System.Random`.
 - **Idempotency.** Batch jobs (wage runs, rollover steps, fixture generation, payments) run inside `world.Ledger.Run(key, …)` with a key unique to that job and period, so running them twice changes nothing.
 - **One event stream.** Anything that comes out of a match (stats, commentary, cards, injuries) is derived from its `MatchEvent`s. Don't record match outcomes anywhere else.
-- **The world hash.** New state that affects the game goes into `World.ComputeHash`, so determinism and save tests see it.
+- **The world hash and the save.** New state goes into `WorldHash.Compute` and into the save (`SaveFile` and `SaveSchema` in `Clubhouse.Data`) in the same change. The AC-24 round-trip test compares every field of a saved and loaded world, so it fails if the save misses something.
+- **Player commands.** Everything the player does goes through `GameSession.Execute` as a `GameCommand`, so it reaches the command journal and replays. A new command gets its own `[JsonDerivedType]` name, and a released name never changes.
 - **Scale.** The world will grow to tens of nations and 300,000+ people. Avoid work that scans every person every day when a cached index or a weekly job will do, and check the benchmark timings.
 
 ## Tests
@@ -38,6 +39,8 @@ A change isn't done until it brings the tests for what it changes:
 | New random decisions or new state | Same seed gives the same world hash, serial and parallel (extend AC-26) | `tests/Clubhouse.Tests/AcceptanceTests.cs` |
 | A batch job or a payment | Running it twice changes nothing (as AC-03 does for the rollover) | `tests/Clubhouse.Tests/AcceptanceTests.cs` |
 | Balance: economics, development, the board, AI decisions | Run the 20-season benchmark. Add a check to `Plausibility` for anything that could drift, and record the results in the wiki | `src/Clubhouse.Core/Simulation/Plausibility.cs` |
+| New state, or a change to the save | The AC-24 round trip passes with the new state set to a non-default value | `tests/Clubhouse.Tests/PersistenceTests.cs` |
+| A player command | Add it to `SessionTests.AllCommands`: it must round-trip through the journal and run through the session | `tests/Clubhouse.Tests/SessionTests.cs` |
 | A headless command | Run it and paste the output in the pull request | — |
 
 ## Code style
@@ -70,7 +73,7 @@ For example: `Fixed: rollover paid merit money twice after a retry`. When a chan
 [CHANGELOG.md](../CHANGELOG.md) follows [Keep a Changelog 2.0.0](https://keepachangelog.com/en/2.0.0/) and [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 - Write each entry for people playing the game, not as a copy of the commit log.
-- Mark breaking changes with **Breaking:**. Once saves exist (S2), any change that stops an older save loading is breaking.
+- Mark breaking changes with **Breaking:**. Any change that stops an older save loading is breaking. Before the first release the save schema can still change in place; after it, a schema change needs a new `SaveSchema.Version` and a migration.
 
 ## Releasing
 
