@@ -27,6 +27,8 @@ dotnet test -c Release
 dotnet run -c Release --project src/Clubhouse.Desktop
 ```
 
+Add `-- --gallery` to see the design system's colours, type, components and icons instead.
+
 The app keeps careers in `%LOCALAPPDATA%\Clubhouse\careers`. Pass `--root DIR` after `--` to keep them somewhere else.
 
 ### Headless commands
@@ -66,6 +68,8 @@ CI runs all of these on every pull request, then checks determinism, plays a sea
 | `src/Clubhouse.Data` | Saves in SQLite: the save schema, safe writes, recovery, careers on disk and autosaves |
 | `src/Clubhouse.App` | The desktop app's view-models: what each screen shows and the commands it sends. No Avalonia types, so the ordinary tests cover it |
 | `src/Clubhouse.Desktop` | The Avalonia desktop app: windows, views and styles |
+| `src/Clubhouse.Desktop/Theme` | The theme: tokens, type and icons generated from the design system, and the component styles |
+| `docs/design-system` | The design system's source: tokens, icons and the brand book |
 | `src/Clubhouse.Headless` | The command-line runner |
 | `tests/Clubhouse.Tests` | Unit tests, acceptance tests named after the wiki's AC IDs, and view-model tests |
 | `tests/Clubhouse.Desktop.Tests` | Headless tests that every view loads and binds (xUnit v3, which Avalonia's headless platform needs) |

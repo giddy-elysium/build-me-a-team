@@ -1,0 +1,77 @@
+<Styles xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+  <!-- Generated from docs/design-system/tokens.json by DesignSystemTests. Do not edit by hand: change the JSON and run the tests with CLUBHOUSE_UPDATE_DESIGN=1. -->
+  <Style Selector="TextBlock.page-title">
+    <Setter Property="FontFamily" Value="{StaticResource FontFamily.display}" />
+    <Setter Property="FontSize" Value="{StaticResource FontSize.page-title}" />
+    <Setter Property="LineHeight" Value="{StaticResource LineHeight.page-title}" />
+    <Setter Property="FontWeight" Value="{StaticResource FontWeight.page-title}" />
+  </Style>
+  <Style Selector="TextBlock.hero-title">
+    <Setter Property="FontFamily" Value="{StaticResource FontFamily.display}" />
+    <Setter Property="FontSize" Value="{StaticResource FontSize.hero-title}" />
+    <Setter Property="LineHeight" Value="{StaticResource LineHeight.hero-title}" />
+    <Setter Property="FontWeight" Value="{StaticResource FontWeight.hero-title}" />
+  </Style>
+  <Style Selector="TextBlock.section-title">
+    <Setter Property="FontFamily" Value="{StaticResource FontFamily.display}" />
+    <Setter Property="FontSize" Value="{StaticResource FontSize.section-title}" />
+    <Setter Property="LineHeight" Value="{StaticResource LineHeight.section-title}" />
+    <Setter Property="FontWeight" Value="{StaticResource FontWeight.section-title}" />
+  </Style>
+  <Style Selector="TextBlock.card-title">
+    <Setter Property="FontFamily" Value="{StaticResource FontFamily.display}" />
+    <Setter Property="FontSize" Value="{StaticResource FontSize.card-title}" />
+    <Setter Property="LineHeight" Value="{StaticResource LineHeight.card-title}" />
+    <Setter Property="FontWeight" Value="{StaticResource FontWeight.card-title}" />
+  </Style>
+  <Style Selector="TextBlock.figure">
+    <Setter Property="FontFamily" Value="{StaticResource FontFamily.display}" />
+    <Setter Property="FontSize" Value="{StaticResource FontSize.figure}" />
+    <Setter Property="LineHeight" Value="{StaticResource LineHeight.figure}" />
+    <Setter Property="FontWeight" Value="{StaticResource FontWeight.figure}" />
+  </Style>
+  <Style Selector="TextBlock.body">
+    <Setter Property="FontFamily" Value="{StaticResource FontFamily.sans}" />
+    <Setter Property="FontSize" Value="{StaticResource FontSize.body}" />
+    <Setter Property="LineHeight" Value="{StaticResource LineHeight.body}" />
+    <Setter Property="FontWeight" Value="{StaticResource FontWeight.body}" />
+  </Style>
+  <Style Selector="TextBlock.body-strong">
+    <Setter Property="FontFamily" Value="{StaticResource FontFamily.sans}" />
+    <Setter Property="FontSize" Value="{StaticResource FontSize.body-strong}" />
+    <Setter Property="LineHeight" Value="{StaticResource LineHeight.body-strong}" />
+    <Setter Property="FontWeight" Value="{StaticResource FontWeight.body-strong}" />
+  </Style>
+  <Style Selector="TextBlock.message">
+    <Setter Property="FontFamily" Value="{StaticResource FontFamily.sans}" />
+    <Setter Property="FontSize" Value="{StaticResource FontSize.message}" />
+    <Setter Property="LineHeight" Value="{StaticResource LineHeight.message}" />
+    <Setter Property="FontWeight" Value="{StaticResource FontWeight.message}" />
+  </Style>
+  <Style Selector="TextBlock.button">
+    <Setter Property="FontFamily" Value="{StaticResource FontFamily.sans}" />
+    <Setter Property="FontSize" Value="{StaticResource FontSize.button}" />
+    <Setter Property="LineHeight" Value="{StaticResource LineHeight.button}" />
+    <Setter Property="FontWeight" Value="{StaticResource FontWeight.button}" />
+  </Style>
+  <Style Selector="TextBlock.small">
+    <Setter Property="FontFamily" Value="{StaticResource FontFamily.sans}" />
+    <Setter Property="FontSize" Value="{StaticResource FontSize.small}" />
+    <Setter Property="LineHeight" Value="{StaticResource LineHeight.small}" />
+    <Setter Property="FontWeight" Value="{StaticResource FontWeight.small}" />
+  </Style>
+  <Style Selector="TextBlock.caption">
+    <Setter Property="FontFamily" Value="{StaticResource FontFamily.sans}" />
+    <Setter Property="FontSize" Value="{StaticResource FontSize.caption}" />
+    <Setter Property="LineHeight" Value="{StaticResource LineHeight.caption}" />
+    <Setter Property="FontWeight" Value="{StaticResource FontWeight.caption}" />
+  </Style>
+  <Style Selector="TextBlock.label">
+    <Setter Property="FontFamily" Value="{StaticResource FontFamily.sans}" />
+    <Setter Property="FontSize" Value="{StaticResource FontSize.label}" />
+    <Setter Property="LineHeight" Value="{StaticResource LineHeight.label}" />
+    <Setter Property="FontWeight" Value="{StaticResource FontWeight.label}" />
+    <Setter Property="LetterSpacing" Value="0.88" />
+  </Style>
+</Styles>

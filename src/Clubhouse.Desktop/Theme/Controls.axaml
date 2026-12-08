@@ -1,0 +1,236 @@
+<!--
+  Clubhouse components, built only from the design tokens (Theme/Tokens.axaml). See docs/design-system/README.md.
+  Classes: Button.primary .secondary .on-chrome .amber .icon .sm · Border.card .hero .tile .chip(.good .warn .bad .info .neutral)
+  .pos(.gk .df .mf .fw) .badge · TextBlock.muted .on-chrome .on-chrome-muted .on-chrome-label · ListBox.nav · ListBox.subtabs
+-->
+<Styles xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:c="using:Clubhouse.Desktop.Controls">
+
+  <!-- Page defaults -->
+  <Style Selector="Window">
+    <Setter Property="FontFamily" Value="{StaticResource FontFamily.sans}" />
+    <Setter Property="FontSize" Value="{StaticResource FontSize.body}" />
+    <Setter Property="Foreground" Value="{StaticResource Brush.ink}" />
+    <Setter Property="Background" Value="{StaticResource Brush.paper}" />
+  </Style>
+  <Style Selector="c|LineIcon.bold">
+    <Setter Property="StrokeThickness" Value="2.6" />
+  </Style>
+
+  <!-- Text colours -->
+  <Style Selector="TextBlock.muted"><Setter Property="Foreground" Value="{StaticResource Brush.ink-muted}" /></Style>
+  <Style Selector="TextBlock.on-chrome"><Setter Property="Foreground" Value="{StaticResource Brush.chrome-ink}" /></Style>
+  <Style Selector="TextBlock.on-chrome-muted"><Setter Property="Foreground" Value="{StaticResource Brush.chrome-muted}" /></Style>
+  <Style Selector="TextBlock.on-chrome-label"><Setter Property="Foreground" Value="{StaticResource Brush.chrome-label}" /></Style>
+
+  <!-- Buttons: the shared shape -->
+  <Style Selector="Button.primary, Button.secondary, Button.on-chrome, Button.amber">
+    <Setter Property="MinHeight" Value="{StaticResource Size.control-height}" />
+    <Setter Property="Padding" Value="18,0" />
+    <Setter Property="CornerRadius" Value="{StaticResource Radius.radius-md}" />
+    <Setter Property="FontSize" Value="{StaticResource FontSize.button}" />
+    <Setter Property="FontWeight" Value="{StaticResource FontWeight.button}" />
+    <Setter Property="VerticalContentAlignment" Value="Center" />
+    <Setter Property="HorizontalContentAlignment" Value="Center" />
+  </Style>
+  <Style Selector="Button.sm">
+    <Setter Property="MinHeight" Value="{StaticResource Size.control-height-sm}" />
+    <Setter Property="Padding" Value="14,0" />
+    <Setter Property="FontSize" Value="{StaticResource FontSize.body}" />
+  </Style>
+  <Style Selector="Button.icon">
+    <Setter Property="Width" Value="{StaticResource Size.control-height}" />
+    <Setter Property="Height" Value="{StaticResource Size.control-height}" />
+    <Setter Property="MinHeight" Value="0" />
+    <Setter Property="Padding" Value="0" />
+  </Style>
+
+  <!-- Primary: green, white text. The main action on a screen, and Continue. -->
+  <Style Selector="Button.primary">
+    <Setter Property="Background" Value="{StaticResource Brush.green-600}" />
+    <Setter Property="Foreground" Value="{StaticResource Brush.chrome-ink}" />
+    <Setter Property="BorderThickness" Value="0" />
+  </Style>
+  <Style Selector="Button.primary:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{StaticResource Brush.green-700}" />
+    <Setter Property="Foreground" Value="{StaticResource Brush.chrome-ink}" />
+  </Style>
+  <Style Selector="Button.primary:pressed /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{StaticResource Brush.chrome-900}" />
+  </Style>
+
+  <!-- Secondary: white with a border. Reject, Compare, Cancel. -->
+  <Style Selector="Button.secondary">
+    <Setter Property="Background" Value="{StaticResource Brush.surface}" />
+    <Setter Property="Foreground" Value="{StaticResource Brush.ink}" />
+    <Setter Property="BorderBrush" Value="{StaticResource Brush.line-strong}" />
+    <Setter Property="BorderThickness" Value="1" />
+  </Style>
+  <Style Selector="Button.secondary:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{StaticResource Brush.surface-sunken}" />
+    <Setter Property="BorderBrush" Value="{StaticResource Brush.ink-muted}" />
+    <Setter Property="Foreground" Value="{StaticResource Brush.ink}" />
+  </Style>
+
+  <!-- On chrome: outlined, for the top bar and the hero card. -->
+  <Style Selector="Button.on-chrome">
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="Foreground" Value="{StaticResource Brush.chrome-ink}" />
+    <Setter Property="BorderBrush" Value="{StaticResource Brush.chrome-700}" />
+    <Setter Property="BorderThickness" Value="1" />
+  </Style>
+  <Style Selector="Button.on-chrome:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{StaticResource Brush.chrome-700}" />
+    <Setter Property="BorderBrush" Value="{StaticResource Brush.chrome-label}" />
+    <Setter Property="Foreground" Value="{StaticResource Brush.chrome-ink}" />
+  </Style>
+
+  <!-- Amber: only for an action that answers something waiting on the player. -->
+  <Style Selector="Button.amber">
+    <Setter Property="Background" Value="{StaticResource Brush.amber-400}" />
+    <Setter Property="Foreground" Value="{StaticResource Brush.amber-ink}" />
+    <Setter Property="BorderThickness" Value="0" />
+  </Style>
+  <Style Selector="Button.amber:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{StaticResource Brush.amber-700}" />
+    <Setter Property="Foreground" Value="{StaticResource Brush.chrome-ink}" />
+  </Style>
+
+  <Style Selector="Button.primary:disabled /template/ ContentPresenter#PART_ContentPresenter, Button.amber:disabled /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{StaticResource Brush.line-strong}" />
+    <Setter Property="Foreground" Value="{StaticResource Brush.ink-muted}" />
+  </Style>
+
+  <!-- Surfaces -->
+  <Style Selector="Border.card">
+    <Setter Property="Background" Value="{StaticResource Brush.surface}" />
+    <Setter Property="BorderBrush" Value="{StaticResource Brush.line}" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="CornerRadius" Value="{StaticResource Radius.radius-lg}" />
+    <Setter Property="Padding" Value="20" />
+  </Style>
+  <Style Selector="Border.hero">
+    <Setter Property="Background" Value="{StaticResource Brush.chrome-900}" />
+    <Setter Property="CornerRadius" Value="{StaticResource Radius.radius-lg}" />
+    <Setter Property="Padding" Value="24" />
+  </Style>
+  <Style Selector="Border.tile">
+    <Setter Property="Background" Value="{StaticResource Brush.surface-sunken}" />
+    <Setter Property="CornerRadius" Value="{StaticResource Radius.radius-md}" />
+    <Setter Property="Padding" Value="12" />
+  </Style>
+
+  <!-- Chips: a tint with dark text. Always words, never colour alone. -->
+  <Style Selector="Border.chip">
+    <Setter Property="CornerRadius" Value="{StaticResource Radius.radius-sm}" />
+    <Setter Property="Padding" Value="8,3" />
+    <Setter Property="HorizontalAlignment" Value="Left" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+  </Style>
+  <Style Selector="Border.chip > TextBlock">
+    <Setter Property="FontSize" Value="{StaticResource FontSize.caption}" />
+    <Setter Property="FontWeight" Value="SemiBold" />
+  </Style>
+  <Style Selector="Border.chip.good"><Setter Property="Background" Value="{StaticResource Brush.green-100}" /></Style>
+  <Style Selector="Border.chip.good > TextBlock"><Setter Property="Foreground" Value="{StaticResource Brush.green-700}" /></Style>
+  <Style Selector="Border.chip.warn"><Setter Property="Background" Value="{StaticResource Brush.amber-100}" /></Style>
+  <Style Selector="Border.chip.warn > TextBlock"><Setter Property="Foreground" Value="{StaticResource Brush.amber-800}" /></Style>
+  <Style Selector="Border.chip.bad"><Setter Property="Background" Value="{StaticResource Brush.red-100}" /></Style>
+  <Style Selector="Border.chip.bad > TextBlock"><Setter Property="Foreground" Value="{StaticResource Brush.red-800}" /></Style>
+  <Style Selector="Border.chip.info"><Setter Property="Background" Value="{StaticResource Brush.blue-100}" /></Style>
+  <Style Selector="Border.chip.info > TextBlock"><Setter Property="Foreground" Value="{StaticResource Brush.blue-800}" /></Style>
+  <Style Selector="Border.chip.neutral"><Setter Property="Background" Value="{StaticResource Brush.surface-sunken}" /></Style>
+  <Style Selector="Border.chip.neutral > TextBlock"><Setter Property="Foreground" Value="{StaticResource Brush.ink-muted}" /></Style>
+
+  <!-- Position chips: white text on the position colour -->
+  <Style Selector="Border.pos">
+    <Setter Property="CornerRadius" Value="{StaticResource Radius.radius-sm}" />
+    <Setter Property="MinWidth" Value="32" />
+    <Setter Property="Padding" Value="0,2" />
+    <Setter Property="HorizontalAlignment" Value="Left" />
+  </Style>
+  <Style Selector="Border.pos > TextBlock">
+    <Setter Property="Foreground" Value="{StaticResource Brush.chrome-ink}" />
+    <Setter Property="FontSize" Value="{StaticResource FontSize.caption}" />
+    <Setter Property="FontWeight" Value="Bold" />
+    <Setter Property="HorizontalAlignment" Value="Center" />
+  </Style>
+  <Style Selector="Border.pos.gk"><Setter Property="Background" Value="{StaticResource Brush.pos-gk}" /></Style>
+  <Style Selector="Border.pos.df"><Setter Property="Background" Value="{StaticResource Brush.pos-df}" /></Style>
+  <Style Selector="Border.pos.mf"><Setter Property="Background" Value="{StaticResource Brush.pos-mf}" /></Style>
+  <Style Selector="Border.pos.fw"><Setter Property="Background" Value="{StaticResource Brush.pos-fw}" /></Style>
+
+  <!-- Needs-you count badge -->
+  <Style Selector="Border.badge">
+    <Setter Property="Background" Value="{StaticResource Brush.amber-400}" />
+    <Setter Property="CornerRadius" Value="{StaticResource Radius.radius-full}" />
+    <Setter Property="MinWidth" Value="20" />
+    <Setter Property="Height" Value="20" />
+    <Setter Property="Padding" Value="6,0" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+  </Style>
+  <Style Selector="Border.badge > TextBlock">
+    <Setter Property="Foreground" Value="{StaticResource Brush.amber-ink}" />
+    <Setter Property="FontSize" Value="{StaticResource FontSize.caption}" />
+    <Setter Property="FontWeight" Value="Bold" />
+    <Setter Property="HorizontalAlignment" Value="Center" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+  </Style>
+
+  <!-- Sidebar navigation: on chrome-900, the selected item is green -->
+  <Style Selector="ListBox.nav">
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="BorderThickness" Value="0" />
+    <Setter Property="Padding" Value="0" />
+  </Style>
+  <Style Selector="ListBox.nav ListBoxItem">
+    <Setter Property="MinHeight" Value="{StaticResource Size.nav-item-height}" />
+    <Setter Property="Padding" Value="10,0" />
+    <Setter Property="Margin" Value="0,1" />
+    <Setter Property="CornerRadius" Value="{StaticResource Radius.radius-md}" />
+    <Setter Property="Foreground" Value="{StaticResource Brush.chrome-muted}" />
+    <Setter Property="VerticalContentAlignment" Value="Center" />
+  </Style>
+  <Style Selector="ListBox.nav ListBoxItem:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{StaticResource Brush.chrome-800}" />
+    <Setter Property="Foreground" Value="{StaticResource Brush.chrome-ink}" />
+  </Style>
+  <Style Selector="ListBox.nav ListBoxItem:selected /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{StaticResource Brush.green-600}" />
+    <Setter Property="Foreground" Value="{StaticResource Brush.chrome-ink}" />
+  </Style>
+  <Style Selector="ListBox.nav ListBoxItem:selected">
+    <Setter Property="FontWeight" Value="SemiBold" />
+  </Style>
+
+  <!-- Sub-tabs: pills under the page title -->
+  <Style Selector="ListBox.subtabs">
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="BorderThickness" Value="0" />
+    <Setter Property="Padding" Value="0" />
+    <Setter Property="ItemsPanel">
+      <ItemsPanelTemplate><StackPanel Orientation="Horizontal" Spacing="8" /></ItemsPanelTemplate>
+    </Setter>
+  </Style>
+  <Style Selector="ListBox.subtabs ListBoxItem">
+    <Setter Property="MinHeight" Value="{StaticResource Size.control-height-sm}" />
+    <Setter Property="Padding" Value="14,0" />
+    <Setter Property="CornerRadius" Value="{StaticResource Radius.radius-full}" />
+    <Setter Property="Background" Value="{StaticResource Brush.surface}" />
+    <Setter Property="BorderBrush" Value="{StaticResource Brush.line-strong}" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="Foreground" Value="{StaticResource Brush.ink}" />
+    <Setter Property="FontWeight" Value="SemiBold" />
+    <Setter Property="VerticalContentAlignment" Value="Center" />
+  </Style>
+  <Style Selector="ListBox.subtabs ListBoxItem:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{StaticResource Brush.surface-sunken}" />
+    <Setter Property="Foreground" Value="{StaticResource Brush.ink}" />
+  </Style>
+  <Style Selector="ListBox.subtabs ListBoxItem:selected /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{StaticResource Brush.chrome-900}" />
+    <Setter Property="BorderBrush" Value="{StaticResource Brush.chrome-900}" />
+    <Setter Property="Foreground" Value="{StaticResource Brush.chrome-ink}" />
+  </Style>
+</Styles>

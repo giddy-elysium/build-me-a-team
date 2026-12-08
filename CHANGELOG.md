@@ -46,13 +46,16 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/2.0.0/),
 - Tactics can be set by the player (formation, pressing, tempo and defensive line).
 - `save`, `load` and `replay` headless commands. `career --save-dir` plays a career on disk. `benchmark` reports save and load times and save size, and fails if saves grow faster than 6 MB a season.
 - Tests for AC-24 to AC-27 and the save-and-load case of AC-03. CI plays a season on disk, replays its journal and checks it ends in the same world.
-- **Desktop app (S3a).** Clubhouse now opens in a window (Avalonia, following the system's light or dark theme). The start screen lists every career's saves, marking any that were recovered after an interrupted save or can't be read, and starts a new career: your name, a world seed, then a club picked by division, or start out of work.
+- **Desktop app (S3a).** Clubhouse now opens in a window (Avalonia, light theme). The start screen lists every career's saves, marking any that were recovered after an interrupted save or can't be read, and starts a new career: your name, a world seed, then a club picked by division, or start out of work.
 - The game window shows your club, division, the date and the balance. Navigation on the left opens the inbox, the squad and the league tables. **Continue** runs in the background: the window stays responsive and the date moves as the days pass, and when it stops the inbox opens on the item that needs you.
 - Inbox: newest first, unread items in bold, and Approve and Reject on decisions. Opening an item marks it read, and that is recorded in the command journal like every other change.
 - Squad: a sortable grid with position, age, ability, potential, fitness, morale, appearances, goals, wage, contract end and availability.
 - League tables for every division with your club highlighted and the promotion and relegation places marked, plus your fixtures and results.
 - Save with a name from the game window; weekly autosaves carry on, and a failed autosave is reported.
 - View-model tests for starting, continuing, deciding, saving and loading a career, and a headless test that every screen loads and binds without errors.
+- **Design system.** One source for how Clubhouse looks: colours, type, spacing, radii and sizes in `docs/design-system/tokens.json`, and 30 line icons and 23 coloured game icons (goals, cards, injuries, form, money, the board) in `icons.json`. A [brand book](docs/design-system/README.md) covers voice, colour, type, layout, icons and accessibility.
+- The app's theme is generated from those files: pitch-green chrome, Space Grotesk headings (bundled, under the SIL Open Font Licence) with Inter for text, and styles for buttons, cards, chips, position badges, navigation and sub-tabs. A test fails if the generated theme falls out of step with the JSON.
+- `--gallery` opens a window showing every colour, text style, component and icon. The headless tests also render it to an image.
 
 ### Changed
 

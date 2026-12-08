@@ -18,7 +18,8 @@ namespace Clubhouse.Desktop.Tests;
 public static class TestApp
 {
     public static AppBuilder BuildAvaloniaApp()
-        => AppBuilder.Configure<App>().UseHeadless(new AvaloniaHeadlessPlatformOptions());
+        // Real drawing (Skia) and the app's fonts, so tests can render views to pictures.
+        => AppBuilder.Configure<App>().UseSkia().WithInterFont().UseHeadless(new AvaloniaHeadlessPlatformOptions { UseHeadlessDrawing = false });
 }
 
 /// <summary>Collects binding problems and errors that Avalonia logs instead of throwing.</summary>
@@ -114,6 +115,28 @@ public sealed class ViewTests : IDisposable
         Shown<StartView>(window);
         Assert.NotEmpty(Assert.IsType<StartViewModel>(main.Current).Saves);
 
+        window.Close();
+        Assert.True(_sink.Problems.Count == 0, string.Join(Environment.NewLine, _sink.Problems.Distinct()));
+    }
+
+    [AvaloniaFact(DisplayName = "Design system: the gallery draws every token, component and icon")]
+    public void Gallery_renders()
+    {
+        var gallery = new DesignSystemGallery();
+        var window = new Window { Width = 1280, Height = 2600, Content = gallery };
+        window.Show();
+        Dispatcher.UIThread.RunJobs();
+        Assert.NotEmpty(gallery.Swatches);
+        Assert.Equal(30, gallery.Icons.Count);
+        Assert.Equal(23, gallery.GameIcons.Count);
+        Assert.Equal(gallery.Icons.Count, gallery.GetVisualDescendants().OfType<Controls.LineIcon>().Count(i => i.DataContext is IconEntry));
+
+        // A picture for reviewers: bin/.../snapshots/design-system.png
+        using var frame = window.CaptureRenderedFrame();
+        Assert.NotNull(frame);
+        string dir = Path.Combine(AppContext.BaseDirectory, "snapshots");
+        Directory.CreateDirectory(dir);
+        frame.Save(Path.Combine(dir, "design-system.png"), new Avalonia.Media.Imaging.PngBitmapEncoderOptions());
         window.Close();
         Assert.True(_sink.Problems.Count == 0, string.Join(Environment.NewLine, _sink.Problems.Distinct()));
     }

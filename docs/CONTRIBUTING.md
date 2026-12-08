@@ -43,6 +43,8 @@ A change isn't done until it brings the tests for what it changes:
 | A player command | Add it to `SessionTests.AllCommands`: it must round-trip through the journal and run through the session | `tests/Clubhouse.Tests/SessionTests.cs` |
 | Screen logic: what a screen shows, what a button sends | A view-model test that drives it as the window would | `tests/Clubhouse.Tests/AppTests.cs` |
 | A new or changed view | It loads and binds without errors in the headless test; check it in the app and add a screenshot to the pull request | `tests/Clubhouse.Desktop.Tests/ViewTests.cs` |
+| Colours, type, spacing or icons | Edit `docs/design-system/tokens.json` or `icons.json`, then run `CLUBHOUSE_UPDATE_DESIGN=1 dotnet test tests/Clubhouse.Desktop.Tests` to regenerate the theme and the icon SVGs. Commit the JSON and the generated files together | `tests/Clubhouse.Desktop.Tests/DesignSystemTests.cs` |
+| A new component style | Add it to `Theme/Controls.axaml` and to the gallery (`--gallery`), and list its class in the [brand book](design-system/README.md) | `tests/Clubhouse.Desktop.Tests/ViewTests.cs` |
 | A headless command | Run it and paste the output in the pull request | — |
 
 ## Code style

@@ -6,7 +6,7 @@
   <Grid RowDefinitions="Auto,*,Auto" ColumnDefinitions="200,*">
 
     <!-- Header: who and where you are, the date and money, Save and Continue -->
-    <Border Grid.Row="0" Grid.ColumnSpan="2" Background="{StaticResource ClubhouseGreenBrush}" Padding="20,12">
+    <Border Grid.Row="0" Grid.ColumnSpan="2" Background="{StaticResource Brush.chrome-900}" Padding="20,12">
       <Grid ColumnDefinitions="*,Auto,Auto">
         <StackPanel Grid.Column="0" VerticalAlignment="Center">
           <TextBlock Text="{Binding ClubName}" FontSize="20" FontWeight="SemiBold" Foreground="White" />
@@ -24,7 +24,7 @@
           <TextBox Width="160" PlaceholderText="Save name" Text="{Binding SaveName}" />
           <Button Name="Save" Content="Save" Command="{Binding SaveCommand}" />
           <Button Name="Continue" Content="Continue" Command="{Binding ContinueCommand}" HotKey="Space"
-                  Background="White" Foreground="{StaticResource ClubhouseGreenBrush}" FontWeight="SemiBold" Padding="24,8" />
+                  Background="White" Foreground="{StaticResource Brush.chrome-900}" FontWeight="SemiBold" Padding="24,8" />
         </StackPanel>
       </Grid>
     </Border>

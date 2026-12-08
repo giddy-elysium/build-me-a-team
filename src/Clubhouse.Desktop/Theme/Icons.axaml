@@ -1,0 +1,256 @@
+<ResourceDictionary xmlns="https://github.com/avaloniaui"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+  <!-- Generated from docs/design-system/icons.json by DesignSystemTests. Do not edit by hand: change the JSON and run the tests with CLUBHOUSE_UPDATE_DESIGN=1. -->
+
+  <!-- Line icons (24px grid), drawn by LineIcon in the text colour: Icon.<Name> -->
+  <StreamGeometry x:Key="Icon.Home">M3 11l9-7 9 7M5 10v10h14V10M10 20v-5h4v5</StreamGeometry>
+  <StreamGeometry x:Key="Icon.Inbox">M3 13l3-8h12l3 8v6H3zM3 13h5l1 3h6l1-3h5</StreamGeometry>
+  <StreamGeometry x:Key="Icon.Calendar">M4 6h16v14H4zM4 10h16M8 3v4M16 3v4</StreamGeometry>
+  <StreamGeometry x:Key="Icon.Squad">M9 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM3 20c0-3 3-5 6-5s6 2 6 5M16 5a3 3 0 0 1 0 6M18 15c2 .5 3 2 3 5</StreamGeometry>
+  <StreamGeometry x:Key="Icon.Tactics">M4 4h16v16H4zM4 12h16M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6</StreamGeometry>
+  <StreamGeometry x:Key="Icon.Staff">M4 7h16v13H4zM9 7V4h6v3M12 10a2 2 0 1 0 0 4 2 2 0 0 0 0-4M8 18c1-2 7-2 8 0</StreamGeometry>
+  <StreamGeometry x:Key="Icon.Scouting">M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12zM12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6</StreamGeometry>
+  <StreamGeometry x:Key="Icon.Transfers">M4 8h14l-3-3M20 16H6l3 3</StreamGeometry>
+  <StreamGeometry x:Key="Icon.Loans">M4 12a8 8 0 0 1 14-5M20 12a8 8 0 0 1-14 5M18 3v4h-4M6 21v-4h4</StreamGeometry>
+  <StreamGeometry x:Key="Icon.Finances">M4 7h16v12H4zM4 11h16M8 15h3</StreamGeometry>
+  <StreamGeometry x:Key="Icon.Stadium">M3 19V9l9-4 9 4v10M3 19h18M7 19v-5h10v5</StreamGeometry>
+  <StreamGeometry x:Key="Icon.Board">M4 8h16v11H4zM9 8V5h6v3M4 13h16</StreamGeometry>
+  <StreamGeometry x:Key="Icon.Tables">M4 6h16M4 12h16M4 18h16M8 3v18</StreamGeometry>
+  <StreamGeometry x:Key="Icon.Fixtures">M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 8l4 3-1.5 4.5h-5L8 11z</StreamGeometry>
+  <StreamGeometry x:Key="Icon.Trophy">M8 4h8v5a4 4 0 0 1-8 0zM8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4M12 13v4M8 20h8</StreamGeometry>
+  <StreamGeometry x:Key="Icon.MatchCentre">M3 6h18v12H3zM12 6v12M12 10a2 2 0 1 0 0 4 2 2 0 0 0 0-4</StreamGeometry>
+  <StreamGeometry x:Key="Icon.Career">M12 3a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM5 21c0-4 3-7 7-7s7 3 7 7</StreamGeometry>
+  <StreamGeometry x:Key="Icon.Medical">M10 4h4v6h6v4h-6v6h-4v-6H4v-4h6z</StreamGeometry>
+  <StreamGeometry x:Key="Icon.Delegation">M6 4v16M6 9h7a4 4 0 0 1 4 4v7M14 17l3 3 3-3</StreamGeometry>
+  <StreamGeometry x:Key="Icon.Contract">M6 3h9l4 4v14H6zM14 3v5h5M9 13h7M9 17h5</StreamGeometry>
+  <StreamGeometry x:Key="Icon.Save">M5 4h11l3 3v13H5zM8 4v5h7V4M8 20v-6h8v6</StreamGeometry>
+  <StreamGeometry x:Key="Icon.Continue">M7 5l11 7-11 7z</StreamGeometry>
+  <StreamGeometry x:Key="Icon.Search">M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM20 20l-4-4</StreamGeometry>
+  <StreamGeometry x:Key="Icon.Settings">M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6zM12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2</StreamGeometry>
+  <StreamGeometry x:Key="Icon.Back">M15 5l-7 7 7 7</StreamGeometry>
+  <StreamGeometry x:Key="Icon.Forward">M9 5l7 7-7 7</StreamGeometry>
+  <StreamGeometry x:Key="Icon.Menu">M4 7h16M4 12h16M4 17h16</StreamGeometry>
+  <StreamGeometry x:Key="Icon.Close">M6 6l12 12M18 6L6 18</StreamGeometry>
+  <StreamGeometry x:Key="Icon.Check">M5 12l5 5 9-10</StreamGeometry>
+  <StreamGeometry x:Key="Icon.Plus">M12 5v14M5 12h14</StreamGeometry>
+
+  <!-- Game icons with fixed colours: GameIcon.<Name>, for an Image -->
+  <DrawingImage x:Key="GameIcon.Goal">
+    <DrawingGroup>
+      <GeometryDrawing Brush="#00000000" Geometry="M0 0h24v24H0z" />
+      <GeometryDrawing Geometry="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z">
+        <GeometryDrawing.Pen><Pen Brush="#15201a" Thickness="1.8" LineCap="Round" LineJoin="Round" /></GeometryDrawing.Pen>
+      </GeometryDrawing>
+      <GeometryDrawing Brush="#15201a" Geometry="M12 8l4 3-1.5 4.5h-5L8 11z">
+        <GeometryDrawing.Pen><Pen Brush="#15201a" Thickness="1.8" LineCap="Round" LineJoin="Round" /></GeometryDrawing.Pen>
+      </GeometryDrawing>
+    </DrawingGroup>
+  </DrawingImage>
+  <DrawingImage x:Key="GameIcon.Assist">
+    <DrawingGroup>
+      <GeometryDrawing Brush="#00000000" Geometry="M0 0h24v24H0z" />
+      <GeometryDrawing Geometry="M4 20L14 10M14 10H8M14 10v6">
+        <GeometryDrawing.Pen><Pen Brush="#15201a" Thickness="1.8" LineCap="Round" LineJoin="Round" /></GeometryDrawing.Pen>
+      </GeometryDrawing>
+      <GeometryDrawing Brush="#15201a" Geometry="M18 3a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z">
+        <GeometryDrawing.Pen><Pen Brush="#15201a" Thickness="1.8" LineCap="Round" LineJoin="Round" /></GeometryDrawing.Pen>
+      </GeometryDrawing>
+    </DrawingGroup>
+  </DrawingImage>
+  <DrawingImage x:Key="GameIcon.YellowCard">
+    <DrawingGroup>
+      <GeometryDrawing Brush="#00000000" Geometry="M0 0h24v24H0z" />
+      <GeometryDrawing Brush="#f2c230" Geometry="M7 3h10v18H7z">
+        <GeometryDrawing.Pen><Pen Brush="#8a6a0a" Thickness="1.8" LineCap="Round" LineJoin="Round" /></GeometryDrawing.Pen>
+      </GeometryDrawing>
+    </DrawingGroup>
+  </DrawingImage>
+  <DrawingImage x:Key="GameIcon.RedCard">
+    <DrawingGroup>
+      <GeometryDrawing Brush="#00000000" Geometry="M0 0h24v24H0z" />
+      <GeometryDrawing Brush="#d64545" Geometry="M7 3h10v18H7z">
+        <GeometryDrawing.Pen><Pen Brush="#8b2c2c" Thickness="1.8" LineCap="Round" LineJoin="Round" /></GeometryDrawing.Pen>
+      </GeometryDrawing>
+    </DrawingGroup>
+  </DrawingImage>
+  <DrawingImage x:Key="GameIcon.Substitution">
+    <DrawingGroup>
+      <GeometryDrawing Brush="#00000000" Geometry="M0 0h24v24H0z" />
+      <GeometryDrawing Geometry="M8 20V6M4 10l4-4 4 4">
+        <GeometryDrawing.Pen><Pen Brush="#1f6b4a" Thickness="1.8" LineCap="Round" LineJoin="Round" /></GeometryDrawing.Pen>
+      </GeometryDrawing>
+      <GeometryDrawing Geometry="M16 4v14M12 14l4 4 4-4">
+        <GeometryDrawing.Pen><Pen Brush="#b83a3a" Thickness="1.8" LineCap="Round" LineJoin="Round" /></GeometryDrawing.Pen>
+      </GeometryDrawing>
+    </DrawingGroup>
+  </DrawingImage>
+  <DrawingImage x:Key="GameIcon.Injury">
+    <DrawingGroup>
+      <GeometryDrawing Brush="#00000000" Geometry="M0 0h24v24H0z" />
+      <GeometryDrawing Brush="#d64545" Geometry="M10 4h4v6h6v4h-6v6h-4v-6H4v-4h6z" />
+    </DrawingGroup>
+  </DrawingImage>
+  <DrawingImage x:Key="GameIcon.PlayerOfTheMatch">
+    <DrawingGroup>
+      <GeometryDrawing Brush="#00000000" Geometry="M0 0h24v24H0z" />
+      <GeometryDrawing Brush="#f2a93b" Geometry="M12 3l2.8 5.8 6.2.9-4.5 4.4 1 6.2L12 17.3 6.5 20.3l1-6.2L3 9.7l6.2-.9z">
+        <GeometryDrawing.Pen><Pen Brush="#8a4b0a" Thickness="1.8" LineCap="Round" LineJoin="Round" /></GeometryDrawing.Pen>
+      </GeometryDrawing>
+    </DrawingGroup>
+  </DrawingImage>
+  <DrawingImage x:Key="GameIcon.CleanSheet">
+    <DrawingGroup>
+      <GeometryDrawing Brush="#00000000" Geometry="M0 0h24v24H0z" />
+      <GeometryDrawing Geometry="M12 2l8 3v6c0 5-3.5 9-8 11-4.5-2-8-6-8-11V5z">
+        <GeometryDrawing.Pen><Pen Brush="#1f6b4a" Thickness="1.8" LineCap="Round" LineJoin="Round" /></GeometryDrawing.Pen>
+      </GeometryDrawing>
+      <GeometryDrawing Geometry="M8 12l3 3 5-6">
+        <GeometryDrawing.Pen><Pen Brush="#1f6b4a" Thickness="1.8" LineCap="Round" LineJoin="Round" /></GeometryDrawing.Pen>
+      </GeometryDrawing>
+    </DrawingGroup>
+  </DrawingImage>
+  <DrawingImage x:Key="GameIcon.Available">
+    <DrawingGroup>
+      <GeometryDrawing Brush="#00000000" Geometry="M0 0h24v24H0z" />
+      <GeometryDrawing Geometry="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z">
+        <GeometryDrawing.Pen><Pen Brush="#1f6b4a" Thickness="1.8" LineCap="Round" LineJoin="Round" /></GeometryDrawing.Pen>
+      </GeometryDrawing>
+      <GeometryDrawing Geometry="M8 12l3 3 5-6">
+        <GeometryDrawing.Pen><Pen Brush="#1f6b4a" Thickness="1.8" LineCap="Round" LineJoin="Round" /></GeometryDrawing.Pen>
+      </GeometryDrawing>
+    </DrawingGroup>
+  </DrawingImage>
+  <DrawingImage x:Key="GameIcon.Suspended">
+    <DrawingGroup>
+      <GeometryDrawing Brush="#00000000" Geometry="M0 0h24v24H0z" />
+      <GeometryDrawing Brush="#f2c230" Geometry="M5 6h8v14H5z">
+        <GeometryDrawing.Pen><Pen Brush="#8a6a0a" Thickness="1.8" LineCap="Round" LineJoin="Round" /></GeometryDrawing.Pen>
+      </GeometryDrawing>
+      <GeometryDrawing Brush="#d64545" Geometry="M11 3h8v14h-8z">
+        <GeometryDrawing.Pen><Pen Brush="#8b2c2c" Thickness="1.8" LineCap="Round" LineJoin="Round" /></GeometryDrawing.Pen>
+      </GeometryDrawing>
+    </DrawingGroup>
+  </DrawingImage>
+  <DrawingImage x:Key="GameIcon.OnLoan">
+    <DrawingGroup>
+      <GeometryDrawing Brush="#00000000" Geometry="M0 0h24v24H0z" />
+      <GeometryDrawing Geometry="M4 12a8 8 0 0 1 14-5M20 12a8 8 0 0 1-14 5M18 3v4h-4M6 21v-4h4">
+        <GeometryDrawing.Pen><Pen Brush="#2f6fb0" Thickness="1.8" LineCap="Round" LineJoin="Round" /></GeometryDrawing.Pen>
+      </GeometryDrawing>
+    </DrawingGroup>
+  </DrawingImage>
+  <DrawingImage x:Key="GameIcon.TransferListed">
+    <DrawingGroup>
+      <GeometryDrawing Brush="#00000000" Geometry="M0 0h24v24H0z" />
+      <GeometryDrawing Geometry="M3 12V4h8l10 10-8 8z">
+        <GeometryDrawing.Pen><Pen Brush="#b45309" Thickness="1.8" LineCap="Round" LineJoin="Round" /></GeometryDrawing.Pen>
+      </GeometryDrawing>
+      <GeometryDrawing Geometry="M7.5 7.5h.01">
+        <GeometryDrawing.Pen><Pen Brush="#b45309" Thickness="1.8" LineCap="Round" LineJoin="Round" /></GeometryDrawing.Pen>
+      </GeometryDrawing>
+    </DrawingGroup>
+  </DrawingImage>
+  <DrawingImage x:Key="GameIcon.ContractEnding">
+    <DrawingGroup>
+      <GeometryDrawing Brush="#00000000" Geometry="M0 0h24v24H0z" />
+      <GeometryDrawing Geometry="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z">
+        <GeometryDrawing.Pen><Pen Brush="#b45309" Thickness="1.8" LineCap="Round" LineJoin="Round" /></GeometryDrawing.Pen>
+      </GeometryDrawing>
+      <GeometryDrawing Geometry="M12 7v5l3 3">
+        <GeometryDrawing.Pen><Pen Brush="#b45309" Thickness="1.8" LineCap="Round" LineJoin="Round" /></GeometryDrawing.Pen>
+      </GeometryDrawing>
+    </DrawingGroup>
+  </DrawingImage>
+  <DrawingImage x:Key="GameIcon.Unhappy">
+    <DrawingGroup>
+      <GeometryDrawing Brush="#00000000" Geometry="M0 0h24v24H0z" />
+      <GeometryDrawing Geometry="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z">
+        <GeometryDrawing.Pen><Pen Brush="#b83a3a" Thickness="1.8" LineCap="Round" LineJoin="Round" /></GeometryDrawing.Pen>
+      </GeometryDrawing>
+      <GeometryDrawing Geometry="M8 16c2-2 6-2 8 0M9 9.5h.01M15 9.5h.01">
+        <GeometryDrawing.Pen><Pen Brush="#b83a3a" Thickness="1.8" LineCap="Round" LineJoin="Round" /></GeometryDrawing.Pen>
+      </GeometryDrawing>
+    </DrawingGroup>
+  </DrawingImage>
+  <DrawingImage x:Key="GameIcon.Youth">
+    <DrawingGroup>
+      <GeometryDrawing Brush="#00000000" Geometry="M0 0h24v24H0z" />
+      <GeometryDrawing Geometry="M12 21v-9M12 12c0-4-3-6-7-6 0 4 3 6 7 6zM12 10c0-3 2-5 6-5 0 3-2 5-6 5z">
+        <GeometryDrawing.Pen><Pen Brush="#1f6b4a" Thickness="1.8" LineCap="Round" LineJoin="Round" /></GeometryDrawing.Pen>
+      </GeometryDrawing>
+    </DrawingGroup>
+  </DrawingImage>
+  <DrawingImage x:Key="GameIcon.Rising">
+    <DrawingGroup>
+      <GeometryDrawing Brush="#00000000" Geometry="M0 0h24v24H0z" />
+      <GeometryDrawing Geometry="M4 17l6-6 4 4 6-7M14 8h6v6">
+        <GeometryDrawing.Pen><Pen Brush="#1f6b4a" Thickness="1.8" LineCap="Round" LineJoin="Round" /></GeometryDrawing.Pen>
+      </GeometryDrawing>
+    </DrawingGroup>
+  </DrawingImage>
+  <DrawingImage x:Key="GameIcon.Falling">
+    <DrawingGroup>
+      <GeometryDrawing Brush="#00000000" Geometry="M0 0h24v24H0z" />
+      <GeometryDrawing Geometry="M4 7l6 6 4-4 6 7M14 16h6v-6">
+        <GeometryDrawing.Pen><Pen Brush="#b83a3a" Thickness="1.8" LineCap="Round" LineJoin="Round" /></GeometryDrawing.Pen>
+      </GeometryDrawing>
+    </DrawingGroup>
+  </DrawingImage>
+  <DrawingImage x:Key="GameIcon.Steady">
+    <DrawingGroup>
+      <GeometryDrawing Brush="#00000000" Geometry="M0 0h24v24H0z" />
+      <GeometryDrawing Geometry="M4 12h16M16 8l4 4-4 4">
+        <GeometryDrawing.Pen><Pen Brush="#5b6660" Thickness="1.8" LineCap="Round" LineJoin="Round" /></GeometryDrawing.Pen>
+      </GeometryDrawing>
+    </DrawingGroup>
+  </DrawingImage>
+  <DrawingImage x:Key="GameIcon.Income">
+    <DrawingGroup>
+      <GeometryDrawing Brush="#00000000" Geometry="M0 0h24v24H0z" />
+      <GeometryDrawing Geometry="M12 3v12M7 10l5 5 5-5M4 20h16">
+        <GeometryDrawing.Pen><Pen Brush="#1f6b4a" Thickness="1.8" LineCap="Round" LineJoin="Round" /></GeometryDrawing.Pen>
+      </GeometryDrawing>
+    </DrawingGroup>
+  </DrawingImage>
+  <DrawingImage x:Key="GameIcon.Spending">
+    <DrawingGroup>
+      <GeometryDrawing Brush="#00000000" Geometry="M0 0h24v24H0z" />
+      <GeometryDrawing Geometry="M12 15V3M7 8l5-5 5 5M4 20h16">
+        <GeometryDrawing.Pen><Pen Brush="#b83a3a" Thickness="1.8" LineCap="Round" LineJoin="Round" /></GeometryDrawing.Pen>
+      </GeometryDrawing>
+    </DrawingGroup>
+  </DrawingImage>
+  <DrawingImage x:Key="GameIcon.OverBudget">
+    <DrawingGroup>
+      <GeometryDrawing Brush="#00000000" Geometry="M0 0h24v24H0z" />
+      <GeometryDrawing Brush="#fdf1e3" Geometry="M12 3l10 18H2z">
+        <GeometryDrawing.Pen><Pen Brush="#b45309" Thickness="1.8" LineCap="Round" LineJoin="Round" /></GeometryDrawing.Pen>
+      </GeometryDrawing>
+      <GeometryDrawing Geometry="M12 10v5M12 18h.01">
+        <GeometryDrawing.Pen><Pen Brush="#b45309" Thickness="1.8" LineCap="Round" LineJoin="Round" /></GeometryDrawing.Pen>
+      </GeometryDrawing>
+    </DrawingGroup>
+  </DrawingImage>
+  <DrawingImage x:Key="GameIcon.BoardPleased">
+    <DrawingGroup>
+      <GeometryDrawing Brush="#00000000" Geometry="M0 0h24v24H0z" />
+      <GeometryDrawing Geometry="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z">
+        <GeometryDrawing.Pen><Pen Brush="#1f6b4a" Thickness="1.8" LineCap="Round" LineJoin="Round" /></GeometryDrawing.Pen>
+      </GeometryDrawing>
+      <GeometryDrawing Geometry="M8 14c2 2 6 2 8 0M9 9.5h.01M15 9.5h.01">
+        <GeometryDrawing.Pen><Pen Brush="#1f6b4a" Thickness="1.8" LineCap="Round" LineJoin="Round" /></GeometryDrawing.Pen>
+      </GeometryDrawing>
+    </DrawingGroup>
+  </DrawingImage>
+  <DrawingImage x:Key="GameIcon.BoardWorried">
+    <DrawingGroup>
+      <GeometryDrawing Brush="#00000000" Geometry="M0 0h24v24H0z" />
+      <GeometryDrawing Geometry="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z">
+        <GeometryDrawing.Pen><Pen Brush="#b45309" Thickness="1.8" LineCap="Round" LineJoin="Round" /></GeometryDrawing.Pen>
+      </GeometryDrawing>
+      <GeometryDrawing Geometry="M8 15h8M9 9.5h.01M15 9.5h.01">
+        <GeometryDrawing.Pen><Pen Brush="#b45309" Thickness="1.8" LineCap="Round" LineJoin="Round" /></GeometryDrawing.Pen>
+      </GeometryDrawing>
+    </DrawingGroup>
+  </DrawingImage>
+</ResourceDictionary>

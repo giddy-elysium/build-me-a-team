@@ -3,7 +3,7 @@
              xmlns:vm="using:Clubhouse.App"
              xmlns:views="using:Clubhouse.Desktop.Views"
              x:Class="Clubhouse.Desktop.App"
-             RequestedThemeVariant="Default">
+             RequestedThemeVariant="Light">
 
   <!-- Each view-model is shown by its view. -->
   <Application.DataTemplates>
@@ -14,46 +14,45 @@
     <DataTemplate DataType="vm:TablesViewModel"><views:TablesView /></DataTemplate>
   </Application.DataTemplates>
 
+  <!-- The design system: docs/design-system (tokens, icons, guidelines). Light only for now. -->
   <Application.Resources>
-    <!-- Clubhouse green: the accent for the navigation rail, highlights and the Continue button. -->
-    <Color x:Key="ClubhouseGreen">#1F6B4A</Color>
-    <SolidColorBrush x:Key="ClubhouseGreenBrush" Color="{StaticResource ClubhouseGreen}" />
-    <SolidColorBrush x:Key="ClubhouseHighlightBrush" Color="#331F6B4A" />
+    <ResourceDictionary>
+      <ResourceDictionary.MergedDictionaries>
+        <ResourceInclude Source="avares://Clubhouse/Theme/Tokens.axaml" />
+        <ResourceInclude Source="avares://Clubhouse/Theme/Icons.axaml" />
+      </ResourceDictionary.MergedDictionaries>
+    </ResourceDictionary>
   </Application.Resources>
 
   <Application.Styles>
     <FluentTheme />
     <StyleInclude Source="avares://Avalonia.Controls.DataGrid/Themes/Fluent.xaml" />
+    <StyleInclude Source="avares://Clubhouse/Theme/Typography.axaml" />
+    <StyleInclude Source="avares://Clubhouse/Theme/Controls.axaml" />
 
+    <!-- S3a classes, kept on the new tokens until the shell is rebuilt. -->
     <Style Selector="TextBlock.h1">
-      <Setter Property="FontSize" Value="24" />
-      <Setter Property="FontWeight" Value="SemiBold" />
+      <Setter Property="FontFamily" Value="{StaticResource FontFamily.display}" />
+      <Setter Property="FontSize" Value="{StaticResource FontSize.page-title}" />
+      <Setter Property="FontWeight" Value="Bold" />
     </Style>
     <Style Selector="TextBlock.h2">
-      <Setter Property="FontSize" Value="17" />
-      <Setter Property="FontWeight" Value="SemiBold" />
+      <Setter Property="FontFamily" Value="{StaticResource FontFamily.display}" />
+      <Setter Property="FontSize" Value="{StaticResource FontSize.card-title}" />
+      <Setter Property="FontWeight" Value="Bold" />
       <Setter Property="Margin" Value="0,0,0,8" />
     </Style>
-    <Style Selector="TextBlock.muted">
-      <Setter Property="Opacity" Value="0.7" />
-    </Style>
     <Style Selector="TextBlock.warning">
-      <Setter Property="Foreground" Value="#B8860B" />
+      <Setter Property="Foreground" Value="{StaticResource Brush.amber-800}" />
     </Style>
     <Style Selector="TextBlock.error">
-      <Setter Property="Foreground" Value="#C0392B" />
+      <Setter Property="Foreground" Value="{StaticResource Brush.red-600}" />
     </Style>
     <Style Selector="TextBlock.unread">
       <Setter Property="FontWeight" Value="Bold" />
     </Style>
     <Style Selector="Border.yours">
-      <Setter Property="Background" Value="{StaticResource ClubhouseHighlightBrush}" />
-    </Style>
-    <Style Selector="Button.primary">
-      <Setter Property="Background" Value="{StaticResource ClubhouseGreenBrush}" />
-      <Setter Property="Foreground" Value="White" />
-      <Setter Property="FontWeight" Value="SemiBold" />
-      <Setter Property="Padding" Value="20,8" />
+      <Setter Property="Background" Value="{StaticResource Brush.green-100}" />
     </Style>
   </Application.Styles>
 </Application>
