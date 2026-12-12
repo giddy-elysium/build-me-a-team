@@ -89,7 +89,7 @@ public static class WorldHash
     static void Club(WorldHasher h, Club c)
     {
         h.Add(c.Id.Value); h.Add(c.Name); h.Add(c.ShortName); h.Add(c.Competition.Value); h.Add(c.Reputation); h.Add(c.Balance);
-        h.Add(c.WageBudget); h.Add(c.TransferBudget); h.Add(c.Manager?.Value ?? -1);
+        h.Add(c.WageBudget); h.Add(c.TransferBudget); h.Add(c.Manager?.Value ?? -1); h.Add(c.KitPrimary); h.Add(c.KitSecondary);
         h.Add((int)c.Tactic.Formation); h.Add((int)c.Tactic.Pressing); h.Add((int)c.Tactic.Tempo); h.Add((int)c.Tactic.Line);
         h.Add(c.Stands.Length);
         foreach (var s in c.Stands) { h.Add((int)s.Side); h.Add(s.Capacity); h.Add(s.Condition); h.Add((int)s.Status); h.Add(s.ClosedSeats); }

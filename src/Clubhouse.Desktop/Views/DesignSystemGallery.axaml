@@ -107,29 +107,27 @@
           <Border Background="{StaticResource Brush.chrome-900}" CornerRadius="{StaticResource Radius.radius-lg}" Padding="12" Width="248" Margin="0,0,16,16">
             <StackPanel Spacing="6">
               <TextBlock Classes="label on-chrome-label" Text="TODAY" Margin="10,0" />
-              <ListBox Classes="nav" SelectedIndex="0">
-                <ListBoxItem>
+              <Button Classes="nav selected">
+                <StackPanel Orientation="Horizontal" Spacing="12">
+                  <c:LineIcon Data="{StaticResource Icon.Home}" />
+                  <TextBlock Text="Home" VerticalAlignment="Center" />
+                </StackPanel>
+              </Button>
+              <Button Classes="nav">
+                <DockPanel>
+                  <Border Classes="badge" DockPanel.Dock="Right"><TextBlock Text="3" /></Border>
                   <StackPanel Orientation="Horizontal" Spacing="12">
-                    <c:LineIcon Data="{StaticResource Icon.Home}" />
-                    <TextBlock Text="Home" VerticalAlignment="Center" />
+                    <c:LineIcon Data="{StaticResource Icon.Inbox}" />
+                    <TextBlock Text="Inbox" VerticalAlignment="Center" />
                   </StackPanel>
-                </ListBoxItem>
-                <ListBoxItem>
-                  <DockPanel>
-                    <Border Classes="badge" DockPanel.Dock="Right"><TextBlock Text="3" /></Border>
-                    <StackPanel Orientation="Horizontal" Spacing="12">
-                      <c:LineIcon Data="{StaticResource Icon.Inbox}" />
-                      <TextBlock Text="Inbox" VerticalAlignment="Center" />
-                    </StackPanel>
-                  </DockPanel>
-                </ListBoxItem>
-                <ListBoxItem>
-                  <StackPanel Orientation="Horizontal" Spacing="12">
-                    <c:LineIcon Data="{StaticResource Icon.Squad}" />
-                    <TextBlock Text="Squad" VerticalAlignment="Center" />
-                  </StackPanel>
-                </ListBoxItem>
-              </ListBox>
+                </DockPanel>
+              </Button>
+              <Button Classes="nav">
+                <StackPanel Orientation="Horizontal" Spacing="12">
+                  <c:LineIcon Data="{StaticResource Icon.Squad}" />
+                  <TextBlock Text="Squad" VerticalAlignment="Center" />
+                </StackPanel>
+              </Button>
             </StackPanel>
           </Border>
           <StackPanel Spacing="16" Margin="0,0,16,16">
@@ -152,6 +150,12 @@
                   <TextBlock Classes="hero-title on-chrome" Text="Kelham Town (H)" />
                 </StackPanel>
               </Border>
+              <Border Classes="panel" Height="110">
+                <StackPanel Spacing="6">
+                  <TextBlock Classes="card-title" Text="Detail panel" />
+                  <TextBlock Classes="body muted" TextWrapping="Wrap" Text="Opens on the right when a row is picked." />
+                </StackPanel>
+              </Border>
               <Border Classes="tile" Width="140">
                 <StackPanel>
                   <TextBlock Classes="figure" Text="27" />
@@ -163,6 +167,36 @@
         </WrapPanel>
       </StackPanel>
 
+      <!-- Area tiles, week strip and crest -->
+      <StackPanel Spacing="10">
+        <TextBlock Classes="section-title" Text="Area tiles, week strip and crest" />
+        <WrapPanel>
+          <Border Classes="area-tile" Background="{StaticResource Brush.area-today}" Margin="0,0,8,8"><c:LineIcon Data="{StaticResource Icon.Home}" /></Border>
+          <Border Classes="area-tile" Background="{StaticResource Brush.area-team}" Margin="0,0,8,8"><c:LineIcon Data="{StaticResource Icon.Squad}" /></Border>
+          <Border Classes="area-tile" Background="{StaticResource Brush.area-club}" Margin="0,0,8,8"><c:LineIcon Data="{StaticResource Icon.Transfers}" /></Border>
+          <Border Classes="area-tile" Background="{StaticResource Brush.area-competition}" Margin="0,0,8,8"><c:LineIcon Data="{StaticResource Icon.Tables}" /></Border>
+          <Border Classes="area-tile" Background="{StaticResource Brush.area-you}" Margin="0,0,24,8"><c:LineIcon Data="{StaticResource Icon.Career}" /></Border>
+          <Border Background="{StaticResource Brush.blue-600}" CornerRadius="{StaticResource Radius.radius-lg}" Padding="12" Margin="0,0,24,8">
+            <StackPanel Orientation="Horizontal" Spacing="6">
+              <Border Classes="week-day today">
+                <StackPanel>
+                  <TextBlock Classes="label muted" Text="SAT" />
+                  <TextBlock Classes="caption" Text="Kelham Town (H)" TextTrimming="CharacterEllipsis" />
+                </StackPanel>
+              </Border>
+              <Border Classes="week-day">
+                <StackPanel>
+                  <TextBlock Classes="label muted" Text="SUN" />
+                  <TextBlock Classes="caption" Text="Transfer deadline day" TextTrimming="CharacterEllipsis" />
+                </StackPanel>
+              </Border>
+            </StackPanel>
+          </Border>
+          <Border Classes="crest" Background="{StaticResource Brush.chrome-ink}" BorderBrush="{StaticResource Brush.red-600}" Margin="0,0,8,8">
+            <TextBlock Text="AR" Foreground="{StaticResource Brush.red-600}" />
+          </Border>
+        </WrapPanel>
+      </StackPanel>
       <!-- Icons -->
       <StackPanel Spacing="10">
         <TextBlock Classes="section-title" Text="Line icons" />

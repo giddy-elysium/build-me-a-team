@@ -28,6 +28,8 @@ public sealed class SavedGame : IDisposable
     }
 
     public CareerInfo Career { get; }
+    /// <summary>Where this career's saves live (the Saves page lists them).</summary>
+    public CareerStore Store => _store;
     public string CareerFolder => _store.CareerDir(Career.Id);
     /// <summary>Weekly autosaves (on by default). Off, one journal covers all play since the last manual save.</summary>
     public bool AutosaveEnabled { get; set; } = true;

@@ -144,6 +144,8 @@ public sealed class Club
     public long WageBudget;            // weekly
     public long TransferBudget;
     public PersonId? Manager;
+    /// <summary>Kit colours as 0xRRGGBB: the shirt, and the trim (shorts, sleeves, badge).</summary>
+    public uint KitPrimary = 0xFFFFFF, KitSecondary = 0x15201A;
     public Tactic Tactic = Tactic.Default;
     public Stand[] Stands = [];
     /// <summary>Key staff by role (index = (int)StaffRole); null is a vacancy.</summary>

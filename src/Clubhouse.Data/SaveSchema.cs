@@ -25,6 +25,7 @@ internal static class SaveSchema
             reputation INTEGER NOT NULL, balance INTEGER NOT NULL, wage_budget INTEGER NOT NULL, transfer_budget INTEGER NOT NULL,
             manager_id INTEGER, formation INTEGER NOT NULL, pressing INTEGER NOT NULL, tempo INTEGER NOT NULL, line INTEGER NOT NULL,
             caretaker_id INTEGER, vacant_since INTEGER, hire_decision_date INTEGER, current_stint INTEGER);
+        CREATE TABLE club_kit(club_id INTEGER PRIMARY KEY, kit_primary INTEGER NOT NULL, kit_secondary INTEGER NOT NULL);
         CREATE TABLE club_staff(club_id INTEGER NOT NULL, role INTEGER NOT NULL, person_id INTEGER NOT NULL, PRIMARY KEY(club_id, role));
         CREATE TABLE stand(club_id INTEGER NOT NULL, ord INTEGER NOT NULL, side INTEGER NOT NULL, capacity INTEGER NOT NULL,
             condition REAL NOT NULL, status INTEGER NOT NULL, closed_seats INTEGER NOT NULL, PRIMARY KEY(club_id, ord));

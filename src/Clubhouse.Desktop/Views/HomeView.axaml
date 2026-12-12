@@ -1,0 +1,182 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Clubhouse.App"
+             xmlns:c="using:Clubhouse.Desktop.Controls"
+             xmlns:d="using:Clubhouse.Desktop"
+             x:Class="Clubhouse.Desktop.Views.HomeView"
+             x:DataType="vm:HomeViewModel">
+  <!-- Home answers "what needs me before I press Continue?" -->
+  <ScrollViewer>
+    <StackPanel Spacing="20">
+      <TextBlock Classes="body muted" Text="{Binding Greeting}" TextWrapping="Wrap" />
+
+      <Grid ColumnDefinitions="3*,20,2*">
+        <StackPanel Grid.Column="0" Spacing="20">
+          <!-- Needs you (amber means exactly this, and nothing else) -->
+          <Border Classes="card" BorderBrush="{StaticResource Brush.amber-400}" BorderThickness="2" IsVisible="{Binding HasNeedsYou}">
+            <StackPanel Spacing="10">
+              <StackPanel Orientation="Horizontal" Spacing="10">
+                <TextBlock Classes="card-title" Text="Needs you" />
+                <Border Classes="badge"><TextBlock Text="{Binding NeedsYouCount}" /></Border>
+              </StackPanel>
+              <ItemsControl Name="NeedsYou" ItemsSource="{Binding NeedsYou}">
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate x:DataType="vm:DecisionLink">
+                    <Grid ColumnDefinitions="Auto,*,Auto" Margin="0,4">
+                      <Border Classes="area-tile sm" Background="{Binding Entry.AreaName, Converter={x:Static d:Converters.AreaBrush}}">
+                        <c:LineIcon Data="{Binding Entry.Icon, Converter={x:Static d:Converters.Icon}}" Width="18" Height="18" />
+                      </Border>
+                      <StackPanel Grid.Column="1" Margin="12,0" VerticalAlignment="Center">
+                        <TextBlock Classes="body-strong" Text="{Binding Entry.Title}" TextTrimming="CharacterEllipsis" />
+                        <TextBlock Classes="caption muted" Text="{Binding Entry.DecisionState}" />
+                      </StackPanel>
+                      <Button Grid.Column="2" Classes="amber sm" Content="Open" Command="{Binding Open}" />
+                    </Grid>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+            </StackPanel>
+          </Border>
+          <Border Classes="card" IsVisible="{Binding AllClear}">
+            <StackPanel Orientation="Horizontal" Spacing="12">
+              <Image Source="{StaticResource GameIcon.Available}" Width="24" Height="24" />
+              <TextBlock Classes="body" VerticalAlignment="Center" Text="Nothing needs you. Press Continue when you are ready." />
+            </StackPanel>
+          </Border>
+
+          <!-- Next match -->
+          <ContentControl Content="{Binding Next}" IsVisible="{Binding HasNextMatch}">
+            <ContentControl.ContentTemplate>
+              <DataTemplate x:DataType="vm:NextMatch">
+                <Border Classes="hero">
+                  <StackPanel Spacing="6">
+                    <TextBlock Classes="label on-chrome-label" Text="NEXT MATCH" />
+                    <TextBlock Classes="hero-title on-chrome">
+                      <Run Text="{Binding Opponent}" />
+                      <Run Text=" (" /><Run Text="{Binding Venue}" /><Run Text=")" />
+                    </TextBlock>
+                    <TextBlock Classes="body on-chrome-muted">
+                      <Run Text="{Binding When}" /><Run Text=" · " /><Run Text="{Binding Competition}" />
+                    </TextBlock>
+                    <TextBlock Classes="small on-chrome-muted" Text="{Binding Positions}" />
+                  </StackPanel>
+                </Border>
+              </DataTemplate>
+            </ContentControl.ContentTemplate>
+          </ContentControl>
+
+          <!-- Stat tiles -->
+          <ItemsControl ItemsSource="{Binding Tiles}">
+            <ItemsControl.ItemsPanel>
+              <ItemsPanelTemplate><UniformGrid Columns="4" /></ItemsPanelTemplate>
+            </ItemsControl.ItemsPanel>
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="vm:StatTile">
+                <Border Classes="card" Margin="0,0,12,0" Padding="16">
+                  <StackPanel Spacing="4">
+                    <TextBlock Classes="label muted" Text="{Binding Caption}" />
+                    <TextBlock Classes="figure" Text="{Binding Value}" />
+                    <TextBlock Classes="caption muted" Text="{Binding Note}" TextWrapping="Wrap" />
+                    <Border Classes="chip" c:Kind.Class="{Binding ChipKind}"
+                            IsVisible="{Binding Chip, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+                      <TextBlock Text="{Binding Chip}" />
+                    </Border>
+                  </StackPanel>
+                </Border>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+
+          <!-- Latest news -->
+          <Border Classes="card">
+            <StackPanel Spacing="8">
+              <DockPanel>
+                <Button DockPanel.Dock="Right" Classes="secondary sm" Content="Inbox" Command="{Binding GoToCommand}" CommandParameter="Inbox" />
+                <TextBlock Classes="card-title" Text="Latest" VerticalAlignment="Center" />
+              </DockPanel>
+              <TextBlock Classes="small muted" Text="No news yet." IsVisible="{Binding !Latest.Count}" />
+              <ItemsControl ItemsSource="{Binding Latest}">
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate x:DataType="vm:InboxEntry">
+                    <Grid ColumnDefinitions="Auto,*,Auto" Margin="0,4">
+                      <Border Classes="area-tile sm" Background="{Binding AreaName, Converter={x:Static d:Converters.AreaBrush}}">
+                        <c:LineIcon Data="{Binding Icon, Converter={x:Static d:Converters.Icon}}" Width="18" Height="18" />
+                      </Border>
+                      <TextBlock Grid.Column="1" Margin="12,0" VerticalAlignment="Center" Classes="body" Classes.unread="{Binding !Read}"
+                                 Text="{Binding Title}" TextTrimming="CharacterEllipsis" />
+                      <TextBlock Grid.Column="2" Classes="caption muted" VerticalAlignment="Center" Text="{Binding Date}" />
+                    </Grid>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+            </StackPanel>
+          </Border>
+        </StackPanel>
+
+        <StackPanel Grid.Column="2" Spacing="20">
+          <!-- Form and the table around you -->
+          <Border Classes="card" IsVisible="{Binding Employed}">
+            <StackPanel Spacing="10">
+              <DockPanel>
+                <Button DockPanel.Dock="Right" Classes="secondary sm" Content="Tables" Command="{Binding GoToCommand}" CommandParameter="Tables" />
+                <TextBlock Classes="card-title" Text="{Binding TableTitle}" VerticalAlignment="Center" />
+              </DockPanel>
+              <ItemsControl ItemsSource="{Binding TableSlice}">
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate x:DataType="vm:StandingRow">
+                    <Border Classes.yours="{Binding IsYours}" Padding="8,5" CornerRadius="{StaticResource Radius.radius-sm}">
+                      <Grid ColumnDefinitions="28,*,36,44">
+                        <TextBlock Classes="body muted" Text="{Binding Position}" />
+                        <TextBlock Grid.Column="1" Classes="body" Text="{Binding Club}" TextTrimming="CharacterEllipsis" />
+                        <TextBlock Grid.Column="2" Classes="body muted" Text="{Binding Played}" HorizontalAlignment="Right" />
+                        <TextBlock Grid.Column="3" Classes="body-strong" Text="{Binding Points}" HorizontalAlignment="Right" />
+                      </Grid>
+                    </Border>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+              <StackPanel Orientation="Horizontal" Spacing="8">
+                <TextBlock Classes="label muted" Text="FORM" VerticalAlignment="Center" Margin="0,0,4,0" />
+                <TextBlock Classes="caption muted" Text="No matches yet" IsVisible="{Binding !Form.Count}" VerticalAlignment="Center" />
+                <ItemsControl ItemsSource="{Binding Form}">
+                  <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate><StackPanel Orientation="Horizontal" Spacing="6" /></ItemsPanelTemplate>
+                  </ItemsControl.ItemsPanel>
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="vm:FormResult">
+                      <Border Classes="chip" ToolTip.Tip="{Binding Detail}"
+                              c:Kind.Class="{Binding Kind}">
+                        <TextBlock Text="{Binding Letter}" />
+                      </Border>
+                    </DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
+              </StackPanel>
+            </StackPanel>
+          </Border>
+
+          <!-- Coming up -->
+          <Border Classes="card">
+            <StackPanel Spacing="8">
+              <DockPanel>
+                <Button DockPanel.Dock="Right" Classes="secondary sm" Content="Calendar" Command="{Binding GoToCommand}" CommandParameter="Calendar" />
+                <TextBlock Classes="card-title" Text="Coming up" VerticalAlignment="Center" />
+              </DockPanel>
+              <TextBlock Classes="small muted" Text="Nothing in the next two weeks." IsVisible="{Binding !Coming.Count}" />
+              <ItemsControl ItemsSource="{Binding Coming}">
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate x:DataType="vm:CalendarEvent">
+                    <Grid ColumnDefinitions="90,*" Margin="0,3">
+                      <TextBlock Classes="small muted" Text="{Binding DateText}" />
+                      <TextBlock Grid.Column="1" Classes="small" Text="{Binding Title}" TextWrapping="Wrap" />
+                    </Grid>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+            </StackPanel>
+          </Border>
+        </StackPanel>
+      </Grid>
+    </StackPanel>
+  </ScrollViewer>
+</UserControl>

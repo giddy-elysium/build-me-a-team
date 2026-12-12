@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Text.Json;
 using Clubhouse.Core.Competition;
 using Clubhouse.Core.Domain;
+using Clubhouse.Core.Generation;
 using Microsoft.Data.Sqlite;
 
 namespace Clubhouse.Data;
@@ -184,6 +185,7 @@ public static class SaveFile
             }
 
         using (var t = T("club", 17))
+        using (var kit = T("club_kit", 3))
         using (var staff = T("club_staff", 3))
         using (var stand = T("stand", 7))
         using (var board = T("board", 18))
@@ -193,6 +195,7 @@ public static class SaveFile
                 t.Row(cl.Id.Value, cl.Name, cl.ShortName, cl.Competition.Value, cl.Reputation, cl.Balance, cl.WageBudget, cl.TransferBudget,
                       cl.Manager?.Value, cl.Tactic.Formation, cl.Tactic.Pressing, cl.Tactic.Tempo, cl.Tactic.Line,
                       cl.Caretaker?.Value, cl.VacantSince, cl.HireDecisionDate, cl.CurrentStint);
+                kit.Row(cl.Id.Value, (long)cl.KitPrimary, (long)cl.KitSecondary);
                 for (int r = 0; r < cl.StaffByRole.Length; r++)
                     if (cl.StaffByRole[r] is { } s) staff.Row(cl.Id.Value, r, s.Value);
                 for (int i = 0; i < cl.Stands.Length; i++)
@@ -410,6 +413,11 @@ public static class SaveFile
                 Caretaker = Person(r.NInt(13)), VacantSince = r.NDate(14), HireDecisionDate = r.NDate(15), CurrentStint = r.NInt(16),
             });
         }
+        // Kits arrived after the first saves: a save without them gets the kits its seed gives (the same as the generator's).
+        if (Sql.Scalar(c, "SELECT count(*) FROM sqlite_master WHERE type = 'table' AND name = 'club_kit'") is long n && n > 0)
+            foreach (var r in Sql.Rows(c, "SELECT club_id, kit_primary, kit_secondary FROM club_kit"))
+                (w.Clubs[r.GetInt32(0)].KitPrimary, w.Clubs[r.GetInt32(0)].KitSecondary) = ((uint)r.GetInt64(1), (uint)r.GetInt64(2));
+        else Kits.Assign(w);
         foreach (var r in Sql.Rows(c, "SELECT club_id, role, person_id FROM club_staff"))
             w.Clubs[r.GetInt32(0)].StaffByRole[r.GetInt32(1)] = new PersonId(r.GetInt32(2));
         var stands = new List<Stand>[w.Clubs.Count];

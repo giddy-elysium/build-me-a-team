@@ -35,6 +35,7 @@ public class PersistenceTests
         var (w, sim, club) = TestWorlds.WithCareer();
         Delegates.SetDelegation(w, Department.Recruitment, DelegationMode.AskMe);
         club.Tactic = new Tactic(Formation.F433, Pressing.High, Tempo.Fast, DefensiveLine.High);
+        (club.KitPrimary, club.KitSecondary) = (0x123456, 0xABCDEF);
         club.Balance += 10_000_000;
         Assert.True(Stadium.Expand(w, club.Id, StandSide.North, 1_000).Ok);
         sim.AdvanceTo(new DateOnly(2026, 10, 20));
@@ -88,6 +89,28 @@ public class PersistenceTests
         Assert.Null(WorldComparer.FirstDifference(w, loaded));
         Assert.Null(meta.ManagerName);
         Assert.Equal(w.Date, meta.GameDate);
+    }
+
+    [Fact(DisplayName = "Kits: every club has a readable kit, and a save from before kits gets the kits its seed gives")]
+    public void Kits_round_trip_and_old_saves()
+    {
+        using var dir = new TempDir();
+        var w = WorldGenerator.Generate(77);
+        Assert.All(w.Clubs, c => Assert.True(Kits.Contrast(c.KitPrimary, c.KitSecondary) >= 2.2, c.Name));
+        Assert.True(w.Clubs.Select(c => c.KitPrimary).Distinct().Count() >= 8);
+        Assert.Equal(Kits.For(77, new ClubId(5)), (w.Clubs[5].KitPrimary, w.Clubs[5].KitSecondary));
+
+        // A save written before kits: no club_kit table
+        SaveFile.Write(w, dir.File("old.db"), "old", DateTime.UnixEpoch);
+        using (var c = new SqliteConnection(new SqliteConnectionStringBuilder { DataSource = dir.File("old.db"), Pooling = false }.ToString()))
+        {
+            c.Open();
+            using var cmd = c.CreateCommand();
+            cmd.CommandText = "DROP TABLE club_kit";
+            cmd.ExecuteNonQuery();
+        }
+        var loaded = SaveFile.Read(dir.File("old.db")).World;
+        Assert.Null(WorldComparer.FirstDifference(w, loaded));
     }
 
     [Fact(DisplayName = "The field-by-field comparison reports the first difference")]

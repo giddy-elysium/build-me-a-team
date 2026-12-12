@@ -9,9 +9,14 @@
   <Application.DataTemplates>
     <DataTemplate DataType="vm:StartViewModel"><views:StartView /></DataTemplate>
     <DataTemplate DataType="vm:ShellViewModel"><views:ShellView /></DataTemplate>
+    <DataTemplate DataType="vm:HomeViewModel"><views:HomeView /></DataTemplate>
     <DataTemplate DataType="vm:InboxViewModel"><views:InboxView /></DataTemplate>
+    <DataTemplate DataType="vm:CalendarViewModel"><views:CalendarView /></DataTemplate>
     <DataTemplate DataType="vm:SquadViewModel"><views:SquadView /></DataTemplate>
     <DataTemplate DataType="vm:TablesViewModel"><views:TablesView /></DataTemplate>
+    <DataTemplate DataType="vm:FixturesViewModel"><views:FixturesView /></DataTemplate>
+    <DataTemplate DataType="vm:SavesViewModel"><views:SavesView /></DataTemplate>
+    <DataTemplate DataType="vm:PlaceholderViewModel"><views:PlaceholderView /></DataTemplate>
   </Application.DataTemplates>
 
   <!-- The design system: docs/design-system (tokens, icons, guidelines). Light only for now. -->
@@ -25,34 +30,14 @@
   </Application.Resources>
 
   <Application.Styles>
-    <FluentTheme />
+    <!-- Fluent's accent (selection, focus, checks) is the brand green, not the system's colour -->
+    <FluentTheme>
+      <FluentTheme.Palettes>
+        <ColorPaletteResources x:Key="Light" Accent="#FF1F6B4A" />
+      </FluentTheme.Palettes>
+    </FluentTheme>
     <StyleInclude Source="avares://Avalonia.Controls.DataGrid/Themes/Fluent.xaml" />
     <StyleInclude Source="avares://Clubhouse/Theme/Typography.axaml" />
     <StyleInclude Source="avares://Clubhouse/Theme/Controls.axaml" />
-
-    <!-- S3a classes, kept on the new tokens until the shell is rebuilt. -->
-    <Style Selector="TextBlock.h1">
-      <Setter Property="FontFamily" Value="{StaticResource FontFamily.display}" />
-      <Setter Property="FontSize" Value="{StaticResource FontSize.page-title}" />
-      <Setter Property="FontWeight" Value="Bold" />
-    </Style>
-    <Style Selector="TextBlock.h2">
-      <Setter Property="FontFamily" Value="{StaticResource FontFamily.display}" />
-      <Setter Property="FontSize" Value="{StaticResource FontSize.card-title}" />
-      <Setter Property="FontWeight" Value="Bold" />
-      <Setter Property="Margin" Value="0,0,0,8" />
-    </Style>
-    <Style Selector="TextBlock.warning">
-      <Setter Property="Foreground" Value="{StaticResource Brush.amber-800}" />
-    </Style>
-    <Style Selector="TextBlock.error">
-      <Setter Property="Foreground" Value="{StaticResource Brush.red-600}" />
-    </Style>
-    <Style Selector="TextBlock.unread">
-      <Setter Property="FontWeight" Value="Bold" />
-    </Style>
-    <Style Selector="Border.yours">
-      <Setter Property="Background" Value="{StaticResource Brush.green-100}" />
-    </Style>
   </Application.Styles>
 </Application>
