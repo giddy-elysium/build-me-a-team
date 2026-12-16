@@ -195,6 +195,11 @@ public sealed class ViewTests : IDisposable
         Visit(shell, shell.Finances);
         shell.Finances.SelectedSubTab = 0;
         Snapshot(window, "finances");
+        Visit(shell, shell.Infrastructure);
+        Snapshot(window, "infrastructure");
+        shell.Infrastructure.SelectedSubTab = 1;
+        Snapshot(window, "infrastructure-history");
+        shell.Infrastructure.SelectedSubTab = 0;
         Visit(shell, shell.Stadium);
         Assert.NotNull(Shown<StadiumView>(window).FindControl<Grid>("Ground"));
         Snapshot(window, "stadium");
