@@ -3,74 +3,81 @@
              xmlns:vm="using:Clubhouse.App"
              x:Class="Clubhouse.Desktop.Views.StartView"
              x:DataType="vm:StartViewModel">
-  <Grid RowDefinitions="Auto,*,Auto" Margin="32,24">
-    <StackPanel Grid.Row="0" Margin="0,0,0,20">
-      <TextBlock Classes="h1" Text="Clubhouse" />
-      <TextBlock Classes="muted" Text="Run a football club: the team, the staff, the money and the ground." />
-    </StackPanel>
+  <Grid RowDefinitions="Auto,*,Auto">
+    <!-- Title band on chrome -->
+    <Border Grid.Row="0" Background="{StaticResource Brush.chrome-900}" Padding="32,24">
+      <StackPanel Spacing="4">
+        <TextBlock Classes="page-title on-chrome" Text="Clubhouse" />
+        <TextBlock Classes="body on-chrome-muted" Text="Run a football club: the team, the staff, the money and the ground." />
+      </StackPanel>
+    </Border>
 
-    <Grid Grid.Row="1" ColumnDefinitions="*,32,*">
+    <Grid Grid.Row="1" ColumnDefinitions="*,24,*" Margin="28,24">
       <!-- Load a save -->
-      <DockPanel Grid.Column="0">
-        <TextBlock DockPanel.Dock="Top" Classes="h2" Text="Continue a career" />
-        <Button Name="Load" DockPanel.Dock="Bottom" Classes="primary" Margin="0,12,0,0" HorizontalAlignment="Left"
-                Content="Load" Command="{Binding LoadCommand}" />
-        <TextBlock DockPanel.Dock="Top" Classes="muted" IsVisible="{Binding !HasCareers}"
-                   Text="No saved careers yet. Start one on the right." />
-        <ListBox ItemsSource="{Binding Saves}" SelectedItem="{Binding SelectedSave}">
-          <ListBox.ItemTemplate>
-            <DataTemplate x:DataType="vm:SaveEntry">
-              <StackPanel Margin="0,4">
-                <TextBlock>
-                  <Run Text="{Binding CareerName}" FontWeight="SemiBold" />
-                  <Run Text=" · " />
-                  <Run Text="{Binding Title}" />
-                </TextBlock>
-                <TextBlock Classes="muted" Text="{Binding Detail}" />
-                <TextBlock Classes="warning" Text="{Binding Warning}" TextWrapping="Wrap"
-                           IsVisible="{Binding Warning, Converter={x:Static ObjectConverters.IsNotNull}}" />
-              </StackPanel>
-            </DataTemplate>
-          </ListBox.ItemTemplate>
-        </ListBox>
-      </DockPanel>
+      <Border Grid.Column="0" Classes="card">
+        <DockPanel>
+          <TextBlock DockPanel.Dock="Top" Classes="section-title" Text="Continue a career" Margin="0,0,0,10" />
+          <Button Name="Load" DockPanel.Dock="Bottom" Classes="primary" Margin="0,12,0,0" HorizontalAlignment="Left"
+                  Content="Load" Command="{Binding LoadCommand}" />
+          <TextBlock DockPanel.Dock="Top" Classes="body muted" IsVisible="{Binding !HasCareers}"
+                     Text="No saved careers yet. Start one on the right." />
+          <ListBox ItemsSource="{Binding Saves}" SelectedItem="{Binding SelectedSave}" Background="Transparent">
+            <ListBox.ItemTemplate>
+              <DataTemplate x:DataType="vm:SaveEntry">
+                <StackPanel Margin="0,4">
+                  <TextBlock Classes="body">
+                    <Run Text="{Binding CareerName}" FontWeight="SemiBold" />
+                    <Run Text=" · " />
+                    <Run Text="{Binding Title}" />
+                  </TextBlock>
+                  <TextBlock Classes="small muted" Text="{Binding Detail}" />
+                  <TextBlock Classes="small warning" Text="{Binding Warning}" TextWrapping="Wrap"
+                             IsVisible="{Binding Warning, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                </StackPanel>
+              </DataTemplate>
+            </ListBox.ItemTemplate>
+          </ListBox>
+        </DockPanel>
+      </Border>
 
       <!-- New career -->
-      <DockPanel Grid.Column="2">
-        <TextBlock DockPanel.Dock="Top" Classes="h2" Text="New career" />
-        <StackPanel DockPanel.Dock="Top" Spacing="8">
-          <Grid ColumnDefinitions="*,12,*,12,120">
-            <TextBox Grid.Column="0" PlaceholderText="Career name" Text="{Binding CareerName}" />
-            <TextBox Grid.Column="2" PlaceholderText="Your first name" Text="{Binding FirstName}" />
-            <TextBox Grid.Column="4" PlaceholderText="Last name" Text="{Binding LastName}" />
-          </Grid>
-          <Grid ColumnDefinitions="Auto,8,140,*,Auto">
-            <TextBlock Grid.Column="0" VerticalAlignment="Center" Text="World seed" />
-            <NumericUpDown Grid.Column="2" Value="{Binding Seed}" Minimum="0" Maximum="999999999" Increment="1" FormatString="0" />
-            <CheckBox Grid.Column="4" Content="Start out of work" IsChecked="{Binding StartUnemployed}" />
-          </Grid>
-          <ComboBox HorizontalAlignment="Stretch" ItemsSource="{Binding Divisions}" SelectedItem="{Binding SelectedDivision}"
-                    IsEnabled="{Binding !StartUnemployed}" />
-        </StackPanel>
-        <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" Spacing="12" Margin="0,12,0,0">
-          <Button Name="StartCareer" Classes="primary" Content="Start career" Command="{Binding StartCareerCommand}" />
-          <ProgressBar IsIndeterminate="True" Width="120" IsVisible="{Binding IsBusy}" />
-        </StackPanel>
-        <ListBox Margin="0,8,0,0" ItemsSource="{Binding SelectedDivision.Clubs}" SelectedItem="{Binding SelectedClub}"
-                 IsEnabled="{Binding !StartUnemployed}">
-          <ListBox.ItemTemplate>
-            <DataTemplate x:DataType="vm:ClubOption">
-              <StackPanel Margin="0,2">
-                <TextBlock Text="{Binding Name}" FontWeight="SemiBold" />
-                <TextBlock Classes="muted" Text="{Binding Detail}" />
-              </StackPanel>
-            </DataTemplate>
-          </ListBox.ItemTemplate>
-        </ListBox>
-      </DockPanel>
+      <Border Grid.Column="2" Classes="card">
+        <DockPanel>
+          <TextBlock DockPanel.Dock="Top" Classes="section-title" Text="New career" Margin="0,0,0,10" />
+          <StackPanel DockPanel.Dock="Top" Spacing="10">
+            <Grid ColumnDefinitions="*,12,*,12,140">
+              <TextBox Grid.Column="0" PlaceholderText="Career name" Text="{Binding CareerName}" />
+              <TextBox Grid.Column="2" PlaceholderText="Your first name" Text="{Binding FirstName}" />
+              <TextBox Grid.Column="4" PlaceholderText="Last name" Text="{Binding LastName}" />
+            </Grid>
+            <Grid ColumnDefinitions="Auto,8,150,*,Auto">
+              <TextBlock Grid.Column="0" Classes="body" VerticalAlignment="Center" Text="World seed" />
+              <NumericUpDown Grid.Column="2" Value="{Binding Seed}" Minimum="0" Maximum="999999999" Increment="1" FormatString="0" />
+              <CheckBox Grid.Column="4" Content="Start out of work" IsChecked="{Binding StartUnemployed}" />
+            </Grid>
+            <ComboBox HorizontalAlignment="Stretch" ItemsSource="{Binding Divisions}" SelectedItem="{Binding SelectedDivision}"
+                      IsEnabled="{Binding !StartUnemployed}" />
+          </StackPanel>
+          <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" Spacing="12" Margin="0,12,0,0">
+            <Button Name="StartCareer" Classes="primary" Content="Start career" Command="{Binding StartCareerCommand}" />
+            <ProgressBar IsIndeterminate="True" Width="120" IsVisible="{Binding IsBusy}" />
+          </StackPanel>
+          <ListBox Margin="0,10,0,0" ItemsSource="{Binding SelectedDivision.Clubs}" SelectedItem="{Binding SelectedClub}"
+                   IsEnabled="{Binding !StartUnemployed}" Background="Transparent">
+            <ListBox.ItemTemplate>
+              <DataTemplate x:DataType="vm:ClubOption">
+                <StackPanel Margin="0,2">
+                  <TextBlock Classes="body-strong" Text="{Binding Name}" />
+                  <TextBlock Classes="small muted" Text="{Binding Detail}" />
+                </StackPanel>
+              </DataTemplate>
+            </ListBox.ItemTemplate>
+          </ListBox>
+        </DockPanel>
+      </Border>
     </Grid>
 
-    <TextBlock Grid.Row="2" Classes="error" Margin="0,12,0,0" TextWrapping="Wrap" Text="{Binding Error}"
+    <TextBlock Grid.Row="2" Classes="body error" Margin="28,0,28,16" TextWrapping="Wrap" Text="{Binding Error}"
                IsVisible="{Binding Error, Converter={x:Static ObjectConverters.IsNotNull}}" />
   </Grid>
 </UserControl>

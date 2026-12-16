@@ -1,0 +1,38 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Clubhouse.App"
+             xmlns:c="using:Clubhouse.Desktop.Controls"
+             x:Class="Clubhouse.Desktop.Views.CalendarView"
+             x:DataType="vm:CalendarViewModel">
+  <ScrollViewer>
+    <ItemsControl Name="Weeks" ItemsSource="{Binding Weeks}">
+      <ItemsControl.ItemTemplate>
+        <DataTemplate x:DataType="vm:CalendarWeek">
+          <Border Classes="card" Margin="0,0,0,16">
+            <StackPanel Spacing="8">
+              <TextBlock Classes="card-title" Text="{Binding Title}" />
+              <ItemsControl ItemsSource="{Binding Events}">
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate x:DataType="vm:CalendarEvent">
+                    <Grid ColumnDefinitions="50,110,110,*" Margin="0,4">
+                      <TextBlock Classes="label muted" Text="{Binding DayText}" VerticalAlignment="Center" />
+                      <TextBlock Grid.Column="1" Classes="body muted" Text="{Binding DateText}" />
+                      <Border Grid.Column="2" Classes="chip" c:Kind.Class="{Binding Chip}">
+                        <TextBlock Text="{Binding KindText}" />
+                      </Border>
+                      <StackPanel Grid.Column="3">
+                        <TextBlock Classes="body-strong" Text="{Binding Title}" TextWrapping="Wrap" />
+                        <TextBlock Classes="small muted" Text="{Binding Detail}" TextWrapping="Wrap"
+                                   IsVisible="{Binding Detail, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                      </StackPanel>
+                    </Grid>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+            </StackPanel>
+          </Border>
+        </DataTemplate>
+      </ItemsControl.ItemTemplate>
+    </ItemsControl>
+  </ScrollViewer>
+</UserControl>

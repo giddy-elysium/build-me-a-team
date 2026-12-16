@@ -64,11 +64,22 @@ public sealed class ViewTests : IDisposable
         return Assert.Single(window.GetVisualDescendants().OfType<T>());
     }
 
-    [AvaloniaFact(DisplayName = "S3a Every view loads and binds: start screen, shell, inbox, squad, tables")]
+    /// <summary>A picture of the window for reviewers: bin/.../snapshots/&lt;name&gt;.png.</summary>
+    static void Snapshot(Window window, string name)
+    {
+        Dispatcher.UIThread.RunJobs();
+        using var frame = window.CaptureRenderedFrame();
+        Assert.NotNull(frame);
+        string dir = Path.Combine(AppContext.BaseDirectory, "snapshots");
+        Directory.CreateDirectory(dir);
+        frame.Save(Path.Combine(dir, name + ".png"), new Avalonia.Media.Imaging.PngBitmapEncoderOptions());
+    }
+
+    [AvaloniaFact(DisplayName = "Shell: every page loads and binds in the real window: start, Home, inbox, calendar, squad, tables, fixtures, saves")]
     public async Task Every_view_loads_and_binds()
     {
         using var main = new MainViewModel(new CareerStore(_root), new AvaloniaDispatcher());
-        var window = new MainWindow { DataContext = main, Width = 1280, Height = 800 };
+        var window = new MainWindow { DataContext = main, Width = 1440, Height = 900 };
         window.Show();
 
         // Start screen: no careers yet, clubs to choose from
@@ -78,37 +89,82 @@ public sealed class ViewTests : IDisposable
         var clubs = startView.GetVisualDescendants().OfType<ListBox>().Single(l => l.ItemsSource == start.SelectedDivision!.Clubs);
         Assert.True(clubs.ItemCount > 10);
         Assert.NotNull(start.SelectedClub);
+        Snapshot(window, "start");
 
-        // Start a career: the window switches to the shell, on the inbox
+        // Start a career: the window switches to the shell, on Home, with the top bar in the club's colours
         await start.StartCareerCommand.ExecuteAsync(null);
         var shellView = Shown<ShellView>(window);
         var shell = Assert.IsType<ShellViewModel>(main.Current);
         Assert.Equal($"Clubhouse: {shell.CareerName}", window.Title);
         Assert.Contains(shellView.GetVisualDescendants().OfType<TextBlock>(), t => t.Text == shell.ClubName);
-        Shown<InboxView>(window);
+        var topBar = shellView.FindControl<Border>("TopBar")!;
+        Assert.Equal(shell.KitPrimary, "#" + ((Avalonia.Media.ISolidColorBrush)topBar.Background!).Color.ToString()[3..].ToUpperInvariant());
+        Assert.Equal(7, shellView.FindControl<ItemsControl>("WeekStrip")!.ItemCount);
+        Assert.Equal(shell.Items.Count, shellView.GetVisualDescendants().OfType<Button>().Count(b => b.Classes.Contains("nav")));
+        Assert.False(shell.IsRail);
+        Shown<HomeView>(window);
+        Snapshot(window, "home");
 
         // Continue: the date moves and the inbox fills
         string before = shell.DateText;
         await shell.ContinueCommand.ExecuteAsync(null);
         while (shell.IsBusy) await Task.Delay(10);
-        var inbox = Shown<InboxView>(window);
         Assert.NotEqual(before, shell.DateText);
+        shell.SelectedPage = shell.Inbox;
+        var inbox = Shown<InboxView>(window);
         Assert.NotEmpty(shell.Inbox.Items);
         Assert.True(inbox.FindControl<ListBox>("Items")!.ItemCount > 0);
+        shell.Inbox.SelectedItem = shell.Inbox.Items[0];
+        while (shell.IsBusy) await Task.Delay(10);
+        Snapshot(window, "inbox");
 
-        // Squad: the grid shows the players
+        // The sub-tabs under the title follow the page
+        var subTabs = shellView.FindControl<ListBox>("SubTabs")!;
+        Assert.Equal(3, subTabs.ItemCount);
+
+        // Squad: the grid shows the players, and picking one opens the panel
         shell.SelectedPage = shell.Squad;
         var squad = Shown<SquadView>(window);
         var grid = Assert.Single(squad.GetVisualDescendants().OfType<DataGrid>());
         Assert.Equal(shell.Squad.Players.Count, grid.ItemsSource!.Cast<object>().Count());
         Assert.NotEmpty(grid.GetVisualDescendants().OfType<DataGridRow>());
+        shell.Squad.SelectedPlayer = shell.Squad.Players[3];
+        Assert.Equal(6, subTabs.ItemCount);
+        Snapshot(window, "squad");
 
         // Tables: every club in the division, the player's highlighted
         shell.SelectedPage = shell.Tables;
         var tables = Shown<TablesView>(window);
-        var rows = tables.GetVisualDescendants().OfType<Border>().Where(b => b.DataContext is StandingRow).ToList();
-        Assert.Equal(shell.Tables.Standings.Count, rows.Count);
-        Assert.Single(rows, b => b.Classes.Contains("yours"));
+        var standings = tables.FindControl<ListBox>("Standings")!;
+        Assert.Equal(shell.Tables.Standings.Count, standings.ItemCount);
+        standings.ScrollIntoView(shell.Tables.Standings.Single(r => r.IsYours));
+        Dispatcher.UIThread.RunJobs();
+        Assert.Single(tables.GetVisualDescendants().OfType<Border>(), b => b.DataContext is StandingRow && b.Classes.Contains("yours"));
+        shell.Tables.SelectedRow = shell.Tables.Standings[0];
+        Snapshot(window, "tables");
+
+        // Fixtures, calendar, saves and a page still to come
+        shell.SelectedPage = shell.Fixtures;
+        Assert.True(Shown<FixturesView>(window).FindControl<ItemsControl>("Fixtures")!.ItemCount > 30);
+        shell.SelectedPage = shell.Calendar;
+        Assert.True(Shown<CalendarView>(window).FindControl<ItemsControl>("Weeks")!.ItemCount > 0);
+        Snapshot(window, "calendar");
+        shell.SelectedPage = shell.Saves;
+        Assert.True(Shown<SavesView>(window).FindControl<ListBox>("Saves")!.ItemCount > 0);
+        shell.NavigateTo("Stadium");
+        Shown<PlaceholderView>(window);
+
+        // Keyboard: 1 opens Home, Alt+Left goes back; a narrow window shows the icon rail
+        Assert.True(ShellView.Handle(shell, Avalonia.Input.Key.D1, Avalonia.Input.KeyModifiers.None, typing: false));
+        Shown<HomeView>(window);
+        Assert.False(ShellView.Handle(shell, Avalonia.Input.Key.D2, Avalonia.Input.KeyModifiers.None, typing: true));
+        Assert.True(ShellView.Handle(shell, Avalonia.Input.Key.Left, Avalonia.Input.KeyModifiers.Alt, typing: true));
+        Shown<PlaceholderView>(window);
+        window.Width = 1024;
+        Dispatcher.UIThread.RunJobs();
+        Assert.True(shell.IsRail);
+        Assert.Equal(84, shellView.FindControl<Border>("Sidebar")!.Width);
+        Snapshot(window, "rail");
 
         // Main menu: back to the start screen, which now lists the career's first save
         shell.MainMenuCommand.Execute(null);

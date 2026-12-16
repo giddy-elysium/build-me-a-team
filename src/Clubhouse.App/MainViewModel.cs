@@ -27,7 +27,27 @@ public sealed partial class MainViewModel : ViewModelBase, IDisposable
         OnPropertyChanged(nameof(Title));
     }
 
-    StartViewModel NewStart() => new(_store, _worker, game => Current = new ShellViewModel(game, _worker, _ui, () => Current = NewStart()));
+    StartViewModel NewStart() => new(_store, _worker, Play);
+
+    void Play(SavedGame game) => Current = new ShellViewModel(game, _worker, _ui, () => Current = NewStart(), LoadFromGame);
+
+    /// <summary>
+    /// Load a save from the Saves page. The old game closes first: the save may be the one it just wrote, whose
+    /// journal it still holds open. If the save cannot be opened, the start screen says why.
+    /// </summary>
+    async Task LoadFromGame(SaveEntry save)
+    {
+        if (Current is not ShellViewModel shell) return;
+        shell.IsBusy = true;
+        await _worker.Run(shell.Dispose);
+        try { Play(await _worker.Run(() => SavedGame.Open(_store, save.CareerId, save.Slot))); }
+        catch (Exception e) when (e is SaveFormatException or IOException or UnauthorizedAccessException or ArgumentException)
+        {
+            var start = NewStart();
+            start.Error = $"{save.Title} could not be loaded: {e.Message}";
+            Current = start;
+        }
+    }
 
     public void Dispose()
     {

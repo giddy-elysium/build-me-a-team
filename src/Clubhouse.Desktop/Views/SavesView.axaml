@@ -1,0 +1,47 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Clubhouse.App"
+             x:Class="Clubhouse.Desktop.Views.SavesView"
+             x:DataType="vm:SavesViewModel">
+  <Grid ColumnDefinitions="*,20,Auto">
+    <Border Grid.Column="0" Classes="card">
+      <DockPanel>
+        <TextBlock DockPanel.Dock="Top" Classes="card-title" Text="This career's saves" Margin="0,0,0,4" />
+        <TextBlock DockPanel.Dock="Top" Classes="small muted" Margin="0,0,0,10" TextWrapping="Wrap"
+                   Text="Newest first. Autosaves are written every week, three at a time." />
+        <ListBox Name="Saves" ItemsSource="{Binding Saves}" SelectedItem="{Binding SelectedSave}" Background="Transparent">
+          <ListBox.ItemTemplate>
+            <DataTemplate x:DataType="vm:SaveEntry">
+              <StackPanel Margin="0,4">
+                <TextBlock Classes="body-strong" Text="{Binding Title}" />
+                <TextBlock Classes="small muted" Text="{Binding Detail}" />
+                <TextBlock Classes="small warning" Text="{Binding Warning}" TextWrapping="Wrap"
+                           IsVisible="{Binding Warning, Converter={x:Static ObjectConverters.IsNotNull}}" />
+              </StackPanel>
+            </DataTemplate>
+          </ListBox.ItemTemplate>
+        </ListBox>
+      </DockPanel>
+    </Border>
+
+    <StackPanel Grid.Column="2" Width="{StaticResource Size.detail-panel-width}" Spacing="20">
+      <Border Classes="card">
+        <StackPanel Spacing="10">
+          <TextBlock Classes="card-title" Text="Save now" />
+          <TextBox Name="SaveName" PlaceholderText="Name (or leave blank for today's date)"
+                   Text="{Binding Shell.SaveName}" />
+          <Button Classes="primary" Content="Save" HorizontalAlignment="Left"
+                  Command="{Binding Shell.SaveCommand}" />
+          <TextBlock Classes="caption muted" TextWrapping="Wrap" Text="{Binding Journal}" />
+        </StackPanel>
+      </Border>
+      <Border Classes="card" IsVisible="{Binding HasSelection}">
+        <StackPanel Spacing="10">
+          <TextBlock Classes="card-title" Text="Load this save" />
+          <TextBlock Classes="small muted" TextWrapping="Wrap" Text="Anything since your last save is lost." />
+          <Button Name="Load" Classes="secondary" Content="Load" HorizontalAlignment="Left" Command="{Binding LoadCommand}" />
+        </StackPanel>
+      </Border>
+    </StackPanel>
+  </Grid>
+</UserControl>

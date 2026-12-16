@@ -1,73 +1,81 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:Clubhouse.App"
+             xmlns:c="using:Clubhouse.Desktop.Controls"
+             xmlns:d="using:Clubhouse.Desktop"
              x:Class="Clubhouse.Desktop.Views.TablesView"
              x:DataType="vm:TablesViewModel">
   <UserControl.Styles>
-    <Style Selector="TextBlock.num">
-      <Setter Property="HorizontalAlignment" Value="Right" />
-    </Style>
+    <Style Selector="TextBlock.num"><Setter Property="HorizontalAlignment" Value="Right" /></Style>
   </UserControl.Styles>
 
-  <Grid ColumnDefinitions="3*,24,2*">
-    <!-- League table -->
-    <DockPanel Grid.Column="0">
-      <ComboBox DockPanel.Dock="Top" MinWidth="240" Margin="0,0,0,10" ItemsSource="{Binding Divisions}"
-                SelectedIndex="{Binding SelectedDivision}" />
-      <Grid DockPanel.Dock="Top" ColumnDefinitions="36,*,36,36,36,36,44,44,48,48,90" Margin="8,0,8,4">
-        <TextBlock Grid.Column="0" Classes="muted num" Text="#" />
-        <TextBlock Grid.Column="1" Classes="muted" Text="Club" Margin="8,0,0,0" />
-        <TextBlock Grid.Column="2" Classes="muted num" Text="P" />
-        <TextBlock Grid.Column="3" Classes="muted num" Text="W" />
-        <TextBlock Grid.Column="4" Classes="muted num" Text="D" />
-        <TextBlock Grid.Column="5" Classes="muted num" Text="L" />
-        <TextBlock Grid.Column="6" Classes="muted num" Text="GF" />
-        <TextBlock Grid.Column="7" Classes="muted num" Text="GA" />
-        <TextBlock Grid.Column="8" Classes="muted num" Text="GD" />
-        <TextBlock Grid.Column="9" Classes="muted num" Text="Pts" FontWeight="SemiBold" />
-      </Grid>
-      <ScrollViewer>
-        <ItemsControl ItemsSource="{Binding Standings}">
-          <ItemsControl.ItemTemplate>
+  <DockPanel>
+    <!-- Detail panel: the picked club -->
+    <Border DockPanel.Dock="Right" Classes="panel" Margin="20,0,0,0" IsVisible="{Binding Card, Converter={x:Static ObjectConverters.IsNotNull}}">
+      <ContentControl Content="{Binding Card}">
+        <ContentControl.ContentTemplate>
+          <DataTemplate x:DataType="vm:ClubCard">
+            <StackPanel Spacing="12">
+              <StackPanel Orientation="Horizontal" Spacing="12">
+                <Border Classes="crest" Background="{Binding KitPrimary, Converter={x:Static d:Converters.HexBrush}}"
+                        BorderBrush="{Binding KitSecondary, Converter={x:Static d:Converters.HexBrush}}" />
+                <StackPanel VerticalAlignment="Center">
+                  <TextBlock Classes="card-title" Text="{Binding Name}" TextWrapping="Wrap" />
+                  <TextBlock Classes="small muted" Text="{Binding Division}" />
+                </StackPanel>
+              </StackPanel>
+              <StackPanel Spacing="2"><TextBlock Classes="label muted" Text="MANAGER" /><TextBlock Classes="body" Text="{Binding Manager}" /></StackPanel>
+              <StackPanel Spacing="2"><TextBlock Classes="label muted" Text="GROUND" /><TextBlock Classes="body" Text="{Binding Ground}" /></StackPanel>
+              <StackPanel Spacing="2"><TextBlock Classes="label muted" Text="REPUTATION" /><TextBlock Classes="body" Text="{Binding Reputation}" /></StackPanel>
+              <StackPanel Spacing="2"><TextBlock Classes="label muted" Text="THIS SEASON" /><TextBlock Classes="body" Text="{Binding Record}" /></StackPanel>
+              <StackPanel Spacing="2"><TextBlock Classes="label muted" Text="FORM" /><TextBlock Classes="body-strong" Text="{Binding Form}" /></StackPanel>
+            </StackPanel>
+          </DataTemplate>
+        </ContentControl.ContentTemplate>
+      </ContentControl>
+    </Border>
+
+    <Border Classes="card" Padding="8">
+      <DockPanel>
+        <Grid DockPanel.Dock="Top" ColumnDefinitions="36,*,36,36,36,36,44,44,48,48,110" Margin="8,4,8,6">
+          <TextBlock Grid.Column="0" Classes="label muted num" Text="#" />
+          <TextBlock Grid.Column="1" Classes="label muted" Text="CLUB" Margin="8,0,0,0" />
+          <TextBlock Grid.Column="2" Classes="label muted num" Text="P" />
+          <TextBlock Grid.Column="3" Classes="label muted num" Text="W" />
+          <TextBlock Grid.Column="4" Classes="label muted num" Text="D" />
+          <TextBlock Grid.Column="5" Classes="label muted num" Text="L" />
+          <TextBlock Grid.Column="6" Classes="label muted num" Text="GF" />
+          <TextBlock Grid.Column="7" Classes="label muted num" Text="GA" />
+          <TextBlock Grid.Column="8" Classes="label muted num" Text="GD" />
+          <TextBlock Grid.Column="9" Classes="label muted num" Text="PTS" />
+        </Grid>
+        <ListBox Name="Standings" ItemsSource="{Binding Standings}" SelectedItem="{Binding SelectedRow}" Background="Transparent">
+          <ListBox.Styles>
+            <Style Selector="ListBoxItem"><Setter Property="Padding" Value="0" /></Style>
+          </ListBox.Styles>
+          <ListBox.ItemTemplate>
             <DataTemplate x:DataType="vm:StandingRow">
-              <Border Classes.yours="{Binding IsYours}" Padding="8,4" CornerRadius="4">
-                <Grid ColumnDefinitions="36,*,36,36,36,36,44,44,48,48,90">
-                  <TextBlock Grid.Column="0" Classes="num" Text="{Binding Position}" />
-                  <TextBlock Grid.Column="1" Text="{Binding Club}" Margin="8,0,0,0" TextTrimming="CharacterEllipsis" />
-                  <TextBlock Grid.Column="2" Classes="num" Text="{Binding Played}" />
-                  <TextBlock Grid.Column="3" Classes="num" Text="{Binding Won}" />
-                  <TextBlock Grid.Column="4" Classes="num" Text="{Binding Drawn}" />
-                  <TextBlock Grid.Column="5" Classes="num" Text="{Binding Lost}" />
-                  <TextBlock Grid.Column="6" Classes="num" Text="{Binding GoalsFor}" />
-                  <TextBlock Grid.Column="7" Classes="num" Text="{Binding GoalsAgainst}" />
-                  <TextBlock Grid.Column="8" Classes="num" Text="{Binding GoalDifference}" />
-                  <TextBlock Grid.Column="9" Classes="num" Text="{Binding Points}" FontWeight="SemiBold" />
-                  <TextBlock Grid.Column="10" Classes="muted" Text="{Binding Zone}" Margin="12,0,0,0" FontSize="12" VerticalAlignment="Center" />
+              <Border Classes.yours="{Binding IsYours}" Padding="8,6" CornerRadius="{StaticResource Radius.radius-sm}">
+                <Grid ColumnDefinitions="36,*,36,36,36,36,44,44,48,48,110">
+                  <TextBlock Grid.Column="0" Classes="body num" Text="{Binding Position}" />
+                  <TextBlock Grid.Column="1" Classes="body" Classes.body-strong="{Binding IsYours}" Text="{Binding Club}" Margin="8,0,0,0" TextTrimming="CharacterEllipsis" />
+                  <TextBlock Grid.Column="2" Classes="body num" Text="{Binding Played}" />
+                  <TextBlock Grid.Column="3" Classes="body num" Text="{Binding Won}" />
+                  <TextBlock Grid.Column="4" Classes="body num" Text="{Binding Drawn}" />
+                  <TextBlock Grid.Column="5" Classes="body num" Text="{Binding Lost}" />
+                  <TextBlock Grid.Column="6" Classes="body num" Text="{Binding GoalsFor}" />
+                  <TextBlock Grid.Column="7" Classes="body num" Text="{Binding GoalsAgainst}" />
+                  <TextBlock Grid.Column="8" Classes="body num" Text="{Binding GoalDifference}" />
+                  <TextBlock Grid.Column="9" Classes="body-strong num" Text="{Binding Points}" />
+                  <Border Grid.Column="10" Classes="chip" Margin="12,0,0,0" IsVisible="{Binding HasZone}" c:Kind.Class="{Binding ZoneKind}">
+                    <TextBlock Text="{Binding Zone}" />
+                  </Border>
                 </Grid>
               </Border>
             </DataTemplate>
-          </ItemsControl.ItemTemplate>
-        </ItemsControl>
-      </ScrollViewer>
-    </DockPanel>
-
-    <!-- Your fixtures and results -->
-    <DockPanel Grid.Column="2">
-      <TextBlock DockPanel.Dock="Top" Classes="h2" Text="{Binding FixturesTitle}" TextWrapping="Wrap" />
-      <ScrollViewer>
-        <ItemsControl ItemsSource="{Binding Fixtures}">
-          <ItemsControl.ItemTemplate>
-            <DataTemplate x:DataType="vm:FixtureRow">
-              <Grid ColumnDefinitions="100,50,*,70" Margin="0,3">
-                <TextBlock Grid.Column="0" Classes="muted" Text="{Binding Date}" />
-                <TextBlock Grid.Column="1" Classes="muted" Text="{Binding Venue}" />
-                <TextBlock Grid.Column="2" Text="{Binding Opponent}" TextTrimming="CharacterEllipsis" />
-                <TextBlock Grid.Column="3" Classes="num" Text="{Binding Result}" FontWeight="SemiBold" />
-              </Grid>
-            </DataTemplate>
-          </ItemsControl.ItemTemplate>
-        </ItemsControl>
-      </ScrollViewer>
-    </DockPanel>
-  </Grid>
+          </ListBox.ItemTemplate>
+        </ListBox>
+      </DockPanel>
+    </Border>
+  </DockPanel>
 </UserControl>

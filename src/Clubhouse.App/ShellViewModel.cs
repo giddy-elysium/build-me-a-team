@@ -1,5 +1,8 @@
+using System.Collections.ObjectModel;
+using Clubhouse.Core.Boards;
 using Clubhouse.Core.Clubs;
 using Clubhouse.Core.Domain;
+using Clubhouse.Core.Generation;
 using Clubhouse.Core.Sessions;
 using Clubhouse.Data;
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -7,17 +10,10 @@ using CommunityToolkit.Mvvm.Input;
 
 namespace Clubhouse.App;
 
-/// <summary>A screen in the navigation rail.</summary>
-public interface IPage
-{
-    string Title { get; }
-    /// <summary>Reread the world. Called on the UI thread while no command is running.</summary>
-    void Refresh(World world);
-}
-
 /// <summary>
-/// The game window's frame: who and where you are, the date and balance, navigation, Continue and Save.
-/// Every command goes through <see cref="Execute"/>, which runs it on the worker and refreshes every screen after.
+/// The game window's frame ("the mix"): the top bar in the club's colours with the week strip, Save and Continue;
+/// the grouped sidebar; the page header with its sub-tabs; Back and Forward. Every command goes through
+/// <see cref="Execute"/>, which runs it on the worker and refreshes every screen after.
 /// </summary>
 public sealed partial class ShellViewModel : ViewModelBase, IDisposable
 {
@@ -25,41 +21,181 @@ public sealed partial class ShellViewModel : ViewModelBase, IDisposable
     readonly GameWorker _worker;
     readonly IUiDispatcher _ui;
     readonly Action _mainMenu;
+    readonly Func<SaveEntry, Task>? _load;
+    readonly List<NavItem> _back = [], _forward = [];
+    NavItem _selected;
 
-    public ShellViewModel(SavedGame game, GameWorker worker, IUiDispatcher ui, Action mainMenu)
+    public ShellViewModel(SavedGame game, GameWorker worker, IUiDispatcher ui, Action mainMenu, Func<SaveEntry, Task>? load = null)
     {
         _game = game;
         _worker = worker;
         _ui = ui;
         _mainMenu = mainMenu;
+        _load = load;
+
+        Home = new HomeViewModel(this);
         Inbox = new InboxViewModel(this);
+        Calendar = new CalendarViewModel();
         Squad = new SquadViewModel();
         Tables = new TablesViewModel();
-        Pages = [Inbox, Squad, Tables];
-        SelectedPage = Inbox;
+        Fixtures = new FixturesViewModel();
+        Saves = new SavesViewModel(this, game);
+
+        int key = 1;
+        NavItem Item(string title, string icon, Area area, IPage page) => new(title, icon, area, page, key <= 9 ? key++ : null);
+        static PlaceholderViewModel Later(string title, string purpose, string slice) => new(title, purpose, slice);
+        const string S3b = "This screen arrives with the club screens (slice S3b).";
+        Groups =
+        [
+            new("Today", Area.Today, [
+                Item("Home", "Icon.Home", Area.Today, Home),
+                Item("Inbox", "Icon.Inbox", Area.Today, Inbox),
+                Item("Calendar", "Icon.Calendar", Area.Today, Calendar)]),
+            new("Team", Area.Team, [
+                Item("Squad", "Icon.Squad", Area.Team, Squad),
+                Item("Tactics", "Icon.Tactics", Area.Team, Later("Tactics", "Formation, pressing, tempo and defensive line, and your line-up and bench.", S3b)),
+                Item("Staff", "Icon.Staff", Area.Team, Later("Staff", "Your five key staff, hiring and dismissal, and who runs which department.", S3b))]),
+            new("Club", Area.Club, [
+                Item("Scouting", "Icon.Scouting", Area.Club, Later("Scouting", "Search every player in the world, as your chief scout judges them.", S3b)),
+                Item("Transfers", "Icon.Transfers", Area.Club, Later("Transfers", "Bids, offers for your players, the transfer list and the history.", S3b)),
+                Item("Loans", "Icon.Loans", Area.Club, Later("Loans", "Players you have borrowed and players you have lent.", S3b)),
+                Item("Finances", "Icon.Finances", Area.Club, Later("Finances", "Balance, budgets, income and spending.", S3b)),
+                Item("Stadium", "Icon.Stadium", Area.Club, Later("Stadium", "Your four stands, and expanding them.", S3b)),
+                Item("Board", "Icon.Board", Area.Club, Later("Board", "The board's confidence, its objectives and what it thinks of you.", S3b))]),
+            new("Competition", Area.Competition, [
+                Item("Tables", "Icon.Tables", Area.Competition, Tables),
+                Item("Fixtures", "Icon.Fixtures", Area.Competition, Fixtures),
+                Item("Match centre", "Icon.MatchCentre", Area.Competition, Later("Match centre", "Watch your matches live, with substitutions and tactic changes.", "This screen arrives with live matches (slice S3c)."))]),
+            new("You", Area.You, [
+                Item("Career and jobs", "Icon.Career", Area.You, Later("Career and jobs", "Your record at every club, vacancies and job offers.", S3b)),
+                Item("Saves", "Icon.Save", Area.You, Saves)]),
+        ];
+        Items = [.. Groups.SelectMany(g => g.Items)];
+        foreach (var item in Items) item.Open = new RelayCommand(() => Navigate(item.Page));
+        _selected = Items[0];
+        _selected.IsSelected = true;
         Refresh();
     }
 
+    public HomeViewModel Home { get; }
     public InboxViewModel Inbox { get; }
+    public CalendarViewModel Calendar { get; }
     public SquadViewModel Squad { get; }
     public TablesViewModel Tables { get; }
-    public IReadOnlyList<IPage> Pages { get; }
+    public FixturesViewModel Fixtures { get; }
+    public SavesViewModel Saves { get; }
+    public IReadOnlyList<NavGroup> Groups { get; }
+    /// <summary>Every sidebar entry, in order.</summary>
+    public IReadOnlyList<NavItem> Items { get; }
+    public IEnumerable<IPage> Pages => Items.Select(i => i.Page);
     public World World => _game.World;
     public string CareerName => _game.Career.Name;
+    public ObservableCollection<WeekDay> Week { get; } = [];
 
-    [ObservableProperty] public partial IPage SelectedPage { get; set; }
+    /// <summary>The page on screen. Setting it navigates (and goes into the history, like a browser).</summary>
+    public IPage SelectedPage
+    {
+        get => _selected.Page;
+        set => Navigate(value);
+    }
+
+    public NavItem SelectedNav => _selected;
+    public string Breadcrumb => $"{Groups.First(g => g.Items.Contains(_selected)).Title} › {_selected.Title}";
+
+    // The top bar
     [ObservableProperty] public partial string ClubName { get; set; } = "";
+    [ObservableProperty] public partial string Crest { get; set; } = "";
     [ObservableProperty] public partial string Division { get; set; } = "";
     [ObservableProperty] public partial string ManagerName { get; set; } = "";
     [ObservableProperty] public partial string DateText { get; set; } = "";
     [ObservableProperty] public partial string BalanceText { get; set; } = "";
+    [ObservableProperty] public partial string KitPrimary { get; set; } = "#0E2A1F";
+    [ObservableProperty] public partial string KitSecondary { get; set; } = "#FFFFFF";
+    /// <summary>White or dark, whichever reads on the kit colour.</summary>
+    [ObservableProperty] public partial string KitInk { get; set; } = "#FFFFFF";
+    [ObservableProperty] public partial string ContinueHint { get; set; } = "";
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(HasNeedsYou), nameof(NeedsYouText))]
+    public partial int NeedsYou { get; set; }
+    public bool HasNeedsYou => NeedsYou > 0;
+    public string NeedsYouText => $"{NeedsYou} need{(NeedsYou == 1 ? "s" : "")} you";
+
     [ObservableProperty] public partial string? Status { get; set; }
     [ObservableProperty] public partial string SaveName { get; set; } = "";
+    /// <summary>The sidebar shows icons only (the window is narrow).</summary>
+    [ObservableProperty] public partial bool IsRail { get; set; }
 
     [ObservableProperty, NotifyCanExecuteChangedFor(nameof(ContinueCommand), nameof(SaveCommand), nameof(MainMenuCommand))]
     public partial bool IsBusy { get; set; }
 
+    partial void OnIsBusyChanged(bool value)
+    {
+        Inbox.ApproveCommand.NotifyCanExecuteChanged();
+        Inbox.RejectCommand.NotifyCanExecuteChanged();
+        Saves.Refreshed();
+    }
+
     bool NotBusy() => !IsBusy;
+
+    // ---------------------------------------------------------------- navigation
+
+    /// <summary>Show a page, remembering where you were for Back.</summary>
+    public void Navigate(IPage page)
+    {
+        var item = Items.FirstOrDefault(i => i.Page == page) ?? throw new ArgumentException($"{page.Title} is not in the sidebar.", nameof(page));
+        if (item == _selected) return;
+        _back.Add(_selected);
+        _forward.Clear();
+        Show(item);
+    }
+
+    /// <summary>Show a page by its sidebar title (Home's links use this).</summary>
+    public void NavigateTo(string title)
+    {
+        if (Items.FirstOrDefault(i => i.Title == title) is { } item) Navigate(item.Page);
+    }
+
+    void Show(NavItem item)
+    {
+        _selected.IsSelected = false;
+        _selected = item;
+        item.IsSelected = true;
+        OnPropertyChanged(nameof(SelectedPage));
+        OnPropertyChanged(nameof(SelectedNav));
+        OnPropertyChanged(nameof(Breadcrumb));
+        BackCommand.NotifyCanExecuteChanged();
+        ForwardCommand.NotifyCanExecuteChanged();
+    }
+
+    bool CanGoBack() => _back.Count > 0;
+    bool CanGoForward() => _forward.Count > 0;
+
+    [RelayCommand(CanExecute = nameof(CanGoBack))]
+    void Back()
+    {
+        _forward.Add(_selected);
+        var item = _back[^1];
+        _back.RemoveAt(_back.Count - 1);
+        Show(item);
+    }
+
+    [RelayCommand(CanExecute = nameof(CanGoForward))]
+    void Forward()
+    {
+        _back.Add(_selected);
+        var item = _forward[^1];
+        _forward.RemoveAt(_forward.Count - 1);
+        Show(item);
+    }
+
+    /// <summary>The number keys: 1 to 9 open the first nine sidebar pages.</summary>
+    public bool Jump(int number)
+    {
+        if (Items.FirstOrDefault(i => i.Shortcut == number) is not { } item) return false;
+        Navigate(item.Page);
+        return true;
+    }
+
+    // ---------------------------------------------------------------- commands
 
     /// <summary>Run one command on the worker, then refresh every screen.</summary>
     public async Task<CommandResult> Execute(GameCommand command)
@@ -79,7 +215,7 @@ public sealed partial class ShellViewModel : ViewModelBase, IDisposable
         }
     }
 
-    /// <summary>Continue until something needs you. The date in the header moves as the days pass.</summary>
+    /// <summary>Continue until something needs you. The date in the top bar moves as the days pass.</summary>
     [RelayCommand(CanExecute = nameof(NotBusy))]
     async Task Continue()
     {
@@ -96,11 +232,12 @@ public sealed partial class ShellViewModel : ViewModelBase, IDisposable
         if (_game.LastAutosaveError is { } err) Status += $" Autosave failed: {err}";
         if (stop.StoppedOn.Count > 0)
         {
-            SelectedPage = Inbox;
+            Navigate(Inbox);
             Inbox.Select(stop.StoppedOn[0].Id);
         }
     }
 
+    /// <summary>Save under the name typed on the Saves page, or under today's game date.</summary>
     [RelayCommand(CanExecute = nameof(NotBusy))]
     async Task Save()
     {
@@ -118,13 +255,20 @@ public sealed partial class ShellViewModel : ViewModelBase, IDisposable
         {
             Status = $"Not saved: {e.Message}";
         }
-        finally { IsBusy = false; }
+        finally
+        {
+            Saves.Refresh(World);
+            IsBusy = false;
+        }
     }
 
     [RelayCommand(CanExecute = nameof(NotBusy))]
     void MainMenu() => _mainMenu();
 
-    /// <summary>Reread the world into the header and every screen.</summary>
+    /// <summary>Load another save of this career (the window opens it in a new shell).</summary>
+    internal Task Load(SaveEntry save) => _load is null ? Task.CompletedTask : _load(save);
+
+    /// <summary>Reread the world into the top bar, the sidebar's counts and every screen.</summary>
     public void Refresh()
     {
         var w = World;
@@ -133,17 +277,37 @@ public sealed partial class ShellViewModel : ViewModelBase, IDisposable
         if (career?.Club is { } id)
         {
             var club = w.Club(id);
+            var comp = w.Competition(club.Competition);
+            var table = BoardRoom.CurrentTable(w, comp);
+            int pos = table.FindIndex(r => r.Club == id) + 1;
             ClubName = club.Name;
-            Division = w.Competition(club.Competition).Name;
+            Crest = string.Concat(club.Name.Split(' ', StringSplitOptions.RemoveEmptyEntries).Take(2).Select(s => s[0]));
+            Division = $"{comp.Name} · {BoardRoom.Ordinal(pos)} of {table.Count}";
             BalanceText = Format.Money(club.Balance);
+            KitPrimary = Format.Hex(club.KitPrimary);
+            KitSecondary = Format.Hex(club.KitSecondary);
+            KitInk = Format.Hex(Kits.InkOn(club.KitPrimary));
         }
         else
         {
             ClubName = "Out of work";
-            Division = "";
+            Crest = "";
+            Division = "Looking for a club";
             BalanceText = "";
+            KitPrimary = "#0E2A1F";
+            KitSecondary = "#FFFFFF";
+            KitInk = "#FFFFFF";
         }
         DateText = Format.Date(w.Date);
+        NeedsYou = career?.PendingDecisions.Count() ?? 0;
+        foreach (var item in Items) item.Badge = item.Page == Inbox ? NeedsYou : 0;
+
+        Week.Clear();
+        foreach (var d in CalendarEvents.Week(w)) Week.Add(d);
+        var next = CalendarEvents.Between(w, w.Date.AddDays(1), w.Date.AddDays(60))
+            .FirstOrDefault(e => e.Kind is CalendarKind.Match or CalendarKind.Deadline);
+        ContinueHint = next is null ? "Until something needs you" : $"Next: {next.Title}, {next.DayText} {next.Date.Day}";
+
         foreach (var p in Pages) p.Refresh(w);
     }
 

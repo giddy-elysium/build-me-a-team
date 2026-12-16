@@ -112,8 +112,14 @@ In the app these are style classes in `Theme/Controls.axaml`:
 | Status chip | `Border.chip` plus `.good`, `.warn`, `.bad`, `.info` or `.neutral` | Always with a word |
 | Position chip | `Border.pos` plus `.gk`, `.df`, `.mf` or `.fw` | |
 | Count badge | `Border.badge` | Needs-you counts |
-| Sidebar | `ListBox.nav` | On chrome |
+| Sidebar item | `Button.nav`, plus `.selected` for the page on screen | On chrome. Collapses to icons on narrow windows |
 | Sub-tabs | `ListBox.subtabs` | Pills under the page title |
+| Detail panel | `Border.panel` | The right-hand panel for a picked row, `detail-panel-width` wide |
+| Area tile | `Border.area-tile` (`.sm` for 32px) | A white line icon on an area colour: page headers and inbox categories only |
+| Week day | `Border.week-day` (`.today`) | A day in the top bar's week strip |
+| Crest | `Border.crest` | Club initials in the club's kit colours |
+| Your row | `Border.yours` | Tints the player's club in tables |
+| Kind | `c:Kind.Class="{Binding …}"` | Sets a chip's `.good`, `.warn`, `.bad`, `.info` or `.neutral` from a bound value |
 
 ## Accessibility
 

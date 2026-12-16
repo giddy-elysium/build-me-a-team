@@ -120,6 +120,7 @@ public static class WorldGenerator
         BoardRoom.GenerateInitial(world);
         Economics.UpdateDivisionLevels(world);
         world.Ledger.Restore([$"board:objectives:{world.SeasonYear}", $"staffpool:{world.SeasonYear}", $"levels:{world.SeasonYear}"]);
+        Kits.Assign(world);
         return world;
     }
 

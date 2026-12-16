@@ -1,29 +1,92 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:Clubhouse.App"
+             xmlns:c="using:Clubhouse.Desktop.Controls"
              x:Class="Clubhouse.Desktop.Views.SquadView"
              x:DataType="vm:SquadViewModel">
   <DockPanel>
-    <TextBlock DockPanel.Dock="Top" Classes="h2" Text="Squad" />
-    <TextBlock DockPanel.Dock="Top" Classes="muted" Margin="0,0,0,8" Text="{Binding Summary}" />
-    <TextBlock DockPanel.Dock="Top" Text="{Binding Empty}" IsVisible="{Binding Empty, Converter={x:Static ObjectConverters.IsNotNull}}" />
-    <!-- A virtualised grid: it stays fast with thousands of rows (player search will reuse it). Click a header to sort. -->
-    <DataGrid ItemsSource="{Binding Players}" IsReadOnly="True" CanUserSortColumns="True" CanUserResizeColumns="True"
-              GridLinesVisibility="Horizontal" HeadersVisibility="Column">
-      <DataGrid.Columns>
-        <DataGridTextColumn Header="Pos" Binding="{Binding Position}" SortMemberPath="PositionOrder" x:DataType="vm:PlayerRow" />
-        <DataGridTextColumn Header="Name" Binding="{Binding Name}" Width="*" x:DataType="vm:PlayerRow" />
-        <DataGridTextColumn Header="Age" Binding="{Binding Age}" x:DataType="vm:PlayerRow" />
-        <DataGridTextColumn Header="Ability" Binding="{Binding Ability, StringFormat={}{0:0.0}}" x:DataType="vm:PlayerRow" />
-        <DataGridTextColumn Header="Potential" Binding="{Binding Potential, StringFormat={}{0:0.0}}" x:DataType="vm:PlayerRow" />
-        <DataGridTextColumn Header="Fitness" Binding="{Binding Fitness}" x:DataType="vm:PlayerRow" />
-        <DataGridTextColumn Header="Morale" Binding="{Binding Morale}" x:DataType="vm:PlayerRow" />
-        <DataGridTextColumn Header="Apps" Binding="{Binding Apps}" x:DataType="vm:PlayerRow" />
-        <DataGridTextColumn Header="Goals" Binding="{Binding Goals}" x:DataType="vm:PlayerRow" />
-        <DataGridTextColumn Header="Wage" Binding="{Binding Wage}" SortMemberPath="WeeklyWage" x:DataType="vm:PlayerRow" />
-        <DataGridTextColumn Header="Contract to" Binding="{Binding Contract}" SortMemberPath="ContractEnd" x:DataType="vm:PlayerRow" />
-        <DataGridTextColumn Header="Status" Binding="{Binding Status}" Width="200" x:DataType="vm:PlayerRow" />
-      </DataGrid.Columns>
-    </DataGrid>
+    <TextBlock DockPanel.Dock="Top" Classes="small muted" Margin="0,0,0,8" Text="{Binding Summary}" />
+    <TextBlock DockPanel.Dock="Top" Classes="body" Text="{Binding Empty}" IsVisible="{Binding Empty, Converter={x:Static ObjectConverters.IsNotNull}}" />
+
+    <!-- Detail panel: the picked player -->
+    <Border DockPanel.Dock="Right" Classes="panel" Margin="20,0,0,0" IsVisible="{Binding HasSelection}">
+      <ContentControl Content="{Binding Card}">
+        <ContentControl.ContentTemplate>
+          <DataTemplate x:DataType="vm:PlayerCard">
+            <ScrollViewer>
+              <StackPanel Spacing="12">
+                <StackPanel Orientation="Horizontal" Spacing="10">
+                  <Border Classes="pos" c:Kind.Class="{Binding PositionClass}">
+                    <TextBlock Text="{Binding Position}" />
+                  </Border>
+                  <TextBlock Classes="card-title" Text="{Binding Name}" TextWrapping="Wrap" />
+                </StackPanel>
+                <TextBlock Classes="small muted" Text="{Binding Summary}" TextWrapping="Wrap" />
+                <Border Classes="chip" c:Kind.Class="{Binding StatusKind}"><TextBlock Text="{Binding Status}" /></Border>
+                <StackPanel Spacing="2">
+                  <TextBlock Classes="label muted" Text="CONTRACT" />
+                  <TextBlock Classes="body" Text="{Binding Contract}" TextWrapping="Wrap" />
+                </StackPanel>
+                <StackPanel Spacing="2">
+                  <TextBlock Classes="label muted" Text="VALUE" />
+                  <TextBlock Classes="body" Text="{Binding Value}" />
+                </StackPanel>
+                <StackPanel Spacing="2">
+                  <TextBlock Classes="label muted" Text="THIS SEASON" />
+                  <TextBlock Classes="body" Text="{Binding Season}" TextWrapping="Wrap" />
+                </StackPanel>
+                <TextBlock Classes="label muted" Text="ATTRIBUTES" />
+                <ItemsControl ItemsSource="{Binding Attributes}">
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="vm:Rating">
+                      <Grid ColumnDefinitions="100,*,28" Margin="0,3">
+                        <TextBlock Classes="small" Text="{Binding Name}" />
+                        <ProgressBar Grid.Column="1" Minimum="0" Maximum="20" Value="{Binding Value}" Height="8" MinWidth="0"
+                                     VerticalAlignment="Center" Foreground="{StaticResource Brush.green-600}" />
+                        <TextBlock Grid.Column="2" Classes="small" FontWeight="SemiBold" Text="{Binding Value}" HorizontalAlignment="Right" />
+                      </Grid>
+                    </DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
+              </StackPanel>
+            </ScrollViewer>
+          </DataTemplate>
+        </ContentControl.ContentTemplate>
+      </ContentControl>
+    </Border>
+
+    <!-- A virtualised grid: it stays fast with thousands of rows (player search reuses it). Click a header to sort. -->
+    <Border Classes="card" Padding="0" ClipToBounds="True">
+      <DataGrid Name="Grid" ItemsSource="{Binding Players}" SelectedItem="{Binding SelectedPlayer}" IsReadOnly="True"
+                CanUserSortColumns="True" CanUserResizeColumns="True" GridLinesVisibility="Horizontal" HeadersVisibility="Column"
+                SelectionMode="Single">
+        <DataGrid.Columns>
+          <DataGridTemplateColumn Header="Pos" SortMemberPath="PositionOrder" Width="66" x:DataType="vm:PlayerRow">
+            <DataGridTemplateColumn.CellTemplate>
+              <DataTemplate x:DataType="vm:PlayerRow">
+                <Border Classes="pos" Margin="8,0" c:Kind.Class="{Binding PositionClass}">
+                  <TextBlock Text="{Binding Position}" />
+                </Border>
+              </DataTemplate>
+            </DataGridTemplateColumn.CellTemplate>
+          </DataGridTemplateColumn>
+          <DataGridTextColumn Header="Name" Binding="{Binding Name}" Width="*" MinWidth="140" x:DataType="vm:PlayerRow" />
+          <DataGridTextColumn Header="Age" Binding="{Binding Age}" Width="66" x:DataType="vm:PlayerRow" />
+          <DataGridTextColumn Header="Ability" Binding="{Binding Ability, StringFormat={}{0:0.0}}" Width="86" x:DataType="vm:PlayerRow" />
+          <DataGridTextColumn Header="Fitness" Binding="{Binding Fitness}" Width="86" x:DataType="vm:PlayerRow" />
+          <DataGridTextColumn Header="Wage/wk" Binding="{Binding Wage}" SortMemberPath="WeeklyWage" Width="100" x:DataType="vm:PlayerRow" />
+          <DataGridTextColumn Header="Until" Binding="{Binding Contract}" SortMemberPath="ContractEnd" Width="72" x:DataType="vm:PlayerRow" />
+          <DataGridTemplateColumn Header="Status" SortMemberPath="Status" Width="150" x:DataType="vm:PlayerRow">
+            <DataGridTemplateColumn.CellTemplate>
+              <DataTemplate x:DataType="vm:PlayerRow">
+                <Border Classes="chip" Margin="8,0" c:Kind.Class="{Binding StatusKind}">
+                  <TextBlock Text="{Binding Status}" TextTrimming="CharacterEllipsis" />
+                </Border>
+              </DataTemplate>
+            </DataGridTemplateColumn.CellTemplate>
+          </DataGridTemplateColumn>
+        </DataGrid.Columns>
+      </DataGrid>
+    </Border>
   </DockPanel>
 </UserControl>

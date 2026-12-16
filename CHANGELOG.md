@@ -56,8 +56,22 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/2.0.0/),
 - **Design system.** One source for how Clubhouse looks: colours, type, spacing, radii and sizes in `docs/design-system/tokens.json`, and 30 line icons and 23 coloured game icons (goals, cards, injuries, form, money, the board) in `icons.json`. A [brand book](docs/design-system/README.md) covers voice, colour, type, layout, icons and accessibility.
 - The app's theme is generated from those files: pitch-green chrome, Space Grotesk headings (bundled, under the SIL Open Font Licence) with Inter for text, and styles for buttons, cards, chips, position badges, navigation and sub-tabs. A test fails if the generated theme falls out of step with the JSON.
 - `--gallery` opens a window showing every colour, text style, component and icon. The headless tests also render it to an image.
+- **Club kits.** Every club has kit colours (a shirt and a trim that stands out from it). They are saved with the world. Saves from before kits load with the kits their world seed gives.
+- **Home.** The game now opens on Home: what needs you (amber, with a button to open each decision), the next match, your league position, balance, wage bill against budget and the board's confidence, the table around you with your last five results, the latest news, and what is coming up in the next two weeks.
+- **Calendar.** Your matches, transfer windows and deadline days, decisions and when they lapse, building work, and the season's fixed dates (youth intake, renewals, end of season, contracts ending), week by week, for the next eight weeks or the rest of the season.
+- **Fixtures.** Your season's fixtures and results with W, D or L, and the latest and next round of your division.
+- **Saves.** Save under a name, see the career's saves (autosaves included), and load another save without going back to the main menu.
+- A picked club in the tables opens a card (manager, ground, reputation, record and form), and a picked player in the squad opens a panel (status, contract, value, season, attributes).
 
 ### Changed
+
+- **The licence is now proprietary (all rights reserved)** instead of MIT. The game may not be copied, modified, distributed or sold without permission.
+- **The game window is rebuilt to "the mix"** (see the wiki's Game Screen Design). The top bar takes your club's kit colours, with a crest, your division and position, a strip of the next seven days (matches, deadlines and decisions marked), the date and balance, Save, and Continue with how many things need you and what comes next. Save and Continue never move.
+- The sidebar groups every page by area: Today (Home, Inbox, Calendar), Team (Squad, Tactics, Staff), Club (Scouting, Transfers, Loans, Finances, Stadium, Board), Competition (Tables, Fixtures, Match centre) and You (Career and jobs, Saves). On windows narrower than 1,180 pixels it becomes an icon rail. Pages that arrive in the next slices say what they will hold.
+- Each page has its area's coloured icon, a title and breadcrumb, and pills for its views: inbox (all, needs you, unread), squad (by position, unavailable), tables (one per division), fixtures and calendar.
+- Back and Forward work like a browser. Keyboard: Space continues, Ctrl+S saves, Alt+Left and Alt+Right go back and forward, and 1 to 9 open the first nine pages. Plain keys are ignored while you type.
+- Inbox items show a tile for their category (match, transfers, contracts, board, staff, medical, finance, career) in their area's colour, and decisions show an amber mark.
+- Selections and focus use the brand green instead of the system accent colour. The start screen uses the design system too.
 
 - Staff wages are now paid for each person, plus running costs of 18% of projected revenue, replacing the flat 22% placeholder.
 - The wage budget covers players, key staff and the manager.

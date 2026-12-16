@@ -1,7 +1,8 @@
 <!--
   Clubhouse components, built only from the design tokens (Theme/Tokens.axaml). See docs/design-system/README.md.
   Classes: Button.primary .secondary .on-chrome .amber .icon .sm · Border.card .hero .tile .chip(.good .warn .bad .info .neutral)
-  .pos(.gk .df .mf .fw) .badge · TextBlock.muted .on-chrome .on-chrome-muted .on-chrome-label · ListBox.nav · ListBox.subtabs
+  .pos(.gk .df .mf .fw) .badge .panel .area-tile(.sm) .week-day .crest .yours · TextBlock.muted .on-chrome .on-chrome-muted
+  .on-chrome-label .unread .warning .error · Button.nav(.selected) · ListBox.subtabs
 -->
 <Styles xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
@@ -149,6 +150,7 @@
     <Setter Property="MinWidth" Value="32" />
     <Setter Property="Padding" Value="0,2" />
     <Setter Property="HorizontalAlignment" Value="Left" />
+    <Setter Property="VerticalAlignment" Value="Center" />
   </Style>
   <Style Selector="Border.pos > TextBlock">
     <Setter Property="Foreground" Value="{StaticResource Brush.chrome-ink}" />
@@ -178,30 +180,113 @@
     <Setter Property="VerticalAlignment" Value="Center" />
   </Style>
 
-  <!-- Sidebar navigation: on chrome-900, the selected item is green -->
-  <Style Selector="ListBox.nav">
-    <Setter Property="Background" Value="Transparent" />
-    <Setter Property="BorderThickness" Value="0" />
-    <Setter Property="Padding" Value="0" />
-  </Style>
-  <Style Selector="ListBox.nav ListBoxItem">
+  <!-- Sidebar navigation: buttons on chrome-900; the page on screen has .selected and is green -->
+  <Style Selector="Button.nav">
     <Setter Property="MinHeight" Value="{StaticResource Size.nav-item-height}" />
     <Setter Property="Padding" Value="10,0" />
     <Setter Property="Margin" Value="0,1" />
     <Setter Property="CornerRadius" Value="{StaticResource Radius.radius-md}" />
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="BorderThickness" Value="0" />
     <Setter Property="Foreground" Value="{StaticResource Brush.chrome-muted}" />
+    <Setter Property="HorizontalAlignment" Value="Stretch" />
+    <Setter Property="HorizontalContentAlignment" Value="Stretch" />
     <Setter Property="VerticalContentAlignment" Value="Center" />
   </Style>
-  <Style Selector="ListBox.nav ListBoxItem:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+  <Style Selector="Button.nav:pointerover /template/ ContentPresenter#PART_ContentPresenter">
     <Setter Property="Background" Value="{StaticResource Brush.chrome-800}" />
     <Setter Property="Foreground" Value="{StaticResource Brush.chrome-ink}" />
   </Style>
-  <Style Selector="ListBox.nav ListBoxItem:selected /template/ ContentPresenter#PART_ContentPresenter">
+  <Style Selector="Button.nav.selected">
+    <Setter Property="FontWeight" Value="SemiBold" />
+    <Setter Property="Foreground" Value="{StaticResource Brush.chrome-ink}" />
+  </Style>
+  <Style Selector="Button.nav.selected /template/ ContentPresenter#PART_ContentPresenter">
     <Setter Property="Background" Value="{StaticResource Brush.green-600}" />
     <Setter Property="Foreground" Value="{StaticResource Brush.chrome-ink}" />
   </Style>
-  <Style Selector="ListBox.nav ListBoxItem:selected">
-    <Setter Property="FontWeight" Value="SemiBold" />
+  <Style Selector="Button.nav:disabled /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="Foreground" Value="{StaticResource Brush.chrome-label}" />
+  </Style>
+
+  <!-- Detail panel: opens on the right when a row is picked; actions live here -->
+  <Style Selector="Border.panel">
+    <Setter Property="Background" Value="{StaticResource Brush.surface}" />
+    <Setter Property="BorderBrush" Value="{StaticResource Brush.line}" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="CornerRadius" Value="{StaticResource Radius.radius-lg}" />
+    <Setter Property="Padding" Value="20" />
+    <Setter Property="Width" Value="{StaticResource Size.detail-panel-width}" />
+  </Style>
+
+  <!-- Area tile: a white line icon on an area colour (page headers and inbox categories) -->
+  <Style Selector="Border.area-tile">
+    <Setter Property="Width" Value="40" />
+    <Setter Property="Height" Value="40" />
+    <Setter Property="CornerRadius" Value="{StaticResource Radius.radius-md}" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+  </Style>
+  <Style Selector="Border.area-tile.sm">
+    <Setter Property="Width" Value="32" />
+    <Setter Property="Height" Value="32" />
+  </Style>
+  <Style Selector="Border.area-tile c|LineIcon">
+    <Setter Property="Foreground" Value="{StaticResource Brush.chrome-ink}" />
+    <Setter Property="HorizontalAlignment" Value="Center" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+  </Style>
+
+  <!-- A day in the top bar's week strip; its colours come from the club's kit -->
+  <Style Selector="Border.week-day">
+    <Setter Property="CornerRadius" Value="{StaticResource Radius.radius-md}" />
+    <Setter Property="Padding" Value="8,4" />
+    <Setter Property="Width" Value="92" />
+    <Setter Property="MinHeight" Value="40" />
+    <Setter Property="BorderThickness" Value="2" />
+    <Setter Property="BorderBrush" Value="Transparent" />
+    <Setter Property="Background" Value="{StaticResource Brush.surface}" />
+    <Setter Property="Opacity" Value="0.9" />
+  </Style>
+  <Style Selector="Border.week-day.today">
+    <Setter Property="BorderBrush" Value="{StaticResource Brush.green-600}" />
+    <Setter Property="Opacity" Value="1" />
+  </Style>
+
+  <!-- Club crest: initials in the club's colours -->
+  <Style Selector="Border.crest">
+    <Setter Property="Width" Value="44" />
+    <Setter Property="Height" Value="44" />
+    <Setter Property="CornerRadius" Value="12,12,22,22" />
+    <Setter Property="BorderThickness" Value="2" />
+  </Style>
+  <Style Selector="Border.crest > TextBlock">
+    <Setter Property="FontFamily" Value="{StaticResource FontFamily.display}" />
+    <Setter Property="FontWeight" Value="Bold" />
+    <Setter Property="FontSize" Value="16" />
+    <Setter Property="HorizontalAlignment" Value="Center" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+  </Style>
+
+  <!-- Table rows: the player's club is tinted green -->
+  <Style Selector="Border.yours">
+    <Setter Property="Background" Value="{StaticResource Brush.green-100}" />
+  </Style>
+  <Style Selector="TextBlock.unread">
+    <Setter Property="FontWeight" Value="Bold" />
+  </Style>
+  <Style Selector="TextBlock.warning">
+    <Setter Property="Foreground" Value="{StaticResource Brush.amber-800}" />
+  </Style>
+  <Style Selector="TextBlock.error">
+    <Setter Property="Foreground" Value="{StaticResource Brush.red-600}" />
+  </Style>
+
+  <!-- Data grids: compact headers in the label style, so short columns keep their names -->
+  <Style Selector="DataGridColumnHeader">
+    <Setter Property="Padding" Value="10,0,2,0" />
+    <Setter Property="FontSize" Value="{StaticResource FontSize.caption}" />
+    <Setter Property="Foreground" Value="{StaticResource Brush.ink-muted}" />
   </Style>
 
   <!-- Sub-tabs: pills under the page title -->

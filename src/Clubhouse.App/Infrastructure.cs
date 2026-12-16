@@ -54,6 +54,12 @@ public static class Format
         return $"{sign}£{body}";
     }
 
+    /// <summary>The position chip's style class: GK to <c>gk</c> and so on.</summary>
+    public static string PositionClass(string position) => position switch { "GK" => "gk", "DF" => "df", "MF" => "mf", "FW" => "fw", _ => "" };
+
+    /// <summary>A 0xRRGGBB colour as <c>#RRGGBB</c>, which the views turn into a brush.</summary>
+    public static string Hex(uint rgb) => "#" + (rgb & 0xFFFFFF).ToString("X6", Uk);
+
     public static string Date(DateOnly d) => d.ToString("ddd d MMM yyyy", Uk);
     public static string ShortDate(DateOnly d) => d.ToString("d MMM yyyy", Uk);
 }

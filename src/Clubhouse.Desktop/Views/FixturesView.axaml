@@ -1,0 +1,49 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Clubhouse.App"
+             xmlns:c="using:Clubhouse.Desktop.Controls"
+             x:Class="Clubhouse.Desktop.Views.FixturesView"
+             x:DataType="vm:FixturesViewModel">
+  <Border Classes="card">
+    <DockPanel>
+      <TextBlock DockPanel.Dock="Top" Classes="body" Text="{Binding Empty}" TextWrapping="Wrap"
+                 IsVisible="{Binding Empty, Converter={x:Static ObjectConverters.IsNotNull}}" />
+      <TextBlock DockPanel.Dock="Top" Classes="card-title" Margin="0,0,0,10" Text="{Binding FixturesTitle}"
+                 IsVisible="{Binding !!Fixtures.Count}" />
+      <TextBlock DockPanel.Dock="Top" Classes="card-title" Margin="0,0,0,10" Text="{Binding RoundTitle}" TextWrapping="Wrap"
+                 IsVisible="{Binding RoundTitle, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+      <ScrollViewer>
+        <StackPanel>
+          <ItemsControl Name="Fixtures" ItemsSource="{Binding Fixtures}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="vm:FixtureRow">
+                <Grid ColumnDefinitions="110,70,*,60,40" Margin="0,5">
+                  <TextBlock Grid.Column="0" Classes="body muted" Text="{Binding Date}" />
+                  <TextBlock Grid.Column="1" Classes="body muted" Text="{Binding Venue}" />
+                  <TextBlock Grid.Column="2" Classes="body" Text="{Binding Opponent}" TextTrimming="CharacterEllipsis" />
+                  <TextBlock Grid.Column="3" Classes="body-strong" Text="{Binding Score}" HorizontalAlignment="Right" Margin="0,0,10,0" />
+                  <Border Grid.Column="4" Classes="chip" IsVisible="{Binding Played}" c:Kind.Class="{Binding OutcomeKind}">
+                    <TextBlock Text="{Binding Outcome}" />
+                  </Border>
+                </Grid>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+          <ItemsControl ItemsSource="{Binding Round}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="vm:RoundRow">
+                <Border Classes.yours="{Binding InvolvesYou}" Padding="8,5" CornerRadius="{StaticResource Radius.radius-sm}">
+                  <Grid ColumnDefinitions="*,80,*">
+                    <TextBlock Classes="body" Text="{Binding Home}" HorizontalAlignment="Right" TextTrimming="CharacterEllipsis" />
+                    <TextBlock Grid.Column="1" Classes="body-strong" Text="{Binding Score}" HorizontalAlignment="Center" />
+                    <TextBlock Grid.Column="2" Classes="body" Text="{Binding Away}" TextTrimming="CharacterEllipsis" />
+                  </Grid>
+                </Border>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </StackPanel>
+      </ScrollViewer>
+    </DockPanel>
+  </Border>
+</UserControl>
