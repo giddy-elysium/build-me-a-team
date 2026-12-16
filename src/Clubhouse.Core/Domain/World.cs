@@ -39,6 +39,8 @@ public sealed class World
     public readonly List<Transfer> Transfers = [];
     public readonly List<Loan> Loans = [];
     public readonly List<FacilityProject> Projects = [];
+    /// <summary>Every change to every ground, in date order.</summary>
+    public readonly List<InfraChange> InfraChanges = [];
 
     private int _nextFixtureId;
 

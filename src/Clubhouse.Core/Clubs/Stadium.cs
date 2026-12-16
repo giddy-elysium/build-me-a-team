@@ -125,14 +125,33 @@ public static class Stadium
     /// <summary>Atmosphere draws a few more people in: 0.9 to 1.1 times the usual demand.</summary>
     public static double AttendanceFactor(Club club) => 0.9 + 0.2 * Atmosphere(club);
 
-    /// <summary>
-    /// Fill in the empty corners of a ground saved with four stands, so every club has the full layout.
-    /// </summary>
-    public static void CompleteLayout(Club club)
+    /// <summary>A part of the ground as it was on a past date.</summary>
+    public sealed record PastStand(StandSide Side, int Capacity, int Tiers, bool Roof)
     {
-        if (club.Stands.Length == 0 || club.Stands.Length >= Layout.Length) return;
-        club.Stands = [.. club.Stands, .. Layout.Where(side => club.Stands.All(s => s.Side != side))
-            .Select(side => new Stand { Side = side, Status = StandStatus.Empty, Condition = 1 })];
+        public bool IsBuilt => Capacity > 0;
+    }
+
+    /// <summary>
+    /// The club's ground as it stood at the end of <paramref name="date"/>: today's parts with every later change undone,
+    /// newest first. Work still being built is shown as it was before it started.
+    /// </summary>
+    public static IReadOnlyList<PastStand> AsOf(World world, ClubId clubId, DateOnly date)
+    {
+        var parts = world.Club(clubId).Stands.ToDictionary(s => s.Side, s => new PastStand(s.Side, s.Capacity, s.Tiers, s.Roof));
+        for (int i = world.InfraChanges.Count - 1; i >= 0; i--)
+        {
+            var x = world.InfraChanges[i];
+            if (x.Date <= date) break;
+            if (x.Club != clubId) continue;
+            var p = parts[x.Stand];
+            parts[x.Stand] = p with
+            {
+                Capacity = x.SeatsBefore,
+                Tiers = x.Kind == InfraChangeKind.SecondTier ? p.Tiers - 1 : p.Tiers,
+                Roof = x.Kind != InfraChangeKind.Roof && p.Roof,
+            };
+        }
+        return [.. Layout.Where(parts.ContainsKey).Select(s => parts[s])];
     }
 
     /// <summary>The board's view of a project: it keeps a cash reserve (more for prudent boards) and needs confidence of 40.</summary>
@@ -229,6 +248,13 @@ public static class Stadium
             if (p.Status != ProjectStatus.InProgress || p.End > world.Date) continue;
             var club = world.Club(p.Club);
             var stand = StandOf(club, p.Stand);
+            world.InfraChanges.Add(new InfraChange(world.Date, club.Id, p.Stand, p.Work switch
+            {
+                StadiumWork.Tier => InfraChangeKind.SecondTier,
+                StadiumWork.Roof => InfraChangeKind.Roof,
+                StadiumWork.Corner => InfraChangeKind.CornerFilled,
+                _ => InfraChangeKind.Expanded,
+            }, stand.Capacity, stand.Capacity + p.AddedSeats));
             stand.Capacity += p.AddedSeats;
             if (p.Work == StadiumWork.Tier) stand.Tiers++;
             if (p.Work == StadiumWork.Roof) stand.Roof = true;
