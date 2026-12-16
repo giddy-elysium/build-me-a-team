@@ -31,6 +31,8 @@ public sealed class MatchEngine
     }
 
     private readonly TeamSheet _homeSheet, _awaySheet;
+    /// <summary>The home side's edge in winning possession (the crowd; louder grounds give more).</summary>
+    private readonly double _homeEdge;
     private readonly Side[] _sides;
     private readonly Rng _rng;
     private readonly int _maxSubs;
@@ -43,9 +45,9 @@ public sealed class MatchEngine
     // Calibration constants (tuned so an even match averages ~2.6 goals, ~12 shots and ~11 fouls per team).
     private const double ChanceBase = 0.27, FoulBase = 0.24, InjuryBase = 0.0012, FatigueBase = 0.20;
 
-    public MatchEngine(TeamSheet home, TeamSheet away, Rng rng, bool homeAutoSubs = true, bool awayAutoSubs = true, int maxSubs = 5)
+    public MatchEngine(TeamSheet home, TeamSheet away, Rng rng, bool homeAutoSubs = true, bool awayAutoSubs = true, int maxSubs = 5, double homeEdge = 0.02)
     {
-        _homeSheet = home; _awaySheet = away; _rng = rng; _maxSubs = maxSubs;
+        _homeSheet = home; _awaySheet = away; _rng = rng; _maxSubs = maxSubs; _homeEdge = homeEdge;
         _sides = [new Side(home, homeAutoSubs), new Side(away, awayAutoSubs)];
         Fill(_sides[0], home); Fill(_sides[1], away);
     }
@@ -186,7 +188,7 @@ public sealed class MatchEngine
 
         // Possession
         double hm = Math.Pow(_sides[0].Mid, 1.5), am = Math.Pow(_sides[1].Mid, 1.5);
-        double pHome = hm / (hm + am) + 0.02 + TempoPossession(_sides[0].Tactic) - TempoPossession(_sides[1].Tactic)
+        double pHome = hm / (hm + am) + _homeEdge + TempoPossession(_sides[0].Tactic) - TempoPossession(_sides[1].Tactic)
                        + PressPossession(_sides[0].Tactic) - PressPossession(_sides[1].Tactic);
         int att = _rng.Chance(Math.Clamp(pHome, 0.15, 0.85)) ? 0 : 1, def = 1 - att;
         var A = _sides[att]; var D = _sides[def];

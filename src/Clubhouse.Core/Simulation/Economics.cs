@@ -52,7 +52,7 @@ public static class Economics
     {
         var e = comp.Economics;
         double repFactor = Math.Pow(Math.Max(200, club.Reputation) / (double)(e.ReputationFloor + 1000), 0.8);
-        int demand = (int)(e.BaseDemand * repFactor * noise);
+        int demand = (int)(e.BaseDemand * repFactor * noise * Clubs.Stadium.AttendanceFactor(club));
         return Math.Clamp(demand, 0, club.TotalOpenCapacity);
     }
 

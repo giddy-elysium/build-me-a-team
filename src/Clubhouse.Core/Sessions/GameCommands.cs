@@ -33,6 +33,7 @@ namespace Clubhouse.Core.Sessions;
 [JsonDerivedType(typeof(HireStaff), "hire")]
 [JsonDerivedType(typeof(DismissStaff), "dismiss")]
 [JsonDerivedType(typeof(ExpandStand), "expand-stand")]
+[JsonDerivedType(typeof(BuildStand), "build-stand")]
 [JsonDerivedType(typeof(MarkRead), "mark-read")]
 [JsonDerivedType(typeof(RenewContract), "renew")]
 [JsonDerivedType(typeof(PlayMatch), "play-match")]
@@ -190,6 +191,13 @@ public sealed record ExpandStand(StandSide Side, int Seats) : GameCommand
 {
     internal override CommandResult Run(GameSession s)
         => s.World.Career?.Club is { } club ? Stadium.Expand(s.World, club, Side, Seats) : NoClub();
+}
+
+/// <summary>Add a second tier or a roof to a stand, or fill in an empty corner.</summary>
+public sealed record BuildStand(StandSide Side, StadiumWork Work) : GameCommand
+{
+    internal override CommandResult Run(GameSession s)
+        => s.World.Career?.Club is { } club ? Stadium.Build(s.World, club, Side, Work) : NoClub();
 }
 
 /// <summary>Mark an inbox item read (the read flag is part of the world, so it replays like any other change).</summary>

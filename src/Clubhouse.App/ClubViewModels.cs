@@ -110,88 +110,209 @@ public sealed partial class FinancesViewModel : PageViewModel
     }
 }
 
-/// <summary>A stand of the ground.</summary>
+/// <summary>A part of the ground (a side or a corner): its seats, roof, tiers and atmosphere, as a cell of the ground plan.</summary>
 public sealed record StandRow(string Name, int Capacity, string Status, string StatusKind, string Condition)
 {
     public string CapacityText => Capacity.ToString("N0", System.Globalization.CultureInfo.InvariantCulture);
+    public int Side { get; init; }
+    public bool IsCorner { get; init; }
+    public bool IsBuilt { get; init; } = true;
+    public bool Roof { get; init; }
+    public int Tiers { get; init; } = 1;
+    /// <summary>Building or closed: worth showing on the plan.</summary>
+    public bool ShowStatus => StatusKind == "warn";
+    /// <summary>0..100.</summary>
+    public double Atmosphere { get; init; }
+    public bool IsSelected { get; init; }
+    public IRelayCommand? Pick { get; init; }
+    /// <summary>"Roof · 2 tiers", or "No roof".</summary>
+    public string Features => !IsBuilt ? "Nothing built" : string.Join(" · ", new[] { Roof ? "Roof" : "No roof", Tiers > 1 ? $"{Tiers} tiers" : null }.OfType<string>());
 }
 
 /// <summary>A building project: in progress, finished or turned down by the board.</summary>
 public sealed record ProjectRow(string Stand, string Seats, string Cost, string Dates, string Status, string StatusKind);
 
-/// <summary>Stadium: the four stands, attendances, building work, and a quote to expand a stand.</summary>
+/// <summary>
+/// Stadium: the ground plan (four stands and four corners around the pitch), attendances, building work, and a quote
+/// for whatever can be built on the part of the ground you pick: more seats, a second tier, a roof or a corner.
+/// </summary>
 public sealed partial class StadiumViewModel(ShellViewModel shell) : ActionPage(shell)
 {
     World? _world;
+    bool _refreshing;
 
     public override string Title => "Stadium";
     public ObservableCollection<StandRow> Stands { get; } = [];
     public ObservableCollection<ProjectRow> Projects { get; } = [];
     public ObservableCollection<StatTile> Tiles { get; } = [];
+    /// <summary>Every part of the ground, sides first.</summary>
     public ObservableCollection<Choice> Sides { get; } = [];
+    /// <summary>What can be built on the chosen part.</summary>
+    public ObservableCollection<Choice> Works { get; } = [];
     [ObservableProperty] public partial string? Empty { get; set; }
     [ObservableProperty] public partial Choice? Side { get; set; }
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(IsExpand))] public partial Choice? Work { get; set; }
     [ObservableProperty] public partial decimal Seats { get; set; } = 2_000;
     [ObservableProperty] public partial string Quote { get; set; } = "";
     /// <summary>Whether the board has to agree, and what it would say.</summary>
     [ObservableProperty] public partial string Approval { get; set; } = "";
     [ObservableProperty] public partial string ApprovalKind { get; set; } = "neutral";
-    /// <summary>Why no expansion can start now (one is under way), or null.</summary>
+    /// <summary>Why nothing more can be built on the chosen part, or null.</summary>
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(CanBuild))] public partial string? NoWork { get; set; }
+    /// <summary>Why no project can start now (one is under way), or null.</summary>
     [ObservableProperty, NotifyPropertyChangedFor(nameof(CanBuild))] public partial string? Busy { get; set; }
-    public bool CanBuild => Busy is null && Empty is null;
+    public bool CanBuild => Busy is null && Empty is null && NoWork is null;
+    public bool IsExpand => (StadiumWork?)Work?.Value == StadiumWork.Expand;
 
-    partial void OnSideChanged(Choice? value) => Price();
+    // The ground plan, one cell per part.
+    [ObservableProperty] public partial StandRow? North { get; set; }
+    [ObservableProperty] public partial StandRow? East { get; set; }
+    [ObservableProperty] public partial StandRow? South { get; set; }
+    [ObservableProperty] public partial StandRow? West { get; set; }
+    [ObservableProperty] public partial StandRow? NorthEast { get; set; }
+    [ObservableProperty] public partial StandRow? SouthEast { get; set; }
+    [ObservableProperty] public partial StandRow? SouthWest { get; set; }
+    [ObservableProperty] public partial StandRow? NorthWest { get; set; }
+
+    partial void OnSideChanged(Choice? value)
+    {
+        if (_refreshing) return;
+        Plan();
+        Ground();
+    }
+
+    partial void OnWorkChanged(Choice? value) => Price();
     partial void OnSeatsChanged(decimal value) => Price();
 
     public override void Refresh(World world)
     {
         _world = world;
-        Stands.Clear();
+        _refreshing = true;
         Projects.Clear();
         Tiles.Clear();
         if (world.Career?.Club is not { } id)
         {
+            Stands.Clear();
             Empty = "You are not managing a club.";
             OnPropertyChanged(nameof(CanBuild));
+            _refreshing = false;
             return;
         }
         Empty = null;
         var club = world.Club(id);
-        foreach (var s in club.Stands)
-            Stands.Add(new StandRow($"{s.Side} Stand", s.Capacity,
-                s.Status switch { StandStatus.UnderConstruction => $"Building: {s.ClosedSeats:N0} seats closed", StandStatus.Closed => "Closed", _ => "Open" },
-                s.Status == StandStatus.Open ? "good" : "warn", $"{s.Condition:0%}"));
+        var inv = System.Globalization.CultureInfo.InvariantCulture;
 
         var home = world.Fixtures.Where(f => f.Played && f.Home == id && f.SeasonYear == world.SeasonYear).ToList();
         int full = home.Count(f => f.Attendance >= club.TotalOpenCapacity * 0.95);
-        Tiles.Add(new StatTile("Capacity", club.TotalOpenCapacity.ToString("N0", System.Globalization.CultureInfo.InvariantCulture), "Seats open today"));
-        Tiles.Add(new StatTile("Average crowd", home.Count == 0 ? "-" : home.Average(f => f.Attendance).ToString("N0", System.Globalization.CultureInfo.InvariantCulture),
+        Tiles.Add(new StatTile("Capacity", club.TotalOpenCapacity.ToString("N0", inv), "Seats open today"));
+        Tiles.Add(new StatTile("Average crowd", home.Count == 0 ? "-" : home.Average(f => f.Attendance).ToString("N0", inv),
                                home.Count == 0 ? "No home games yet this season" : $"{home.Count} home games this season"));
         Tiles.Add(new StatTile("Sold out", $"{full} of {home.Count}", "Home games at 95% or more", full * 4 >= Math.Max(1, home.Count) * 3 && home.Count > 0 ? "Demand for more seats" : null, "good"));
+        double atmosphere = StadiumRules.Atmosphere(club);
+        Tiles.Add(new StatTile("Atmosphere", $"{atmosphere * 100:0}", "Out of 100: roofs, tiers and filled corners raise it",
+                               atmosphere >= 0.6 ? "Gives the team a lift" : null, "good"));
 
         foreach (var p in world.Projects.Where(p => p.Club == id).Reverse())
-            Projects.Add(new ProjectRow($"{p.Stand} Stand", $"{p.AddedSeats:N0} seats", Format.Money(p.Cost),
+            Projects.Add(new ProjectRow(Names.Stand(p.Stand), p.Work switch { StadiumWork.Roof => "Roof", StadiumWork.Tier => $"Tier, {p.AddedSeats:N0} seats", _ => $"{p.AddedSeats:N0} seats" },
+                Format.Money(p.Cost),
                 p.Status == ProjectStatus.Rejected ? Format.ShortDate(p.Start) : $"{Format.ShortDate(p.Start)} to {Format.ShortDate(p.End)}",
                 p.Status switch { ProjectStatus.InProgress => "Under way", ProjectStatus.Complete => "Finished", _ => "Board said no" },
                 p.Status switch { ProjectStatus.InProgress => "info", ProjectStatus.Complete => "good", _ => "bad" }));
         var running = world.Projects.FirstOrDefault(p => p.Club == id && p.Status == ProjectStatus.InProgress);
-        Busy = running is null ? null : $"The {running.Stand} Stand work finishes on {Format.ShortDate(running.End)}. One project at a time.";
+        Busy = running is null ? null : $"The {Names.Stand(running.Stand)} work finishes on {Format.ShortDate(running.End)}. One project at a time.";
 
         int? keep = Side?.Value;
         Sides.Clear();
-        foreach (var s in club.Stands.OrderBy(s => s.Capacity))
-            Sides.Add(new Choice((int)s.Side, $"{s.Side} Stand", $"{s.Capacity:N0} seats"));
+        foreach (var s in StadiumRules.Layout.Select(side => club.Stands.FirstOrDefault(s => s.Side == side)).OfType<Stand>())
+            Sides.Add(new Choice((int)s.Side, s.Name, s.IsBuilt ? $"{s.Capacity:N0} seats" : "Empty"));
         Side = Sides.FirstOrDefault(o => o.Value == keep) ?? Sides.FirstOrDefault();
+        _refreshing = false;
+        Plan();
+        Ground();
+    }
+
+    /// <summary>Rebuild the ground plan and the list of stands, marking the chosen part.</summary>
+    void Ground()
+    {
+        Stands.Clear();
+        if (_world?.Career?.Club is not { } id) return;
+        var club = _world.Club(id);
+        StandRow? Cell(StandSide side)
+        {
+            if (club.Stands.FirstOrDefault(s => s.Side == side) is not { } s) return null;
+            var choice = Sides.FirstOrDefault(c => c.Value == (int)side);
+            return new StandRow(s.Name, s.Capacity,
+                s.Status switch
+                {
+                    StandStatus.UnderConstruction => s.ClosedSeats > 0 ? $"Building: {s.ClosedSeats:N0} seats closed" : "Building",
+                    StandStatus.Closed => "Closed",
+                    StandStatus.Empty => "Empty",
+                    _ => "Open",
+                },
+                s.Status switch { StandStatus.Open => "good", StandStatus.Empty => "neutral", _ => "warn" },
+                $"{s.Condition:0%}")
+            {
+                Side = (int)side, IsCorner = s.IsCorner, IsBuilt = s.IsBuilt, Roof = s.Roof, Tiers = s.Tiers,
+                Atmosphere = StadiumRules.Atmosphere(club, s) * 100, IsSelected = Side?.Value == (int)side,
+                Pick = new RelayCommand(() => Side = choice),
+            };
+        }
+        foreach (var side in StadiumRules.Layout)
+            if (Cell(side) is { } row) Stands.Add(row);
+        North = Cell(StandSide.North); East = Cell(StandSide.East); South = Cell(StandSide.South); West = Cell(StandSide.West);
+        NorthEast = Cell(StandSide.NorthEast); SouthEast = Cell(StandSide.SouthEast);
+        SouthWest = Cell(StandSide.SouthWest); NorthWest = Cell(StandSide.NorthWest);
+    }
+
+    /// <summary>List what can be built on the chosen part, keeping the chosen kind of work if it is still possible.</summary>
+    void Plan()
+    {
+        int? keep = Work?.Value;
+        Works.Clear();
+        if (_world?.Career?.Club is not { } id || Side is not { } side) { Work = null; NoWork = null; Price(); return; }
+        var stand = (StandSide)side.Value;
+        foreach (var work in Enum.GetValues<StadiumWork>())
+        {
+            var (q, _) = StadiumRules.Plan(_world, id, stand, work);
+            if (q is null) continue;
+            Works.Add(work switch
+            {
+                StadiumWork.Expand => new Choice((int)work, "Expand the stand", "Choose how many seats"),
+                StadiumWork.Tier => new Choice((int)work, "Add a second tier", $"{q.Seats:N0} seats"),
+                StadiumWork.Roof => new Choice((int)work, "Put a roof on", "Raises the atmosphere"),
+                _ => new Choice((int)work, "Fill in the corner", $"{q.Seats:N0} seats"),
+            });
+        }
+        NoWork = Works.Count == 0 ? $"Nothing more can be built on the {Names.Stand(stand)} for now." : null;
+        Work = Works.FirstOrDefault(w => w.Value == keep) ?? Works.FirstOrDefault();
         Price();
     }
 
     void Price()
     {
-        if (_world?.Career?.Club is not { } id || Side is not { } side) { Quote = ""; Approval = ""; return; }
-        int seats = (int)Seats;
-        var q = StadiumRules.Price(_world, id, (StandSide)side.Value, seats);
-        Quote = $"{seats:N0} seats cost {Format.Money(q.Cost)} and take {q.Days} days (ready by {Format.ShortDate(_world.Date.AddDays(q.Days))}). " +
-                $"Half the stand, {q.ClosedSeats:N0} seats, is closed while the work goes on.";
+        if (_world?.Career?.Club is not { } id || Side is not { } side || Work is not { } work) { Quote = ""; Approval = ""; return; }
+        var stand = (StandSide)side.Value;
+        StadiumRules.Quote q;
+        if ((StadiumWork)work.Value == StadiumWork.Expand)
+        {
+            int seats = (int)Seats;
+            q = StadiumRules.Price(_world, id, stand, seats);
+            Quote = $"{seats:N0} seats cost {Format.Money(q.Cost)} and take {q.Days} days (ready by {Format.ShortDate(_world.Date.AddDays(q.Days))}). " +
+                    $"Half the stand, {q.ClosedSeats:N0} seats, is closed while the work goes on.";
+        }
+        else
+        {
+            q = StadiumRules.Plan(_world, id, stand, (StadiumWork)work.Value).Quote!;
+            string closed = q.ClosedSeats > 0 ? $" Half the stand, {q.ClosedSeats:N0} seats, is closed while the work goes on." : " The stand stays open while the work goes on.";
+            string gives = q.Work switch
+            {
+                StadiumWork.Roof => " A roof raises the stand's atmosphere.",
+                StadiumWork.Corner => " The corner joins the two stands either side and lifts their atmosphere.",
+                _ => " A second tier also lifts the stand's atmosphere.",
+            };
+            Quote = $"{char.ToUpperInvariant(StadiumRules.Describe(q.Work, q.Seats)[0])}{StadiumRules.Describe(q.Work, q.Seats)[1..]} costs {Format.Money(q.Cost)} " +
+                    $"and takes {q.Days} days (ready by {Format.ShortDate(_world.Date.AddDays(q.Days))}).{closed}{gives}";
+        }
         long authority = StadiumRules.Authority(_world.Tier(id));
         if (q.Cost <= authority)
         {
@@ -207,9 +328,11 @@ public sealed partial class StadiumViewModel(ShellViewModel shell) : ActionPage(
     }
 
     [RelayCommand]
-    async Task Expand()
+    async Task Start()
     {
-        if (Side is { } side) await Act(new ExpandStand((StandSide)side.Value, (int)Seats));
+        if (Side is not { } side || Work is not { } work) return;
+        var stand = (StandSide)side.Value;
+        await Act((StadiumWork)work.Value == StadiumWork.Expand ? new ExpandStand(stand, (int)Seats) : new BuildStand(stand, (StadiumWork)work.Value));
     }
 }
 

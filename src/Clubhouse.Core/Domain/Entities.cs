@@ -101,8 +101,10 @@ public sealed class Contract
     public ContractStatus Status = ContractStatus.Active;
 }
 
-public enum StandSide : byte { North, East, South, West }
-public enum StandStatus : byte { Open, UnderConstruction, Closed }
+/// <summary>The four sides of the ground, then the four corners between them.</summary>
+public enum StandSide : byte { North, East, South, West, NorthEast, SouthEast, SouthWest, NorthWest }
+/// <summary>Empty is a corner with nothing built in it yet.</summary>
+public enum StandStatus : byte { Open, UnderConstruction, Closed, Empty }
 
 public sealed class Stand
 {
@@ -111,7 +113,26 @@ public sealed class Stand
     public double Condition = 0.9;
     public StandStatus Status = StandStatus.Open;
     public int ClosedSeats;
-    public int OpenCapacity => Status == StandStatus.Closed ? 0 : Math.Max(0, Capacity - ClosedSeats);
+    /// <summary>Levels of seating; a second tier adds many seats.</summary>
+    public int Tiers = 1;
+    public bool Roof;
+    public bool IsCorner => Side >= StandSide.NorthEast;
+    public bool IsBuilt => Status != StandStatus.Empty && !(IsCorner && Capacity == 0);
+    public int OpenCapacity => Status is StandStatus.Closed or StandStatus.Empty ? 0 : Math.Max(0, Capacity - ClosedSeats);
+    public string Name => Names.Stand(Side);
+}
+
+public static class Names
+{
+    /// <summary>"North Stand", "North-East corner".</summary>
+    public static string Stand(StandSide side) => side switch
+    {
+        StandSide.NorthEast => "North-East corner",
+        StandSide.SouthEast => "South-East corner",
+        StandSide.SouthWest => "South-West corner",
+        StandSide.NorthWest => "North-West corner",
+        _ => $"{side} Stand",
+    };
 }
 
 public enum Formation : byte { F442, F433, F4231, F352, F532 }
