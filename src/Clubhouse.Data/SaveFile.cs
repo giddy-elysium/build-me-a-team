@@ -94,6 +94,7 @@ public static class SaveFile
                 Sql.Exec(conn, SaveSchema.InfraChange, tx);
                 Sql.Exec(conn, SaveSchema.StandSection, tx);
                 Sql.Exec(conn, SaveSchema.GroundFeature, tx);
+                Sql.Exec(conn, SaveSchema.Heritage, tx);
                 WriteWorld(conn, tx, world, meta);
                 Sql.Exec(conn, SaveSchema.Indexes, tx);
                 if (timings is not null) { timings.Rows = sw.Elapsed.TotalMilliseconds; sw.Restart(); }
@@ -362,6 +363,18 @@ public static class SaveFile
                 var x = w.InfraChanges[i];
                 t.Row(i, x.Date, x.Club.Value, x.Stand, x.Kind, x.SeatsBefore, x.SeatsAfter);
             }
+        using (var t = T("player_club_season", 9))
+            for (int i = 0; i < w.PlayerRecords.Count; i++)
+            {
+                var x = w.PlayerRecords[i];
+                t.Row(i, x.Player.Value, x.Club.Value, x.Season, x.Apps, x.Starts, x.Minutes, x.Goals, x.CleanSheets);
+            }
+        using (var t = T("heritage_item", 6))
+            for (int i = 0; i < w.Heritage.Count; i++)
+            {
+                var x = w.Heritage[i];
+                t.Row(i, x.Club.Value, x.Year, x.Kind, x.Text, x.BeforeSave);
+            }
         using (var t = T("facility_project", 11))
             foreach (var p in w.Projects)
                 t.Row(p.Id, p.Club.Value, p.Stand, p.Cost, p.AddedSeats, p.ClosedSeats, p.Start, p.End, p.Status, p.Work, p.Section);
@@ -608,6 +621,19 @@ public static class SaveFile
                 Cost = r.GetInt64(3), AddedSeats = r.GetInt32(4), ClosedSeats = r.GetInt32(5), Start = r.Date(6), End = r.Date(7),
                 Status = (ProjectStatus)r.GetInt32(8), Work = (StadiumWork)r.GetInt32(9), Section = r.GetString(10),
             });
+
+        foreach (var r in Sql.Rows(c, """
+            SELECT player_id, club_id, season, apps, starts, minutes, goals, clean_sheets FROM player_club_season ORDER BY ord
+            """))
+            w.PlayerRecords.Add(new PlayerClubSeason
+            {
+                Player = new PersonId(r.GetInt32(0)), Club = new ClubId(r.GetInt32(1)), Season = r.GetInt32(2),
+                Apps = r.GetInt32(3), Starts = r.GetInt32(4), Minutes = r.GetInt32(5), Goals = r.GetInt32(6), CleanSheets = r.GetInt32(7),
+            });
+        foreach (var r in Sql.Rows(c, "SELECT club_id, year, kind, text, before_save FROM heritage_item ORDER BY ord"))
+            w.Heritage.Add(new HeritageItem(new ClubId(r.GetInt32(0)), r.GetInt32(1), (HeritageKind)r.GetInt32(2), r.GetString(3), r.Bool(4)));
+        // A save from before club history existed: generate it from the seed, as a new world would have.
+        if (w.Heritage.Count == 0 && w.Clubs.Count > 0) Clubhouse.Core.Generation.HeritageGenerator.Generate(w);
 
         ReadCareer(c, w);
         w.InvalidateRosters();

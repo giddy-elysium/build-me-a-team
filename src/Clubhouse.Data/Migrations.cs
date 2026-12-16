@@ -36,7 +36,7 @@ internal abstract class Migration
 internal static class Migrations
 {
     /// <summary>Every step, in order. The last step's From + 1 is <see cref="SaveSchema.Version"/>.</summary>
-    public static readonly Migration[] Steps = [new V1ToV2(), new V2ToV3(), new V3ToV4()];
+    public static readonly Migration[] Steps = [new V1ToV2(), new V2ToV3(), new V3ToV4(), new V4ToV5()];
 
     /// <summary>
     /// Bring an open save up to the current version: copy it into memory, run each missing step in one transaction and
@@ -144,4 +144,16 @@ internal sealed class V3ToV4 : Migration
             FROM club JOIN competition ON competition.id = club.competition_id;
             """, tx);
     }
+}
+
+/// <summary>
+/// v4 to v5, records and heritage: empty tables. Player records start from the first match played after the upgrade;
+/// each club's history before the save began is generated from the seed when the save is read.
+/// </summary>
+internal sealed class V4ToV5 : Migration
+{
+    public override int From => 4;
+    public override string Name => "player records and club history";
+
+    public override void Apply(SqliteConnection c, SqliteTransaction tx) => Sql.Exec(c, SaveSchema.Heritage, tx);
 }

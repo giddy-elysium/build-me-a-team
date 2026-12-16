@@ -1,14 +1,23 @@
 namespace Clubhouse.Data;
 
 /// <summary>
-/// Save schema v4 (older saves are brought up to date by <see cref="Migrations"/>). One SQLite file per save slot; <c>PRAGMA user_version</c> holds the version.
+/// Save schema v5 (older saves are brought up to date by <see cref="Migrations"/>). One SQLite file per save slot; <c>PRAGMA user_version</c> holds the version.
 /// Dates are day numbers (<see cref="DateOnly.DayNumber"/>), booleans 0/1, enums their numeric value.
 /// Lists whose order matters carry an <c>ord</c> column. Never change a released version's tables:
 /// add a migration to the next version instead (see the wiki, "Save compatibility").
 /// </summary>
 internal static class SaveSchema
 {
-    public const int Version = 4;
+    public const int Version = 5;
+
+    /// <summary>Player records by club and season, and each club's history (v5).</summary>
+    public const string Heritage = """
+        CREATE TABLE player_club_season(ord INTEGER PRIMARY KEY, player_id INTEGER NOT NULL, club_id INTEGER NOT NULL,
+            season INTEGER NOT NULL, apps INTEGER NOT NULL, starts INTEGER NOT NULL, minutes INTEGER NOT NULL, goals INTEGER NOT NULL,
+            clean_sheets INTEGER NOT NULL);
+        CREATE TABLE heritage_item(ord INTEGER PRIMARY KEY, club_id INTEGER NOT NULL, year INTEGER NOT NULL, kind INTEGER NOT NULL,
+            text TEXT NOT NULL, before_save INTEGER NOT NULL);
+        """;
 
     /// <summary>The ground's fittings (v4): floodlight level, video screens (a bit per side) and exterior level.</summary>
     public const string GroundFeature = """

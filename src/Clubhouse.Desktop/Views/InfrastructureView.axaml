@@ -59,7 +59,8 @@
 
     <!-- History: season by season, and the ground's milestones -->
     <ScrollViewer IsVisible="{Binding ShowHistory}">
-      <Grid ColumnDefinitions="3*,20,2*" IsVisible="{Binding Empty, Converter={x:Static ObjectConverters.IsNull}}">
+      <StackPanel Spacing="20" IsVisible="{Binding Empty, Converter={x:Static ObjectConverters.IsNull}}">
+      <Grid ColumnDefinitions="3*,20,2*">
         <Border Classes="card" VerticalAlignment="Top">
           <StackPanel Spacing="8">
             <TextBlock Classes="card-title" Text="Season by season" />
@@ -99,6 +100,45 @@
           </StackPanel>
         </Border>
       </Grid>
+
+      <!-- The club's history from before the save, and its record holders since -->
+      <Grid ColumnDefinitions="3*,20,2*">
+        <Border Classes="card" VerticalAlignment="Top">
+          <StackPanel Spacing="8">
+            <TextBlock Classes="card-title" Text="Club history" />
+            <TextBlock Classes="caption muted" Text="Before the save began." />
+            <ItemsControl Name="Heritage" ItemsSource="{Binding Heritage}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="vm:HeritageRow">
+                  <Grid ColumnDefinitions="56,110,*" Margin="0,4">
+                    <TextBlock Classes="body-strong" Text="{Binding Year}" VerticalAlignment="Center" />
+                    <TextBlock Grid.Column="1" Classes="caption muted" Text="{Binding Kind}" VerticalAlignment="Center" />
+                    <TextBlock Grid.Column="2" Classes="small" Text="{Binding Text}" TextWrapping="Wrap" VerticalAlignment="Center" />
+                  </Grid>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </StackPanel>
+        </Border>
+        <Border Grid.Column="2" Classes="card" VerticalAlignment="Top">
+          <StackPanel Spacing="8">
+            <TextBlock Classes="card-title" Text="Most appearances" />
+            <TextBlock Classes="caption muted" Text="Since the save began." />
+            <TextBlock Classes="small muted" Text="No matches played yet." IsVisible="{Binding !Records.Count}" />
+            <ItemsControl Name="Records" ItemsSource="{Binding Records}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="vm:ClubRecordRow">
+                  <StackPanel Margin="0,4" Spacing="1">
+                    <TextBlock Classes="body-strong" Text="{Binding Name}" />
+                    <TextBlock Classes="caption muted"><Run Text="{Binding Seasons}" /><Run Text=" · " /><Run Text="{Binding Figures}" /></TextBlock>
+                  </StackPanel>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </StackPanel>
+        </Border>
+      </Grid>
+      </StackPanel>
     </ScrollViewer>
     </Panel>
   </DockPanel>

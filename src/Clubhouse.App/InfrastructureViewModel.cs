@@ -23,6 +23,15 @@ public sealed record MilestoneRow(string Date, string Text, bool IsMilestone)
     public string Kind => IsMilestone ? "good" : "neutral";
 }
 
+/// <summary>A piece of the club's history: a year, what happened, and what kind of thing it was.</summary>
+public sealed record HeritageRow(string Year, string Text, string Kind);
+
+/// <summary>A player's record at the club since the save began, all seasons together.</summary>
+public sealed record ClubRecordRow(string Name, string Seasons, int Apps, int Goals, int CleanSheets)
+{
+    public string Figures => CleanSheets > 0 ? $"{Apps} apps, {CleanSheets} clean sheets" : $"{Apps} apps, {Goals} goals";
+}
+
 /// <summary>Something worth building, why, and a link to the page where it's done.</summary>
 public sealed record Recommendation(string Title, string Why, IRelayCommand Go);
 
@@ -46,6 +55,10 @@ public sealed partial class InfrastructureViewModel(ShellViewModel shell) : Page
     public ObservableCollection<Recommendation> Recommendations { get; } = [];
     public ObservableCollection<TrendRow> Trend { get; } = [];
     public ObservableCollection<MilestoneRow> Milestones { get; } = [];
+    /// <summary>The club's history from before the save began, oldest first.</summary>
+    public ObservableCollection<HeritageRow> Heritage { get; } = [];
+    /// <summary>Most appearances for the club since the save began.</summary>
+    public ObservableCollection<ClubRecordRow> Records { get; } = [];
     [ObservableProperty] public partial string? Empty { get; set; }
 
     protected override void SubTabChanged(int value)
@@ -63,6 +76,8 @@ public sealed partial class InfrastructureViewModel(ShellViewModel shell) : Page
         Recommendations.Clear();
         Trend.Clear();
         Milestones.Clear();
+        Heritage.Clear();
+        Records.Clear();
         if (world.Career?.Club is not { } id)
         {
             Empty = "You are not managing a club.";
@@ -131,7 +146,29 @@ public sealed partial class InfrastructureViewModel(ShellViewModel shell) : Page
             Trend.Add(new TrendRow($"{r.Season}/{(r.Season + 1) % 100:00}", r.Capacity, r.Crowd, r.Gate, r.Capacity / top, r.Crowd / top));
 
         foreach (var m in History(world, id)) Milestones.Add(m);
+        foreach (var h in world.Heritage.Where(h => h.Club == id))
+            Heritage.Add(new HeritageRow(h.Year.ToString(inv), h.Text, h.Kind switch
+            {
+                HeritageKind.Founded => "Founded",
+                HeritageKind.Honour => "Honour",
+                HeritageKind.FormerGround => "Former ground",
+                HeritageKind.HistoricPlayer => "Player",
+                _ => "Manager",
+            }));
+        foreach (var r in TopRecords(world, id, 10)) Records.Add(r);
     }
+
+    /// <summary>The club's players with the most appearances since the save began, all seasons added up.</summary>
+    public static List<ClubRecordRow> TopRecords(World world, ClubId id, int count)
+        => [.. world.PlayerRecords.Where(r => r.Club == id).GroupBy(r => r.Player)
+            .Select(g => (Player: g.Key, Apps: g.Sum(r => r.Apps), Goals: g.Sum(r => r.Goals), Clean: g.Sum(r => r.CleanSheets),
+                          First: g.Min(r => r.Season), Last: g.Max(r => r.Season)))
+            .OrderByDescending(x => x.Apps).ThenByDescending(x => x.Goals).ThenBy(x => x.Player.Value).Take(count)
+            .Select(x => new ClubRecordRow(world.FindPlayer(x.Player)?.Name ?? "Unknown",
+                                           x.First == x.Last ? Season(x.First) : $"{Season(x.First)} to {Season(x.Last)}",
+                                           x.Apps, x.Goals, world.FindPlayer(x.Player)?.Position == Position.GK ? x.Clean : 0))];
+
+    static string Season(int year) => $"{year}/{(year + 1) % 100:00}";
 
     /// <summary>
     /// The ground's finished projects, newest first, with the capacities it passed marked as milestones (worked out by
