@@ -1,0 +1,101 @@
+using System.Globalization;
+using Microsoft.Data.Sqlite;
+
+namespace Clubhouse.Data;
+
+/// <summary>
+/// One step of the save format: it turns a save of version <see cref="From"/> into version <see cref="From"/> + 1.
+/// Steps run in order on an in-memory copy, inside one transaction; the save file itself is never changed.
+/// </summary>
+internal abstract class Migration
+{
+    public abstract int From { get; }
+    /// <summary>What the step changes, in words (shown if it fails).</summary>
+    public abstract string Name { get; }
+    public abstract void Apply(SqliteConnection c, SqliteTransaction tx);
+
+    protected static bool HasColumn(SqliteConnection c, SqliteTransaction tx, string table, string column)
+        => Count(c, tx, $"SELECT count(*) FROM pragma_table_info('{table}') WHERE name = '{column}'") > 0;
+
+    protected static bool HasTable(SqliteConnection c, SqliteTransaction tx, string table)
+        => Count(c, tx, $"SELECT count(*) FROM sqlite_master WHERE type = 'table' AND name = '{table}'") > 0;
+
+    static long Count(SqliteConnection c, SqliteTransaction tx, string sql)
+    {
+        using var cmd = c.CreateCommand();
+        cmd.Transaction = tx;
+        // Table and column names are the steps' own constants, never user input.
+#pragma warning disable CA2100
+        cmd.CommandText = sql;
+#pragma warning restore CA2100
+        return (long)cmd.ExecuteScalar()!;
+    }
+}
+
+/// <summary>The save format's version steps, and running them.</summary>
+internal static class Migrations
+{
+    /// <summary>Every step, in order. The last step's From + 1 is <see cref="SaveSchema.Version"/>.</summary>
+    public static readonly Migration[] Steps = [new V1ToV2()];
+
+    /// <summary>
+    /// Bring an open save up to the current version: copy it into memory, run each missing step in one transaction and
+    /// return the copy. The source connection is left as it was.
+    /// </summary>
+    public static SqliteConnection Upgrade(SqliteConnection source, int version)
+    {
+        var memory = Sql.Open(":memory:", SqliteOpenMode.Memory);
+        try
+        {
+            source.BackupDatabase(memory);
+            using var tx = memory.BeginTransaction();
+            foreach (var step in Steps.Where(s => s.From >= version).OrderBy(s => s.From))
+            {
+                try
+                {
+                    step.Apply(memory, tx);
+                }
+                catch (SqliteException e)
+                {
+                    throw new SaveFormatException($"The save could not be brought up to date ({step.Name}): {e.Message}", e);
+                }
+            }
+            string v = SaveSchema.Version.ToString(CultureInfo.InvariantCulture);
+            Sql.Exec(memory, $"UPDATE save_meta SET value = '{v}' WHERE key = 'schema_version';", tx);
+            tx.Commit();
+            Sql.Exec(memory, $"PRAGMA user_version={v};");
+            return memory;
+        }
+        catch
+        {
+            memory.Dispose();
+            throw;
+        }
+    }
+}
+
+/// <summary>
+/// v1 to v2, the stadium model (M6a) and the infrastructure log: stands get tiers and a roof, every ground gets its
+/// four corners (empty), projects record their kind of work, and the change log starts empty.
+/// Early v1 saves already written by the M6a build have some of this, so each change checks first.
+/// </summary>
+internal sealed class V1ToV2 : Migration
+{
+    public override int From => 1;
+    public override string Name => "stand tiers, roofs and corners";
+
+    public override void Apply(SqliteConnection c, SqliteTransaction tx)
+    {
+        if (!HasColumn(c, tx, "stand", "tiers")) Sql.Exec(c, "ALTER TABLE stand ADD COLUMN tiers INTEGER NOT NULL DEFAULT 1;", tx);
+        if (!HasColumn(c, tx, "stand", "roof")) Sql.Exec(c, "ALTER TABLE stand ADD COLUMN roof INTEGER NOT NULL DEFAULT 0;", tx);
+        if (!HasColumn(c, tx, "facility_project", "work")) Sql.Exec(c, "ALTER TABLE facility_project ADD COLUMN work INTEGER NOT NULL DEFAULT 0;", tx);
+        // Corners 4..7 (NE, SE, SW, NW), empty (status 3), for grounds saved with only their four sides.
+        Sql.Exec(c, """
+            INSERT INTO stand(club_id, ord, side, capacity, condition, status, closed_seats, tiers, roof)
+            SELECT s.club_id, k.side, k.side, 0, 1.0, 3, 0, 1, 0
+            FROM (SELECT club_id FROM stand GROUP BY club_id HAVING count(*) = 4) s
+            CROSS JOIN (SELECT 4 AS side UNION ALL SELECT 5 UNION ALL SELECT 6 UNION ALL SELECT 7) k;
+            """, tx);
+        if (!HasTable(c, tx, "infra_change")) Sql.Exec(c, SaveSchema.InfraChange, tx);
+    }
+}

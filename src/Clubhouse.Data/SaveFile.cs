@@ -1,6 +1,5 @@
 using System.Globalization;
 using System.Text.Json;
-using Clubhouse.Core.Clubs;
 using Clubhouse.Core.Competition;
 using Clubhouse.Core.Domain;
 using Clubhouse.Core.Generation;
@@ -92,6 +91,7 @@ public static class SaveFile
             using (var tx = conn.BeginTransaction())
             {
                 Sql.Exec(conn, SaveSchema.Create, tx);
+                Sql.Exec(conn, SaveSchema.InfraChange, tx);
                 WriteWorld(conn, tx, world, meta);
                 Sql.Exec(conn, SaveSchema.Indexes, tx);
                 if (timings is not null) { timings.Rows = sw.Elapsed.TotalMilliseconds; sw.Restart(); }
@@ -186,7 +186,11 @@ public static class SaveFile
                 throw new SaveFormatException(
                     $"This save was made by a newer version of Clubhouse (save format {version}; this version reads up to {SaveSchema.Version}). Update the game to load it.");
             if (version < 1) throw new SaveFormatException($"{Path.GetFileName(path)} is not a Clubhouse save.");
-            return conn;
+            if (version == SaveSchema.Version) return conn;
+            // An older save: bring a copy up to date in memory, and leave the file as it is.
+            var upgraded = Migrations.Upgrade(conn, (int)version);
+            conn.Dispose();
+            return upgraded;
         }
         catch (Exception e)
         {
@@ -207,6 +211,7 @@ public static class SaveFile
         using (var t = T("save_meta", 2))
         {
             t.Row("schema_version", meta.SchemaVersion.ToString(inv));
+            t.Row("catalogue_version", Clubhouse.Core.Infrastructure.Catalogue.Current.Version.ToString(inv));
             t.Row("game_version", meta.GameVersion);
             t.Row("save_id", meta.SaveId);
             t.Row("saved_at", meta.SavedAtUtc.ToString("O", inv));
@@ -344,6 +349,12 @@ public static class SaveFile
         using (var t = T("loan", 8))
             foreach (var l in w.Loans)
                 t.Row(l.Id, l.Player.Value, l.Parent.Value, l.Borrower.Value, l.Start, l.End, l.WageShare, l.Active);
+        using (var t = T("infra_change", 7))
+            for (int i = 0; i < w.InfraChanges.Count; i++)
+            {
+                var x = w.InfraChanges[i];
+                t.Row(i, x.Date, x.Club.Value, x.Stand, x.Kind, x.SeatsBefore, x.SeatsAfter);
+            }
         using (var t = T("facility_project", 10))
             foreach (var p in w.Projects)
                 t.Row(p.Id, p.Club.Value, p.Stand, p.Cost, p.AddedSeats, p.ClosedSeats, p.Start, p.End, p.Status, p.Work);
@@ -479,19 +490,13 @@ public static class SaveFile
             w.Clubs[r.GetInt32(0)].StaffByRole[r.GetInt32(1)] = new PersonId(r.GetInt32(2));
         var stands = new List<Stand>[w.Clubs.Count];
         for (int i = 0; i < stands.Length; i++) stands[i] = [];
-        // Tiers, roofs and corners arrived in M6a: an older save has single-tier, open stands and empty corners.
-        string ground = HasColumn(c, "stand", "tiers") ? "tiers, roof" : "1, 0";
-        foreach (var r in Sql.Rows(c, $"SELECT club_id, side, capacity, condition, status, closed_seats, {ground} FROM stand ORDER BY club_id, ord"))
+        foreach (var r in Sql.Rows(c, "SELECT club_id, side, capacity, condition, status, closed_seats, tiers, roof FROM stand ORDER BY club_id, ord"))
             stands[r.GetInt32(0)].Add(new Stand
             {
                 Side = (StandSide)r.GetInt32(1), Capacity = r.GetInt32(2), Condition = r.GetDouble(3),
                 Status = (StandStatus)r.GetInt32(4), ClosedSeats = r.GetInt32(5), Tiers = r.GetInt32(6), Roof = r.Bool(7),
             });
-        for (int i = 0; i < stands.Length; i++)
-        {
-            w.Clubs[i].Stands = [.. stands[i]];
-            Stadium.CompleteLayout(w.Clubs[i]);
-        }
+        for (int i = 0; i < stands.Length; i++) w.Clubs[i].Stands = [.. stands[i]];
         foreach (var r in Sql.Rows(c, """
             SELECT club_id, ambition, patience, prudence, wealth, squad_rank, expected_ppg, confidence, results, finances,
                    objectives_score, matches_in_charge, ultimatum_matches_left, warning_sent, wage_bill_at_appointment,
@@ -580,9 +585,11 @@ public static class SaveFile
                 Id = Expect(r.GetInt32(0), w.Loans.Count, "loan"), Player = new PersonId(r.GetInt32(1)), Parent = new ClubId(r.GetInt32(2)),
                 Borrower = new ClubId(r.GetInt32(3)), Start = r.Date(4), End = r.Date(5), WageShare = r.GetDouble(6), Active = r.Bool(7),
             });
-        foreach (var r in Sql.Rows(c, $"""
-            SELECT id, club_id, stand, cost, added_seats, closed_seats, start_date, end_date, status, {(HasColumn(c, "facility_project", "work") ? "work" : "0")}
-            FROM facility_project ORDER BY id
+        foreach (var r in Sql.Rows(c, "SELECT date, club_id, stand, kind, seats_before, seats_after FROM infra_change ORDER BY ord"))
+            w.InfraChanges.Add(new InfraChange(r.Date(0), new ClubId(r.GetInt32(1)), (StandSide)r.GetInt32(2), (InfraChangeKind)r.GetInt32(3),
+                                               r.GetInt32(4), r.GetInt32(5)));
+        foreach (var r in Sql.Rows(c, """
+            SELECT id, club_id, stand, cost, added_seats, closed_seats, start_date, end_date, status, work FROM facility_project ORDER BY id
             """))
             w.Projects.Add(new FacilityProject
             {
@@ -684,9 +691,6 @@ public static class SaveFile
     static PersonId? Person(int? id) => id is { } v ? new PersonId(v) : null;
 
     /// <summary>ID-indexed lists must load without gaps: entity N sits at index N.</summary>
-    static bool HasColumn(SqliteConnection c, string table, string column)
-        => Sql.Scalar(c, $"SELECT count(*) FROM pragma_table_info('{table}') WHERE name = '{column}'") is long n && n > 0;
-
     static int Expect(int id, int index, string what)
         => id == index ? id : throw new SaveFormatException($"The save's {what} IDs have a gap at {index} (found {id}).");
 }

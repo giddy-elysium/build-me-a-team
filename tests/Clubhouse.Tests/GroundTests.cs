@@ -198,6 +198,8 @@ public sealed class GroundTests
                 ALTER TABLE stand DROP COLUMN tiers;
                 ALTER TABLE stand DROP COLUMN roof;
                 ALTER TABLE facility_project DROP COLUMN work;
+                DROP TABLE infra_change;
+                PRAGMA user_version = 1;
                 """;
             cmd.ExecuteNonQuery();
         }

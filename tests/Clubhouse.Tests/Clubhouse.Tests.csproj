@@ -19,6 +19,11 @@
   </ItemGroup>
 
   <ItemGroup>
+    <!-- Saves made by earlier versions: every build must still load them -->
+    <None Include="..\golden\*.db" Link="golden\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="..\..\src\Clubhouse.Core\Clubhouse.Core.csproj" />
     <ProjectReference Include="..\..\src\Clubhouse.Data\Clubhouse.Data.csproj" />
     <ProjectReference Include="..\..\src\Clubhouse.App\Clubhouse.App.csproj" />

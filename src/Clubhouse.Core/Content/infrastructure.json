@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "aliases": {},
+  "standSections": [
+    { "key": "terrace", "name": "Terrace", "costFactor": 0.5, "atmosphere": 0.5, "priceFactor": 0.7, "upkeepPerSeat": 1 },
+    { "key": "seated", "name": "Seated", "costFactor": 1.0, "atmosphere": 0.3, "priceFactor": 1.0, "upkeepPerSeat": 2 },
+    { "key": "safe-standing", "name": "Safe standing", "costFactor": 0.8, "atmosphere": 0.45, "priceFactor": 0.85, "upkeepPerSeat": 2 },
+    { "key": "premium", "name": "Premium seats", "costFactor": 2.0, "atmosphere": 0.15, "priceFactor": 3.0, "upkeepPerSeat": 4 },
+    { "key": "boxes", "name": "Executive boxes", "costFactor": 6.0, "atmosphere": 0.05, "priceFactor": 10.0, "upkeepPerSeat": 8 },
+    { "key": "accessible", "name": "Accessible seating", "costFactor": 1.2, "atmosphere": 0.3, "priceFactor": 1.0, "upkeepPerSeat": 3 }
+  ]
+}

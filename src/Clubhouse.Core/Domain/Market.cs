@@ -26,6 +26,15 @@ public enum ProjectStatus : byte { InProgress, Complete, Rejected }
 /// <summary>What a stadium project does: more seats, a second tier, a roof, or filling an empty corner.</summary>
 public enum StadiumWork : byte { Expand, Tier, Roof, Corner }
 
+/// <summary>What changed in a part of the ground (more kinds come with the estate, renaming and relocation).</summary>
+public enum InfraChangeKind : byte { Expanded, SecondTier, Roof, CornerFilled }
+
+/// <summary>
+/// One dated change to a club's ground, kept for its history: the ground as it was at any past date is today's ground
+/// with later changes undone (see <c>Stadium.AsOf</c>).
+/// </summary>
+public sealed record InfraChange(DateOnly Date, ClubId Club, StandSide Stand, InfraChangeKind Kind, int SeatsBefore, int SeatsAfter);
+
 /// <summary>A stadium project: paid at the start, part of the stand closed while it runs, finished on the end date.</summary>
 public sealed class FacilityProject
 {

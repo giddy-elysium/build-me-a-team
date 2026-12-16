@@ -57,6 +57,11 @@ public static class WorldHash
             h.Add(l.Id); h.Add(l.Player.Value); h.Add(l.Parent.Value); h.Add(l.Borrower.Value); h.Add(l.Start.DayNumber);
             h.Add(l.End.DayNumber); h.Add(l.WageShare); h.Add(l.Active);
         }
+        h.Add(w.InfraChanges.Count);
+        foreach (var x in w.InfraChanges)
+        {
+            h.Add(x.Date.DayNumber); h.Add(x.Club.Value); h.Add((int)x.Stand); h.Add((int)x.Kind); h.Add(x.SeatsBefore); h.Add(x.SeatsAfter);
+        }
         h.Add(w.Projects.Count);
         foreach (var pr in w.Projects)
         {

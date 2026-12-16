@@ -1,14 +1,20 @@
 namespace Clubhouse.Data;
 
 /// <summary>
-/// Save schema v1. One SQLite file per save slot; <c>PRAGMA user_version</c> holds the version.
+/// Save schema v2 (v1 saves are brought up to date by <see cref="Migrations"/>). One SQLite file per save slot; <c>PRAGMA user_version</c> holds the version.
 /// Dates are day numbers (<see cref="DateOnly.DayNumber"/>), booleans 0/1, enums their numeric value.
 /// Lists whose order matters carry an <c>ord</c> column. Never change a released version's tables:
 /// add a migration to the next version instead (see the wiki, "Save compatibility").
 /// </summary>
 internal static class SaveSchema
 {
-    public const int Version = 1;
+    public const int Version = 2;
+
+    /// <summary>The infrastructure change log (v2).</summary>
+    public const string InfraChange = """
+        CREATE TABLE infra_change(ord INTEGER PRIMARY KEY, date INTEGER NOT NULL, club_id INTEGER NOT NULL, stand INTEGER NOT NULL,
+            kind INTEGER NOT NULL, seats_before INTEGER NOT NULL, seats_after INTEGER NOT NULL);
+        """;
 
     public const string Create = """
         CREATE TABLE save_meta(key TEXT PRIMARY KEY, value TEXT NOT NULL);

@@ -6,4 +6,9 @@
     <Nullable>enable</Nullable>
   </PropertyGroup>
 
+  <ItemGroup>
+    <!-- Shipped game data: building, facility and section definitions -->
+    <EmbeddedResource Include="Content\infrastructure.json" LogicalName="Clubhouse.Core.Content.infrastructure.json" />
+  </ItemGroup>
+
 </Project>
