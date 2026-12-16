@@ -29,7 +29,7 @@ public sealed partial class SavesViewModel(ShellViewModel shell, SavedGame game)
         Journal = $"Since the last save, every command you give is kept in {Path.GetFileName(game.JournalPath)}, so the game can be replayed exactly.";
     }
 
-    bool CanLoad() => SelectedSave is { CanLoad: true } && !shell.IsBusy;
+    bool CanLoad() => SelectedSave is { CanLoad: true } && !shell.IsLocked;
 
     /// <summary>Load the picked save. Anything since your last save is lost, as in any game.</summary>
     [RelayCommand(CanExecute = nameof(CanLoad))]

@@ -121,7 +121,7 @@ public sealed partial class InboxViewModel(ShellViewModel shell) : PageViewModel
         _ = shell.Execute(new MarkRead(value.Id));
     }
 
-    bool CanDecide() => SelectedItem is { NeedsAction: true } && !shell.IsBusy;
+    bool CanDecide() => SelectedItem is { NeedsAction: true } && !shell.IsLocked;
 
     [RelayCommand(CanExecute = nameof(CanDecide))]
     Task<Core.Clubs.CommandResult> Approve() => shell.Execute(new ResolveDecision(SelectedItem!.Id, Approve: true));

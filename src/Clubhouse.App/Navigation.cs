@@ -70,15 +70,6 @@ public sealed record Meter(string Name, double Value, string Text, double Max = 
     public string Kind => Value / Max >= 0.55 ? "good" : Value / Max >= 0.35 ? "warn" : "bad";
 }
 
-/// <summary>A page whose screen is not built yet: it says what it will hold and when.</summary>
-public sealed class PlaceholderViewModel(string title, string purpose, string arrives) : PageViewModel
-{
-    public override string Title => title;
-    public string Purpose => purpose;
-    public string Arrives => arrives;
-    public override void Refresh(World world) { }
-}
-
 /// <summary>One sidebar entry: a page with its icon, area and keyboard shortcut, and an amber count when it needs you.</summary>
 public sealed partial class NavItem(string title, string icon, Area area, IPage page, int? shortcut) : ObservableObject
 {

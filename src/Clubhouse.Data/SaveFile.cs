@@ -13,12 +13,35 @@ public sealed class SaveFormatException(string message, Exception? inner = null)
 /// <summary>Where the time of one save went (milliseconds), for the benchmark.</summary>
 public sealed class SaveTimings
 {
-    public double Rows, Commit, Check, Verify, Swap;
-    public double Total => Rows + Commit + Check + Verify + Swap;
+    /// <summary>Building the save in memory (<see cref="Rows"/>, <see cref="Commit"/>): the only part the game waits for.</summary>
+    public double Rows, Commit;
+    /// <summary>Writing it to disk, checking it and swapping it in: done in the background while the game goes on.</summary>
+    public double Write, Check, Verify, Swap;
+    public double Snapshot => Rows + Commit;
+    public double Total => Rows + Commit + Write + Check + Verify + Swap;
     public override string ToString() => FormattableString.Invariant(
-        $"rows {Rows:0}, commit {Commit:0}, integrity {Check:0}, verify {Verify:0}, swap {Swap:0} ms");
+        $"snapshot {Snapshot:0} (rows {Rows:0}, commit {Commit:0}); background {Write + Check + Verify + Swap:0} (write {Write:0}, integrity {Check:0}, verify {Verify:0}, swap {Swap:0}) ms");
 }
 
+/// <summary>
+/// A save built in memory: an in-memory SQLite database holding the world as it was when the snapshot was taken.
+/// Taking one is the only part of saving that has to happen while nothing changes the world; writing it to disk
+/// (<see cref="SaveFile.Commit"/>) can then run on any thread while the game carries on.
+/// </summary>
+public sealed class SaveSnapshot : IDisposable
+{
+    internal SaveSnapshot(SqliteConnection memory, SaveMeta meta, SaveTimings? timings)
+    {
+        Memory = memory;
+        Meta = meta;
+        Timings = timings;
+    }
+
+    internal SqliteConnection Memory { get; }
+    internal SaveTimings? Timings { get; }
+    public SaveMeta Meta { get; }
+    public void Dispose() => Memory.Dispose();
+}
 /// <summary>What the save list shows about a save without loading the world.</summary>
 public sealed record SaveMeta(
     int SchemaVersion, string GameVersion, string SaveId, ulong WorldHash, ulong Seed, DateOnly GameDate,
@@ -45,17 +68,58 @@ public static class SaveFile
     /// <param name="timings">Filled with the time each step took, when given.</param>
     public static SaveMeta Write(World world, string path, string saveId, DateTime savedAtUtc, Action? beforeSwap = null, SaveTimings? timings = null)
     {
+        using var snapshot = Snapshot(world, saveId, savedAtUtc, timings);
+        return Commit(snapshot, path, beforeSwap);
+    }
+
+    /// <summary>
+    /// Build the save in memory. The world must not change meanwhile (run it on the game's worker); afterwards it
+    /// may, because the snapshot holds its own copy.
+    /// </summary>
+    public static SaveSnapshot Snapshot(World world, string saveId, DateTime savedAtUtc, SaveTimings? timings = null)
+    {
+        var sw = System.Diagnostics.Stopwatch.StartNew();
+        ulong hash = world.ComputeHash();
+        var meta = new SaveMeta(SaveSchema.Version, GameVersion, saveId, hash, world.Seed, world.Date, savedAtUtc,
+            world.Career is { } c ? world.Manager(c.Manager).Name : null,
+            world.Career?.Club is { } club ? world.Club(club).Name : null);
+        var conn = Sql.Open(":memory:", SqliteOpenMode.Memory);
+        try
+        {
+            Sql.Exec(conn, "PRAGMA page_size=8192;");
+            Sql.Exec(conn, $"PRAGMA user_version={SaveSchema.Version};");
+            using (var tx = conn.BeginTransaction())
+            {
+                Sql.Exec(conn, SaveSchema.Create, tx);
+                WriteWorld(conn, tx, world, meta);
+                Sql.Exec(conn, SaveSchema.Indexes, tx);
+                if (timings is not null) { timings.Rows = sw.Elapsed.TotalMilliseconds; sw.Restart(); }
+                tx.Commit();
+                if (timings is not null) timings.Commit = sw.Elapsed.TotalMilliseconds;
+            }
+            return new SaveSnapshot(conn, meta, timings);
+        }
+        catch
+        {
+            conn.Dispose();
+            throw;
+        }
+    }
+
+    /// <summary>
+    /// Write a snapshot to <paramref name="path"/>: copy it to <c>*.tmp</c>, run SQLite's integrity check, load it back
+    /// and compare its world hash with the snapshot's, and only then swap it in. Safe to run off the game's worker.
+    /// </summary>
+    /// <param name="beforeSwap">Test hook: runs after the temporary file is complete and verified, before the swap.</param>
+    public static SaveMeta Commit(SaveSnapshot snapshot, string path, Action? beforeSwap = null)
+    {
+        var timings = snapshot.Timings;
         var sw = System.Diagnostics.Stopwatch.StartNew();
         double Lap() { double ms = sw.Elapsed.TotalMilliseconds; sw.Restart(); return ms; }
         string full = Path.GetFullPath(path);
         Directory.CreateDirectory(Path.GetDirectoryName(full)!);
         string tmp = full + ".tmp";
         if (File.Exists(tmp)) File.Delete(tmp);
-
-        ulong hash = world.ComputeHash();
-        var meta = new SaveMeta(SaveSchema.Version, GameVersion, saveId, hash, world.Seed, world.Date, savedAtUtc,
-            world.Career is { } c ? world.Manager(c.Manager).Name : null,
-            world.Career?.Club is { } club ? world.Club(club).Name : null);
         try
         {
             // Everything happens on one connection: reopening a file that was just written costs hundreds of
@@ -63,24 +127,14 @@ public static class SaveFile
             using (var conn = Sql.Open(tmp, SqliteOpenMode.ReadWriteCreate))
             {
                 // The temporary file is thrown away if anything fails, so it needs no rollback journal.
-                // synchronous=FULL: the commit returns only once the file is on disk, before the swap.
-                // A cache larger than the save lets the commit write the file in one pass (a small cache spills
-                // pages mid-transaction and made commits ~20x slower).
-                Sql.Exec(conn, "PRAGMA journal_mode=OFF; PRAGMA synchronous=FULL; PRAGMA page_size=8192; PRAGMA cache_size=-131072;");
-                Sql.Exec(conn, $"PRAGMA user_version={SaveSchema.Version};");
-                using (var tx = conn.BeginTransaction())
-                {
-                    Sql.Exec(conn, SaveSchema.Create, tx);
-                    WriteWorld(conn, tx, world, meta);
-                    Sql.Exec(conn, SaveSchema.Indexes, tx);
-                    double rows = Lap();
-                    tx.Commit();
-                    if (timings is not null) { timings.Rows = rows; timings.Commit = Lap(); }
-                }
+                // synchronous=FULL: the copy returns only once the file is on disk, before the swap.
+                Sql.Exec(conn, "PRAGMA journal_mode=OFF; PRAGMA synchronous=FULL; PRAGMA page_size=8192;");
+                snapshot.Memory.BackupDatabase(conn);
+                if (timings is not null) timings.Write = Lap();
                 var check = Sql.Scalar(conn, "PRAGMA integrity_check;") as string;
                 if (check != "ok") throw new SaveFormatException($"The new save failed SQLite's integrity check: {check}");
                 if (timings is not null) timings.Check = Lap();
-                if (ReadWorld(conn, ReadMeta(conn)).ComputeHash() != hash)
+                if (ReadWorld(conn, ReadMeta(conn)).ComputeHash() != snapshot.Meta.WorldHash)
                     throw new SaveFormatException("The new save does not load back to the same world. The previous save is unchanged.");
                 if (timings is not null) timings.Verify = Lap();
             }
@@ -89,7 +143,7 @@ public static class SaveFile
             if (File.Exists(full)) File.Replace(tmp, full, full + ".bak", ignoreMetadataErrors: true);
             else File.Move(tmp, full);
             if (timings is not null) timings.Swap = Lap();
-            return meta;
+            return snapshot.Meta;
         }
         catch
         {
@@ -97,7 +151,6 @@ public static class SaveFile
             throw;
         }
     }
-
     /// <summary>Read the metadata only (for the save list).</summary>
     public static SaveMeta ReadMeta(string path)
     {
@@ -163,6 +216,7 @@ public static class SaveFile
             t.Row("next_fixture_id", w.FixtureIdCounter.ToString(inv));
             t.Row("managerless_club_days", w.ManagerlessClubDays.ToString(inv));
             t.Row("club_days", w.ClubDays.ToString(inv));
+            t.Row("matches_pending", w.MatchesPending ? "1" : "0");
             t.Row("person_slots", w.Players.Count.ToString(inv));
             if (meta.ManagerName is { } m) t.Row("manager_name", m);
             if (meta.ClubName is { } cl) t.Row("club_name", cl);
@@ -373,6 +427,8 @@ public static class SaveFile
             Seed = meta.Seed, Date = meta.GameDate, SeasonYear = int.Parse(kv["season_year"], inv),
             FixtureIdCounter = int.Parse(kv["next_fixture_id"], inv),
             ManagerlessClubDays = long.Parse(kv["managerless_club_days"], inv), ClubDays = long.Parse(kv["club_days"], inv),
+            // Saves from before S3c have no key: their day was always finished.
+            MatchesPending = kv.GetValueOrDefault("matches_pending") == "1",
         };
         w.Ledger.Restore(Sql.Rows(c, "SELECT key FROM operation_ledger").Select(r => r.GetString(0)).ToList());
 

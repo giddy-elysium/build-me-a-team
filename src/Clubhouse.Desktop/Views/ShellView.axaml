@@ -147,7 +147,7 @@
                    IsEnabled="{Binding !IsBusy}" />
         </StackPanel>
         <!-- While a command runs the world is changing, so the page is not interactive. -->
-        <ContentControl Content="{Binding SelectedPage}" IsEnabled="{Binding !IsBusy}" />
+        <ContentControl Content="{Binding SelectedPage}" IsEnabled="{Binding PageEnabled}" />
       </DockPanel>
     </Grid>
 

@@ -3,6 +3,8 @@ using System.Text.Json.Serialization;
 using Clubhouse.Core.Careers;
 using Clubhouse.Core.Clubs;
 using Clubhouse.Core.Domain;
+using Clubhouse.Core.Match;
+using Clubhouse.Core.Simulation;
 
 namespace Clubhouse.Core.Sessions;
 
@@ -33,6 +35,7 @@ namespace Clubhouse.Core.Sessions;
 [JsonDerivedType(typeof(ExpandStand), "expand-stand")]
 [JsonDerivedType(typeof(MarkRead), "mark-read")]
 [JsonDerivedType(typeof(RenewContract), "renew")]
+[JsonDerivedType(typeof(PlayMatch), "play-match")]
 public abstract record GameCommand
 {
     internal abstract CommandResult Run(GameSession session);
@@ -54,17 +57,42 @@ public sealed record StartCareer(int? Club, string FirstName = "Alex", string La
     }
 }
 
-/// <summary>Continue: advance until something needs the player, or for at most <paramref name="MaxDays"/> days.</summary>
-public sealed record ContinueCommand(int MaxDays = 400) : GameCommand
+/// <summary>
+/// Continue: advance until something needs the player, or for at most <paramref name="MaxDays"/> days. With
+/// <paramref name="StopForMatches"/> (the desktop app), it also stops at kick-off of the player's matches; then
+/// <see cref="PlayMatch"/> plays the day on.
+/// </summary>
+public sealed record ContinueCommand(
+    int MaxDays = 400,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] bool StopForMatches = false) : GameCommand
 {
     internal override bool AdvancesTime => true;
 
     internal override CommandResult Run(GameSession s)
     {
         if (s.World.Career is null) return CommandResult.Fail("No player career.");
-        var r = CareerCommands.Continue(s.Simulator, MaxDays);
+        var r = CareerCommands.Continue(s.Simulator, MaxDays, StopForMatches);
         s.LastContinue = r;
         return CommandResult.Success($"{r.DaysAdvanced} days. {r.Reason}");
+    }
+}
+
+/// <summary>
+/// Play the day's matches after Continue stopped at kick-off, the player's with the changes they made while
+/// watching it (<paramref name="Orders"/>, each at the engine step it took effect), then finish the day.
+/// </summary>
+public sealed record PlayMatch(IReadOnlyList<MatchOrder>? Orders = null) : GameCommand
+{
+    internal override bool AdvancesTime => true;
+
+    internal override CommandResult Run(GameSession s)
+    {
+        if (!s.World.MatchesPending) return CommandResult.Fail("There is no match waiting to be played today.");
+        var fixture = GameSimulator.PlayerFixtureToday(s.World);
+        s.Simulator.FinishDay(Orders);
+        if (fixture is null) return CommandResult.Success("The day's matches were played.");
+        var w = s.World;
+        return CommandResult.Success($"Full-time: {w.Club(fixture.Home).Name} {fixture.HomeGoals}-{fixture.AwayGoals} {w.Club(fixture.Away).Name}.");
     }
 }
 

@@ -19,6 +19,17 @@ public readonly record struct MatchEvent(
     public string Clock => Added > 0 ? $"{Minute}+{Added}'" : $"{Minute}'";
 }
 
+/// <summary>
+/// One change the manager makes during a match, at the engine step it takes effect (<see cref="MatchEngine.Tick"/>):
+/// a substitution (<see cref="Off"/> and <see cref="On"/>) or a new tactic. Part of the journal's <c>play-match</c>
+/// command, so a watched match replays exactly: never rename a property.
+/// </summary>
+public sealed record MatchOrder(int Tick, int? Off = null, int? On = null, Tactic? Tactic = null)
+{
+    public static MatchOrder Sub(int tick, int off, int on) => new(tick, off, on);
+    public static MatchOrder Change(int tick, Tactic tactic) => new(tick, Tactic: tactic);
+}
+
 public sealed record TeamSheet(ClubId Club, Tactic Tactic, IReadOnlyList<Player> Starters, IReadOnlyList<Player> Bench);
 
 public sealed class MatchResult

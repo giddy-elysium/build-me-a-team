@@ -52,7 +52,9 @@ public sealed partial class TacticsViewModel(ShellViewModel shell) : ActionPage(
     public bool ShowTactic => SelectedSubTab == 0;
     public bool ShowLineup => SelectedSubTab == 1;
 
-    public IReadOnlyList<Choice> Formations { get; } =
+    public IReadOnlyList<Choice> Formations { get; } = AllFormations;
+    /// <summary>Shared with the match centre.</summary>
+    public static IReadOnlyList<Choice> AllFormations { get; } =
     [
         new((int)Formation.F442, "4-4-2", "Two banks of four and a strike pair: balanced."),
         new((int)Formation.F433, "4-3-3", "Three forwards: more attacking threat, a thinner midfield."),
@@ -60,19 +62,25 @@ public sealed partial class TacticsViewModel(ShellViewModel shell) : ActionPage(
         new((int)Formation.F352, "3-5-2", "Three centre-backs and wing-backs: a crowded midfield."),
         new((int)Formation.F532, "5-3-2", "Five at the back: hard to break down, slow to attack."),
     ];
-    public IReadOnlyList<Choice> Pressings { get; } =
+    public IReadOnlyList<Choice> Pressings { get; } = AllPressings;
+    /// <summary>Shared with the match centre.</summary>
+    public static IReadOnlyList<Choice> AllPressings { get; } =
     [
         new((int)Pressing.Low, "Low", "Sit off and stay fresh."),
         new((int)Pressing.Medium, "Medium", "Press in the middle third."),
         new((int)Pressing.High, "High", "Win the ball high up, at a cost in fitness."),
     ];
-    public IReadOnlyList<Choice> Tempos { get; } =
+    public IReadOnlyList<Choice> Tempos { get; } = AllTempos;
+    /// <summary>Shared with the match centre.</summary>
+    public static IReadOnlyList<Choice> AllTempos { get; } =
     [
         new((int)Tempo.Slow, "Slow", "Keep the ball and wait for an opening."),
         new((int)Tempo.Normal, "Normal", "Mix it up."),
         new((int)Tempo.Fast, "Fast", "Move the ball forward quickly: more chances both ways."),
     ];
-    public IReadOnlyList<Choice> Lines { get; } =
+    public IReadOnlyList<Choice> Lines { get; } = AllLines;
+    /// <summary>Shared with the match centre.</summary>
+    public static IReadOnlyList<Choice> AllLines { get; } =
     [
         new((int)DefensiveLine.Deep, "Deep", "Defend near your own box: little space behind."),
         new((int)DefensiveLine.Normal, "Normal", "A standard line."),
