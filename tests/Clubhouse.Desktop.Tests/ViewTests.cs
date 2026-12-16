@@ -203,14 +203,14 @@ public sealed class ViewTests : IDisposable
         shell.Career.SelectedSubTab = 0;
         Snapshot(window, "career");
         shell.NavigateTo("Match centre");
-        Shown<PlaceholderView>(window);
+        Shown<MatchCentreView>(window);
 
         // Keyboard: 1 opens Home, Alt+Left goes back; a narrow window shows the icon rail
         Assert.True(ShellView.Handle(shell, Avalonia.Input.Key.D1, Avalonia.Input.KeyModifiers.None, typing: false));
         Shown<HomeView>(window);
         Assert.False(ShellView.Handle(shell, Avalonia.Input.Key.D2, Avalonia.Input.KeyModifiers.None, typing: true));
         Assert.True(ShellView.Handle(shell, Avalonia.Input.Key.Left, Avalonia.Input.KeyModifiers.Alt, typing: true));
-        Shown<PlaceholderView>(window);
+        Shown<MatchCentreView>(window);
         window.Width = 1024;
         Dispatcher.UIThread.RunJobs();
         Assert.True(shell.IsRail);
@@ -221,6 +221,58 @@ public sealed class ViewTests : IDisposable
         shell.MainMenuCommand.Execute(null);
         Shown<StartView>(window);
         Assert.NotEmpty(Assert.IsType<StartViewModel>(main.Current).Saves);
+
+        window.Close();
+        Assert.True(_sink.Problems.Count == 0, string.Join(Environment.NewLine, _sink.Problems.Distinct()));
+    }
+
+    [AvaloniaFact(DisplayName = "Match centre: kick-off, the live match with a substitution and a tactic change, and full-time bind in the real window")]
+    public async Task Match_centre_live()
+    {
+        using var main = new MainViewModel(new CareerStore(_root), new AvaloniaDispatcher());
+        var window = new MainWindow { DataContext = main, Width = 1440, Height = 900 };
+        window.Show();
+        Shown<StartView>(window);
+        await Assert.IsType<StartViewModel>(main.Current).StartCareerCommand.ExecuteAsync(null);
+        Shown<ShellView>(window);
+        var shell = Assert.IsType<ShellViewModel>(main.Current);
+        var match = shell.MatchCentre;
+
+        // Continue until it stops at kick-off: the match centre shows both teams
+        for (int i = 0; i < 40 && !match.IsReady; i++)
+        {
+            if (shell.SelectedPage == shell.MatchCentre) shell.SelectedPage = shell.Home;
+            await shell.ContinueCommand.ExecuteAsync(null);
+            while (shell.IsBusy) await Task.Delay(10);
+        }
+        Assert.True(match.IsReady);
+        var view = Shown<MatchCentreView>(window);
+        Assert.Equal(11, match.HomeTeam.Count);
+        Snapshot(window, "match-ready");
+
+        // Live: a few minutes, a substitution and a tactic change, then the rest at once
+        match.KickOffCommand.Execute(null);
+        Assert.True(shell.IsMatchLive);
+        Assert.False(shell.ContinueCommand.CanExecute(null));
+        match.IsRunning = false; // the test plays the minutes itself
+        for (int i = 0; i < 30; i++) { match.IsRunning = true; await match.Tick(); match.IsRunning = false; }
+        match.PickedOff = match.OffChoices[^1];
+        match.PickedOn = match.OnChoices[0];
+        match.SubstituteCommand.Execute(null);
+        match.PickedPressing = match.Pressings[2];
+        match.ApplyTacticCommand.Execute(null);
+        match.IsRunning = true;
+        await match.Tick();
+        Dispatcher.UIThread.RunJobs();
+        Assert.True(view.FindControl<ItemsControl>("Commentary")!.ItemCount > 0);
+        Assert.Equal(11, view.FindControl<ItemsControl>("OnPitch")!.ItemCount);
+        Snapshot(window, "match-live");
+
+        await match.SkipToEndCommand.ExecuteAsync(null);
+        while (shell.IsBusy) await Task.Delay(10);
+        Assert.False(shell.IsMatchLive);
+        Assert.Equal("last", match.Mode);
+        Snapshot(window, "match-full-time");
 
         window.Close();
         Assert.True(_sink.Problems.Count == 0, string.Join(Environment.NewLine, _sink.Problems.Distinct()));

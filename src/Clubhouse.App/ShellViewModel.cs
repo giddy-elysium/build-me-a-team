@@ -4,6 +4,7 @@ using Clubhouse.Core.Clubs;
 using Clubhouse.Core.Domain;
 using Clubhouse.Core.Generation;
 using Clubhouse.Core.Sessions;
+using Clubhouse.Core.Simulation;
 using Clubhouse.Data;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -47,6 +48,7 @@ public sealed partial class ShellViewModel : ViewModelBase, IDisposable
         Board = new BoardViewModel();
         Tables = new TablesViewModel();
         Fixtures = new FixturesViewModel();
+        MatchCentre = new MatchCentreViewModel(this);
         Career = new CareerViewModel(this);
         Saves = new SavesViewModel(this, game);
 
@@ -72,8 +74,7 @@ public sealed partial class ShellViewModel : ViewModelBase, IDisposable
             new("Competition", Area.Competition, [
                 Item("Tables", "Icon.Tables", Area.Competition, Tables),
                 Item("Fixtures", "Icon.Fixtures", Area.Competition, Fixtures),
-                Item("Match centre", "Icon.MatchCentre", Area.Competition, new PlaceholderViewModel("Match centre",
-                    "Watch your matches live, with substitutions and tactic changes.", "This screen arrives with live matches (slice S3c)."))]),
+                Item("Match centre", "Icon.MatchCentre", Area.Competition, MatchCentre)]),
             new("You", Area.You, [
                 Item("Career and jobs", "Icon.Career", Area.You, Career),
                 Item("Saves", "Icon.Save", Area.You, Saves)]),
@@ -82,6 +83,7 @@ public sealed partial class ShellViewModel : ViewModelBase, IDisposable
         foreach (var item in Items) item.Open = new RelayCommand(() => Navigate(item.Page));
         _selected = Items[0];
         _selected.IsSelected = true;
+        _game.AutosaveFailed += error => _ui.Post(() => Status = $"Autosave failed: {error}");
         Refresh();
     }
 
@@ -99,6 +101,7 @@ public sealed partial class ShellViewModel : ViewModelBase, IDisposable
     public BoardViewModel Board { get; }
     public TablesViewModel Tables { get; }
     public FixturesViewModel Fixtures { get; }
+    public MatchCentreViewModel MatchCentre { get; }
     public CareerViewModel Career { get; }
     public SavesViewModel Saves { get; }
     public IReadOnlyList<NavGroup> Groups { get; }
@@ -142,16 +145,35 @@ public sealed partial class ShellViewModel : ViewModelBase, IDisposable
     [ObservableProperty] public partial bool IsRail { get; set; }
 
     [ObservableProperty, NotifyCanExecuteChangedFor(nameof(ContinueCommand), nameof(SaveCommand), nameof(MainMenuCommand))]
+    [NotifyPropertyChangedFor(nameof(IsLocked), nameof(PageEnabled))]
     public partial bool IsBusy { get; set; }
 
-    partial void OnIsBusyChanged(bool value)
+    /// <summary>
+    /// A match is being watched live. It reads the world as it plays, so no other command runs until the final
+    /// whistle: Continue, saving and the other pages' actions wait; you can still look around.
+    /// </summary>
+    [ObservableProperty, NotifyCanExecuteChangedFor(nameof(ContinueCommand), nameof(SaveCommand), nameof(MainMenuCommand))]
+    [NotifyPropertyChangedFor(nameof(IsLocked), nameof(PageEnabled))]
+    public partial bool IsMatchLive { get; set; }
+
+    /// <summary>Nothing that changes the world may start: a command is running, or a match is live.</summary>
+    public bool IsLocked => IsBusy || IsMatchLive;
+    /// <summary>The page on screen can be used: nothing is running, and during a live match only the match centre.</summary>
+    public bool PageEnabled => !IsBusy && (!IsMatchLive || SelectedPage == MatchCentre);
+
+    partial void OnIsBusyChanged(bool value) => LockChanged();
+    partial void OnIsMatchLiveChanged(bool value) => LockChanged();
+
+    void LockChanged()
     {
         Inbox.ApproveCommand.NotifyCanExecuteChanged();
         Inbox.RejectCommand.NotifyCanExecuteChanged();
+        MatchCentre.KickOffCommand.NotifyCanExecuteChanged();
+        MatchCentre.InstantResultCommand.NotifyCanExecuteChanged();
         Saves.Refreshed();
     }
 
-    bool NotBusy() => !IsBusy;
+    bool NotBusy() => !IsLocked;
 
     // ---------------------------------------------------------------- navigation
 
@@ -177,6 +199,7 @@ public sealed partial class ShellViewModel : ViewModelBase, IDisposable
         _selected = item;
         item.IsSelected = true;
         OnPropertyChanged(nameof(SelectedPage));
+        OnPropertyChanged(nameof(PageEnabled));
         OnPropertyChanged(nameof(SelectedNav));
         OnPropertyChanged(nameof(Breadcrumb));
         BackCommand.NotifyCanExecuteChanged();
@@ -217,6 +240,8 @@ public sealed partial class ShellViewModel : ViewModelBase, IDisposable
     /// <summary>Run one command on the worker, then refresh every screen.</summary>
     public async Task<CommandResult> Execute(GameCommand command)
     {
+        if (IsMatchLive && command is not PlayMatch)
+            return CommandResult.Fail("Your match is live: finish it in the match centre first.");
         IsBusy = true;
         try
         {
@@ -254,51 +279,77 @@ public sealed partial class ShellViewModel : ViewModelBase, IDisposable
         Scouting.SelectedSubTab = 0;
     }
 
-    /// <summary>Continue until something needs you. The date in the top bar moves as the days pass.</summary>
+    /// <summary>
+    /// Continue until something needs you, or your next match kicks off. The date in the top bar moves as the days
+    /// pass. With your match waiting, Continue first opens the match centre (kick off there, or take the result);
+    /// pressed again on the match centre, it takes the result and carries on.
+    /// </summary>
     [RelayCommand(CanExecute = nameof(NotBusy))]
     async Task Continue()
     {
         Status = null;
+        if (World.MatchesPending && GameSimulator.PlayerFixtureToday(World) is not null && SelectedPage != MatchCentre)
+        {
+            Navigate(MatchCentre);
+            Status = "Your match is waiting: kick off, or get the result.";
+            return;
+        }
         var sim = _game.Session.Simulator;
         void OnDay() { var d = sim.World.Date; _ui.Post(() => DateText = Format.Date(d)); }
         sim.DayAdvanced += OnDay;
-        try { await Execute(new ContinueCommand()); }
+        try { await Execute(new ContinueCommand(StopForMatches: true)); }
         finally { sim.DayAdvanced -= OnDay; }
 
         var stop = _game.Session.LastContinue;
         if (stop is null) return;
-        Status = stop.StoppedOn.Count == 0 ? $"{stop.DaysAdvanced} days passed." : $"{stop.DaysAdvanced} days. {stop.Reason}";
+        Status = stop.StoppedOn.Count == 0 && stop.Match is null ? $"{stop.DaysAdvanced} days passed." : $"{stop.DaysAdvanced} days. {stop.Reason}";
         if (_game.LastAutosaveError is { } err) Status += $" Autosave failed: {err}";
-        if (stop.StoppedOn.Count > 0)
+        if (stop.Match is not null) Navigate(MatchCentre);
+        else if (stop.StoppedOn.Count > 0)
         {
             Navigate(Inbox);
             Inbox.Select(stop.StoppedOn[0].Id);
         }
     }
 
-    /// <summary>Save under the name typed on the Saves page, or under today's game date.</summary>
+    /// <summary>
+    /// Save under the name typed on the Saves page, or under today's game date. Only the snapshot holds the game up;
+    /// the file is written, checked and swapped in while you play on.
+    /// </summary>
     [RelayCommand(CanExecute = nameof(NotBusy))]
     async Task Save()
     {
         string name = new([.. SaveName.Trim().Select(c => char.IsAsciiLetterOrDigit(c) ? c : '-')]);
         name = name.Trim('-');
         if (name.Length == 0) name = World.Date.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);
+        Task<SaveMeta> writing;
         IsBusy = true;
         try
         {
-            var meta = await _worker.Run(() => _game.Save(name));
-            Status = $"Saved as \"{name}\" ({Format.ShortDate(meta.GameDate)}).";
+            writing = await _worker.Run(() => _game.BeginSave(name));
+            Status = $"Saving as \"{name}\"...";
             SaveName = "";
         }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException or SaveFormatException or ArgumentException)
+        catch (ArgumentException e)
         {
             Status = $"Not saved: {e.Message}";
+            return;
         }
         finally
         {
-            Saves.Refresh(World);
             IsBusy = false;
         }
+        try
+        {
+            var meta = await writing;
+            Status = $"Saved as \"{name}\" ({Format.ShortDate(meta.GameDate)}).";
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or SaveFormatException)
+        {
+            Status = $"Not saved: {e.Message}";
+        }
+        // The list reads the save files only; with a command running it waits for the next refresh.
+        if (!IsBusy) Saves.Refresh(World);
     }
 
     [RelayCommand(CanExecute = nameof(NotBusy))]
@@ -345,7 +396,9 @@ public sealed partial class ShellViewModel : ViewModelBase, IDisposable
         foreach (var d in CalendarEvents.Week(w)) Week.Add(d);
         var next = CalendarEvents.Between(w, w.Date.AddDays(1), w.Date.AddDays(60))
             .FirstOrDefault(e => e.Kind is CalendarKind.Match or CalendarKind.Deadline);
-        ContinueHint = next is null ? "Until something needs you" : $"Next: {next.Title}, {next.DayText} {next.Date.Day}";
+        ContinueHint = w.MatchesPending && GameSimulator.PlayerFixtureToday(w) is { } today
+            ? $"Kick-off: {w.Club(today.Home).ShortName} v {w.Club(today.Away).ShortName}"
+            : next is null ? "Until something needs you" : $"Next: {next.Title}, {next.DayText} {next.Date.Day}";
 
         foreach (var p in Pages) p.Refresh(w);
     }

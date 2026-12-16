@@ -27,9 +27,25 @@ public sealed class GameSimulator(World world, SimulationOptions? options = null
 
     public void AdvanceDays(int days) { for (int i = 0; i < days; i++) AdvanceDay(); }
 
+    /// <summary>
+    /// Simulate one day. If the day before was left with its matches unplayed (Continue stopped for the player's
+    /// match), those are played first.
+    /// </summary>
     public void AdvanceDay()
     {
+        if (World.MatchesPending) FinishDay();
+        BeginDay();
+        FinishDay();
+    }
+
+    /// <summary>
+    /// The first half of a day, up to kick-off: the date moves on and everything before the matches runs (jobs,
+    /// recovery, the market, delegates). Leaves <see cref="World.MatchesPending"/> set until <see cref="FinishDay"/>.
+    /// </summary>
+    public void BeginDay()
+    {
         var w = World;
+        if (w.MatchesPending) throw new InvalidOperationException("Today's matches have not been played yet.");
         w.Date = w.Date.AddDays(1);
         var d = w.Date;
         w.ClubDays += w.Clubs.Count;
@@ -80,9 +96,22 @@ public sealed class GameSimulator(World world, SimulationOptions? options = null
         // 5b. Jobs market (vacancy decisions, offers) and the player's delegates (decision expiry, tomorrow's team).
         ManagerMarket.Daily(w);
         Delegates.Daily(w);
+        w.MatchesPending = true;
+    }
+
+    /// <summary>
+    /// The second half of a day: today's matches, then the weekly reviews. <paramref name="playerOrders"/> are the
+    /// changes the player made while watching their match live; they are applied at the steps they were made.
+    /// </summary>
+    public void FinishDay(IReadOnlyList<MatchOrder>? playerOrders = null)
+    {
+        var w = World;
+        if (!w.MatchesPending) throw new InvalidOperationException("The day has not begun: there are no matches waiting.");
+        var d = w.Date;
 
         // 6–7. Matches.
-        PlayMatches(d);
+        PlayMatches(d, playerOrders);
+        w.MatchesPending = false;
 
         // 8. Weekly: board confidence, AI staff vacancies; the player's vacancy reminders on Mondays.
         if (d.DayOfWeek == DayOfWeek.Sunday)
@@ -141,7 +170,7 @@ public sealed class GameSimulator(World world, SimulationOptions? options = null
         w.Ledger.Run($"board-month:{month}", () => BoardRoom.MonthEnd(w));
     }
 
-    private void PlayMatches(DateOnly d)
+    private void PlayMatches(DateOnly d, IReadOnlyList<MatchOrder>? playerOrders)
     {
         var w = World;
         var today = new List<Fixture>();
@@ -152,11 +181,13 @@ public sealed class GameSimulator(World world, SimulationOptions? options = null
         // engine reads only), so it can run in parallel without affecting results; application is serial in ID order.
         var sheets = today.Select(f => (Home: Delegates.PickTeam(w, w.Club(f.Home), d), Away: Delegates.PickTeam(w, w.Club(f.Away), d))).ToArray();
         var results = new MatchResult[today.Count];
+        var playerClub = w.Career?.Club;
         void Sim(int i)
         {
             var f = today[i];
-            var engine = new MatchEngine(sheets[i].Home, sheets[i].Away, Rng.For(w.Seed, "match", f.Id.Value),
-                                         maxSubs: w.Competition(f.Competition).Rules.MaxSubstitutions);
+            var engine = CreateEngine(w, f, sheets[i].Home, sheets[i].Away);
+            if (playerOrders is { Count: > 0 } && playerClub is { } pc && (f.Home == pc || f.Away == pc))
+                foreach (var order in playerOrders) engine.Schedule(f.Home == pc ? 0 : 1, order);
             results[i] = engine.SimulateInstant();
         }
         if (_options.ParallelMatches) Parallel.For(0, today.Count, Sim);
@@ -170,8 +201,20 @@ public sealed class GameSimulator(World world, SimulationOptions? options = null
         }
     }
 
+    /// <summary>The engine for one fixture: its own random stream, so a match plays the same live, instantly and in a replay.</summary>
+    public static MatchEngine CreateEngine(World w, Fixture f, TeamSheet home, TeamSheet away)
+        => new(home, away, Rng.For(w.Seed, "match", f.Id.Value), maxSubs: w.Competition(f.Competition).Rules.MaxSubstitutions);
+
+    /// <summary>The player's unplayed fixture today, if their club plays today.</summary>
+    public static Fixture? PlayerFixtureToday(World w)
+        => w.Career?.Club is { } club ? w.Fixtures.FirstOrDefault(f => f.Date == w.Date && !f.Played && (f.Home == club || f.Away == club)) : null;
+
     /// <summary>Advance until the given date (inclusive).</summary>
-    public void AdvanceTo(DateOnly date) { while (World.Date < date) AdvanceDay(); }
+    public void AdvanceTo(DateOnly date)
+    {
+        while (World.Date < date) AdvanceDay();
+        if (World.MatchesPending) FinishDay();
+    }
 
     /// <summary>Advance through one full season cycle: from the current date to the next 1 July.</summary>
     public void AdvanceSeason()

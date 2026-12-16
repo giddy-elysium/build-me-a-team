@@ -26,13 +26,17 @@ public sealed class GameSession
     /// <summary>Raised after every command, with the line to append to the journal.</summary>
     public event Action<JournalEntry>? CommandRecorded;
 
-    /// <summary>Raised after a command that moved time into a new week (Monday to Sunday) since the last autosave.</summary>
+    /// <summary>
+    /// Raised after a command that moved time into a new week (Monday to Sunday) since the last autosave, and when
+    /// Continue has stopped at kick-off of the player's match (so a match watched live can be gone back to).
+    /// </summary>
     public event Action<World>? AutosaveDue;
 
     /// <summary>The result of the most recent Continue, with the inbox items it stopped on.</summary>
     public ContinueResult? LastContinue { get; internal set; }
 
     private long _lastAutosaveWeek;
+    private DateOnly? _lastMatchAutosave;
 
     /// <summary>Run a player command and record it. Failed commands are recorded too: they replay the same way.</summary>
     public CommandResult Execute(GameCommand command)
@@ -40,18 +44,21 @@ public sealed class GameSession
         var entry = new JournalEntry(World.Date, command);
         var result = command.Run(this);
         CommandRecorded?.Invoke(entry);
-        if (command.AdvancesTime && Week(World.Date) != _lastAutosaveWeek)
+        bool newWeek = Week(World.Date) != _lastAutosaveWeek;
+        bool beforeMatch = World.MatchesPending && _lastMatchAutosave != World.Date;
+        if (command.AdvancesTime && (newWeek || beforeMatch))
         {
             _lastAutosaveWeek = Week(World.Date);
+            if (World.MatchesPending) _lastMatchAutosave = World.Date;
             AutosaveDue?.Invoke(World);
         }
         return result;
     }
 
-    /// <summary>Continue until something needs the player.</summary>
-    public ContinueResult Continue(int maxDays = 400)
+    /// <summary>Continue until something needs the player (and, with <paramref name="stopForMatches"/>, at kick-off of their matches).</summary>
+    public ContinueResult Continue(int maxDays = 400, bool stopForMatches = false)
     {
-        Execute(new ContinueCommand(maxDays));
+        Execute(new ContinueCommand(maxDays, stopForMatches));
         return LastContinue!;
     }
 

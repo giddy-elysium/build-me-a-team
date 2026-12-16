@@ -240,10 +240,8 @@ public class AppTests
         Assert.Single(shell.Items, i => i.IsSelected && i.Page == shell.Calendar);
         Assert.False(shell.Jump(10));
 
-        // The one page without a screen yet says what it is for
-        var later = Assert.Single(shell.Items, i => i.Page is PlaceholderViewModel);
-        Assert.Equal("Match centre", later.Title);
-        Assert.Contains("S3c", ((PlaceholderViewModel)later.Page).Arrives, StringComparison.Ordinal);
+        // Every page has its screen: the last one to arrive was the match centre (S3c)
+        Assert.Same(shell.MatchCentre, Assert.Single(shell.Items, i => i.Title == "Match centre").Page);
     }
 
     [Fact(DisplayName = "Shell: the top bar takes the club's kit with readable text, and shows the week and what Continue will reach")]

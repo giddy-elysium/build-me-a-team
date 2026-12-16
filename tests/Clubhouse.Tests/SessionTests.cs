@@ -1,5 +1,6 @@
 using Clubhouse.Core.Domain;
 using Clubhouse.Core.Generation;
+using Clubhouse.Core.Match;
 using Clubhouse.Core.Sessions;
 
 namespace Clubhouse.Tests;
@@ -12,6 +13,7 @@ public class SessionTests
         new StartCareer(3, "Sam", "Reid", 2500),
         new StartCareer(null),
         new ContinueCommand(30),
+        new ContinueCommand(30, StopForMatches: true),
         new AdvanceDays(2),
         new ApplyForJob(7),
         new ResolveDecision(12, true),
@@ -30,6 +32,8 @@ public class SessionTests
         new ExpandStand(StandSide.West, 1_500),
         new MarkRead(0),
         new RenewContract(47, 2_000, 3),
+        new PlayMatch(),
+        new PlayMatch([MatchOrder.Sub(47, 12, 30), MatchOrder.Change(60, new Tactic(Formation.F433, Pressing.High, Tempo.Fast, DefensiveLine.High))]),
     ];
 
     [Theory(DisplayName = "Every command round-trips through the journal's JSON")]
@@ -50,6 +54,8 @@ public class SessionTests
     {
         string json = new JournalEntry(new DateOnly(2027, 1, 31), new ContinueCommand(400)).ToJson();
         Assert.Equal("""{"date":"2027-01-31","command":{"cmd":"continue","maxDays":400}}""", json);
+        Assert.Equal("""{"date":"2027-01-31","command":{"cmd":"play-match","orders":[{"tick":47,"off":12,"on":30}]}}""",
+            new JournalEntry(new DateOnly(2027, 1, 31), new PlayMatch([MatchOrder.Sub(47, 12, 30)])).ToJson());
         Assert.Throws<FormatException>(() => JournalEntry.FromJson("null"));
     }
 

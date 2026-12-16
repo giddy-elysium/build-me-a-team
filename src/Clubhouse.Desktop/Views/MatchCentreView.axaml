@@ -1,0 +1,141 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Clubhouse.App"
+             xmlns:c="using:Clubhouse.Desktop.Controls"
+             x:Class="Clubhouse.Desktop.Views.MatchCentreView"
+             x:DataType="vm:MatchCentreViewModel">
+  <UserControl.Styles>
+    <Style Selector="ComboBox"><Setter Property="HorizontalAlignment" Value="Stretch" /></Style>
+    <Style Selector="TextBlock.line.goal"><Setter Property="FontWeight" Value="SemiBold" /><Setter Property="Foreground" Value="{StaticResource Brush.green-700}" /></Style>
+    <Style Selector="TextBlock.line.bad"><Setter Property="Foreground" Value="{StaticResource Brush.red-600}" /></Style>
+    <Style Selector="TextBlock.line.warn"><Setter Property="Foreground" Value="{StaticResource Brush.amber-700}" /></Style>
+    <Style Selector="TextBlock.line.info"><Setter Property="Foreground" Value="{StaticResource Brush.blue-600}" /></Style>
+  </UserControl.Styles>
+  <DockPanel>
+    <StackPanel DockPanel.Dock="Top" Spacing="4" Margin="0,0,0,16">
+      <TextBlock Classes="section-title" Text="{Binding Headline}" />
+      <TextBlock Classes="body muted" Text="{Binding Detail}" TextWrapping="Wrap" />
+    </StackPanel>
+
+    <!-- Kick-off is waiting: the two teams, and the two ways to play it -->
+    <StackPanel DockPanel.Dock="Top" Spacing="16" IsVisible="{Binding IsReady}">
+      <StackPanel Orientation="Horizontal" Spacing="12">
+        <Button Name="KickOff" Classes="primary" Content="Kick off" Command="{Binding KickOffCommand}" />
+        <Button Name="InstantResult" Classes="secondary" Content="Instant result" Command="{Binding InstantResultCommand}" />
+        <TextBlock Classes="small muted" Text="Speed" VerticalAlignment="Center" Margin="12,0,0,0" />
+        <ComboBox Name="Speed" Width="140" ItemsSource="{Binding Speeds}" SelectedItem="{Binding PickedSpeed}" PlaceholderText="Normal" />
+      </StackPanel>
+      <Grid ColumnDefinitions="*,20,*">
+        <Border Classes="card">
+          <StackPanel Spacing="6">
+            <TextBlock Classes="card-title" Text="{Binding HomeName}" />
+            <ItemsControl ItemsSource="{Binding HomeTeam}" />
+          </StackPanel>
+        </Border>
+        <Border Grid.Column="2" Classes="card">
+          <StackPanel Spacing="6">
+            <TextBlock Classes="card-title" Text="{Binding AwayName}" />
+            <ItemsControl ItemsSource="{Binding AwayTeam}" />
+          </StackPanel>
+        </Border>
+      </Grid>
+    </StackPanel>
+
+    <Border DockPanel.Dock="Top" Classes="note" Margin="0,0,0,12" c:Kind.Class="{Binding FeedbackKind}" IsVisible="{Binding HasFeedback}">
+      <TextBlock Text="{Binding Feedback}" />
+    </Border>
+
+    <!-- Live, or your last match: scoreboard, statistics and commentary; live adds the touchline -->
+    <Grid ColumnDefinitions="3*,20,2*" IsVisible="{Binding ShowsMatch}">
+      <DockPanel>
+        <Border DockPanel.Dock="Top" Classes="hero" Margin="0,0,0,16">
+          <Grid ColumnDefinitions="*,Auto,*">
+            <TextBlock Classes="hero-title on-chrome" Text="{Binding HomeName}" HorizontalAlignment="Right" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+            <StackPanel Grid.Column="1" Margin="24,0" HorizontalAlignment="Center">
+              <TextBlock Name="Score" Classes="hero-title on-chrome" Text="{Binding Score}" HorizontalAlignment="Center" />
+              <TextBlock Name="Clock" Classes="small on-chrome-muted" Text="{Binding Clock}" HorizontalAlignment="Center" />
+            </StackPanel>
+            <TextBlock Grid.Column="2" Classes="hero-title on-chrome" Text="{Binding AwayName}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+          </Grid>
+        </Border>
+        <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Spacing="12" Margin="0,0,0,12" IsVisible="{Binding IsLive}">
+          <Button Name="Pause" Classes="secondary sm" Content="{Binding PauseText}" Command="{Binding PauseCommand}" />
+          <Button Name="SkipToEnd" Classes="secondary sm" Content="Skip to full-time" Command="{Binding SkipToEndCommand}" />
+          <TextBlock Classes="small muted" Text="Speed" VerticalAlignment="Center" />
+          <ComboBox Width="140" ItemsSource="{Binding Speeds}" SelectedItem="{Binding PickedSpeed}" />
+        </StackPanel>
+        <Border Classes="card" Padding="12">
+          <ScrollViewer>
+            <ItemsControl Name="Commentary" ItemsSource="{Binding Commentary}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="vm:CommentaryLine">
+                  <Grid ColumnDefinitions="56,*" Margin="0,3">
+                    <TextBlock Classes="small muted" Text="{Binding Clock}" />
+                    <TextBlock Grid.Column="1" Classes="body line" c:Kind.Class="{Binding Kind}" Text="{Binding Text}" TextWrapping="Wrap" />
+                  </Grid>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </ScrollViewer>
+        </Border>
+      </DockPanel>
+
+      <ScrollViewer Grid.Column="2">
+        <StackPanel Spacing="16">
+          <Border Classes="card">
+            <StackPanel Spacing="8">
+              <TextBlock Classes="card-title" Text="Statistics" />
+              <ItemsControl Name="Stats" ItemsSource="{Binding Stats}">
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate x:DataType="vm:MatchStatRow">
+                    <Grid ColumnDefinitions="60,*,60" Margin="0,4">
+                      <TextBlock Classes="body-strong" Text="{Binding Home}" />
+                      <StackPanel Grid.Column="1" Spacing="3">
+                        <TextBlock Classes="caption muted" Text="{Binding Name}" HorizontalAlignment="Center" />
+                        <ProgressBar Minimum="0" Maximum="1" Value="{Binding HomeShare}" Height="4" MinWidth="0" />
+                      </StackPanel>
+                      <TextBlock Grid.Column="2" Classes="body-strong" Text="{Binding Away}" HorizontalAlignment="Right" />
+                    </Grid>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+            </StackPanel>
+          </Border>
+
+          <!-- The touchline: your players, substitutions and the tactic (live only) -->
+          <Border Classes="card" IsVisible="{Binding IsLive}">
+            <StackPanel Spacing="8">
+              <TextBlock Classes="card-title" Text="On the pitch" />
+              <ItemsControl Name="OnPitch" ItemsSource="{Binding OnPitch}">
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate x:DataType="vm:PitchPlayer">
+                    <Grid ColumnDefinitions="56,*,Auto" Margin="0,2">
+                      <Border Classes="pos" HorizontalAlignment="Left" c:Kind.Class="{Binding PositionClass}"><TextBlock Text="{Binding Position}" /></Border>
+                      <TextBlock Grid.Column="1" Classes="body" Text="{Binding Name}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                      <Border Grid.Column="2" Classes="chip" c:Kind.Class="{Binding FitnessKind}"><TextBlock Text="{Binding Fitness}" /></Border>
+                    </Grid>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+              <TextBlock Classes="small muted" Text="{Binding SubsText}" />
+              <ComboBox Name="SubOff" ItemsSource="{Binding OffChoices}" SelectedItem="{Binding PickedOff}" PlaceholderText="Player to take off" />
+              <ComboBox Name="SubOn" ItemsSource="{Binding OnChoices}" SelectedItem="{Binding PickedOn}" PlaceholderText="Substitute to bring on" />
+              <Button Name="Substitute" Classes="primary sm" Content="Make the substitution" Command="{Binding SubstituteCommand}" />
+            </StackPanel>
+          </Border>
+          <Border Classes="card" IsVisible="{Binding IsLive}">
+            <StackPanel Spacing="8">
+              <TextBlock Classes="card-title" Text="Tactic" />
+              <TextBlock Classes="small muted" Text="{Binding CurrentTactic}" TextWrapping="Wrap" />
+              <ComboBox Name="Formation" ItemsSource="{Binding Formations}" SelectedItem="{Binding PickedFormation}" />
+              <ComboBox ItemsSource="{Binding Pressings}" SelectedItem="{Binding PickedPressing}" />
+              <ComboBox ItemsSource="{Binding Tempos}" SelectedItem="{Binding PickedTempo}" />
+              <ComboBox ItemsSource="{Binding Lines}" SelectedItem="{Binding PickedLine}" />
+              <Button Name="ApplyTactic" Classes="secondary sm" Content="Change the tactic" Command="{Binding ApplyTacticCommand}" />
+            </StackPanel>
+          </Border>
+        </StackPanel>
+      </ScrollViewer>
+    </Grid>
+  </DockPanel>
+</UserControl>

@@ -12,6 +12,11 @@ public sealed class World
     public required ulong Seed { get; init; }
     public DateOnly Date;
     public int SeasonYear;  // 2026 = season 2026/27
+    /// <summary>
+    /// Today has begun but its matches are not played yet: Continue stopped before the player's match so it can be
+    /// watched live. The next day-advancing command plays them first (see <c>GameSimulator.FinishDay</c>).
+    /// </summary>
+    public bool MatchesPending;
 
     public readonly List<Club> Clubs = [];
     public readonly List<Player?> Players = [];      // index = PersonId.Value (managers share the ID space, slot is null here)

@@ -15,7 +15,7 @@ public static class WorldHash
     {
         var h = new WorldHasher();
         h.Add(w.Seed); h.Add(w.Date.DayNumber); h.Add(w.SeasonYear); h.Add(w.FixtureIdCounter);
-        h.Add(w.ManagerlessClubDays); h.Add(w.ClubDays);
+        h.Add(w.ManagerlessClubDays); h.Add(w.ClubDays); h.Add(w.MatchesPending);
         h.Add(w.Ledger.Count);
         foreach (var k in w.Ledger.Keys) h.Add(k);
 

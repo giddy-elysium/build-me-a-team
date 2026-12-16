@@ -1,4 +1,5 @@
 using Clubhouse.Core.Clubs;
+using Clubhouse.Core.Competition;
 using Clubhouse.Core.Domain;
 using Clubhouse.Core.Generation;
 using Clubhouse.Core.Random;
@@ -6,9 +7,12 @@ using Clubhouse.Core.Simulation;
 
 namespace Clubhouse.Core.Careers;
 
-public sealed record ContinueResult(int DaysAdvanced, IReadOnlyList<InboxItem> StoppedOn)
+/// <param name="Match">Set when Continue stopped at kick-off of the player's match (<see cref="World.MatchesPending"/> is set).</param>
+public sealed record ContinueResult(int DaysAdvanced, IReadOnlyList<InboxItem> StoppedOn, Fixture? Match = null, string? MatchTitle = null)
 {
-    public string Reason => StoppedOn.Count == 0 ? "Reached the day limit." : string.Join("; ", StoppedOn.Select(i => i.Title));
+    public string Reason => StoppedOn.Count == 0 && MatchTitle is null
+        ? "Reached the day limit."
+        : string.Join("; ", StoppedOn.Select(i => i.Title).Append(MatchTitle).OfType<string>());
 }
 
 /// <summary>Career-level player commands: start a career, apply for jobs, answer offers, and Continue.</summary>
@@ -102,17 +106,30 @@ public static class CareerCommands
 
     /// <summary>
     /// Continue: advance day by day until something needs the player (a decision, board feedback, an offer...)
-    /// or the day limit is reached. Delegated, low-importance items never stop time.
+    /// or the day limit is reached. Delegated, low-importance items never stop time. With
+    /// <paramref name="stopForMatches"/>, it also stops at kick-off on the player's match days, with the day begun
+    /// and its matches unplayed, so the match can be watched live. A match left waiting is played first.
     /// </summary>
-    public static ContinueResult Continue(GameSimulator sim, int maxDays = 400)
+    public static ContinueResult Continue(GameSimulator sim, int maxDays = 400, bool stopForMatches = false)
     {
-        var career = sim.World.Career ?? throw new InvalidOperationException("No player career.");
+        var w = sim.World;
+        var career = w.Career ?? throw new InvalidOperationException("No player career.");
+        List<InboxItem> NewStops(int from) => [.. career.Inbox.Skip(from).Where(i => i.StopsTime)];
+
+        if (w.MatchesPending)
+        {
+            int before = career.Inbox.Count;
+            sim.FinishDay();
+            if (NewStops(before) is { Count: > 0 } stops) return new ContinueResult(0, stops);
+        }
         for (int day = 1; day <= maxDays; day++)
         {
             int before = career.Inbox.Count;
-            sim.AdvanceDay();
-            var stops = career.Inbox.Skip(before).Where(i => i.StopsTime).ToList();
-            if (stops.Count > 0) return new ContinueResult(day, stops);
+            sim.BeginDay();
+            if (stopForMatches && GameSimulator.PlayerFixtureToday(w) is { } match)
+                return new ContinueResult(day, NewStops(before), match, $"Match day: {w.Club(match.Home).Name} v {w.Club(match.Away).Name}");
+            sim.FinishDay();
+            if (NewStops(before) is { Count: > 0 } stops) return new ContinueResult(day, stops);
         }
         return new ContinueResult(maxDays, []);
     }

@@ -31,6 +31,12 @@ public sealed class CareerStore(string root, Func<DateTime>? utcNow = null)
 
     readonly Func<DateTime> _now = utcNow ?? (() => DateTime.UtcNow);
 
+    // Slots being written in the background, by full path: recovery must not delete their temporary files, and the
+    // next autosave must not pick them. Shared by every store in the process.
+    static readonly HashSet<string> Writing = new(StringComparer.OrdinalIgnoreCase);
+
+    static bool IsWriting(string slotPath) { lock (Writing) return Writing.Contains(Path.GetFullPath(slotPath)); }
+
     /// <summary><c>%LOCALAPPDATA%\Clubhouse</c>.</summary>
     public static string DefaultRoot => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Clubhouse");
 
@@ -104,12 +110,14 @@ public sealed class CareerStore(string root, Func<DateTime>? utcNow = null)
         var restored = new List<string>();
         foreach (var tmp in Directory.GetFiles(dir, "*" + Ext + ".tmp"))
         {
+            if (IsWriting(tmp[..^".tmp".Length])) continue;
             File.Delete(tmp);
             deleted.Add(Path.GetFileName(tmp));
         }
         foreach (var bak in Directory.GetFiles(dir, "*" + Ext + ".bak"))
         {
             string slot = bak[..^".bak".Length];
+            if (IsWriting(slot)) continue;
             bool missing = !File.Exists(slot);
             if (!missing && Readable(slot)) continue;
             if (!Readable(bak)) continue;
@@ -133,17 +141,41 @@ public sealed class CareerStore(string root, Func<DateTime>? utcNow = null)
     /// <summary>Save the world into a named slot (manual saves are <c>manual-&lt;name&gt;</c>).</summary>
     public SaveMeta Save(string careerId, string slot, World world, Action? beforeSwap = null)
     {
-        Recover(careerId);
-        string path = SlotPath(careerId, slot);
-        var meta = SaveFile.Write(world, path, NewSaveId(), _now(), beforeSwap);
-        if (File.Exists(path + RecoveredMarker)) File.Delete(path + RecoveredMarker);
-        return meta;
+        using var snapshot = Snapshot(world);
+        return Commit(careerId, slot, snapshot, beforeSwap);
+    }
+
+    /// <summary>Build a save of the world in memory, with a new save id (see <see cref="SaveFile.Snapshot"/>).</summary>
+    public SaveSnapshot Snapshot(World world, SaveTimings? timings = null) => SaveFile.Snapshot(world, NewSaveId(), _now(), timings);
+
+    /// <summary>Write a snapshot into a slot. Safe to run in the background: recovery leaves the slot alone meanwhile.</summary>
+    /// <param name="slot">The slot, or null for the next autosave slot (chosen when the write starts).</param>
+    public SaveMeta Commit(string careerId, string? slot, SaveSnapshot snapshot, Action? beforeSwap = null)
+    {
+        string path;
+        lock (Writing)
+        {
+            path = Path.GetFullPath(SlotPath(careerId, slot ?? NextAutosaveSlot(careerId)));
+            if (!Writing.Add(path)) throw new IOException($"{Path.GetFileName(path)} is already being saved.");
+        }
+        try
+        {
+            Recover(careerId);
+            var meta = SaveFile.Commit(snapshot, path, beforeSwap);
+            if (File.Exists(path + RecoveredMarker)) File.Delete(path + RecoveredMarker);
+            return meta;
+        }
+        finally
+        {
+            lock (Writing) Writing.Remove(path);
+        }
     }
 
     /// <summary>The slot the next autosave writes: an empty one, otherwise the oldest.</summary>
     public string NextAutosaveSlot(string careerId)
     {
         var existing = Enumerable.Range(1, AutosaveSlots).Select(i => $"autosave-{i}").ToList();
+        existing.RemoveAll(s => IsWriting(SlotPath(careerId, s)));
         foreach (var slot in existing) if (!File.Exists(SlotPath(careerId, slot))) return slot;
         return existing.OrderBy(s => SavedAt(SlotPath(careerId, s))).ThenBy(s => s, StringComparer.Ordinal).First();
     }

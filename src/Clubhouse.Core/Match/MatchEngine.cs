@@ -34,9 +34,11 @@ public sealed class MatchEngine
     private readonly Side[] _sides;
     private readonly Rng _rng;
     private readonly int _maxSubs;
-    private readonly Queue<Action<List<MatchEvent>>> _commands = new();
+    // Orders waiting for their tick, in the order they were given (orders for the same tick apply in that order).
+    private readonly List<(int Tick, Action<List<MatchEvent>> Apply)> _scheduled = [];
     private readonly Dictionary<PersonId, double> _finalFitness = [];
     private int _minute, _added;
+    private int _tick, _firstAdded, _secondAdded;
 
     // Calibration constants (tuned so an even match averages ~2.6 goals, ~12 shots and ~11 fouls per team).
     private const double ChanceBase = 0.27, FoulBase = 0.24, InjuryBase = 0.0012, FatigueBase = 0.20;
@@ -59,23 +61,60 @@ public sealed class MatchEngine
     }
 
     public int Minute => _minute;
+    /// <summary>Minutes of added time shown at the end of the current minute (0 in normal time).</summary>
+    public int Added => _added;
+
+    /// <summary>
+    /// Steps played so far. Step 0 is the kick-off; each later step is one minute of play, added time included, so
+    /// a match has 91 + the added minutes of both halves steps. An order given now applies at the start of step
+    /// <see cref="Tick"/>, the next one; a replay schedules it at that same step and gets the same match.
+    /// </summary>
+    public int Tick => _tick;
+    public bool IsFinished { get; private set; }
+
+    // ---------------------------------------------------------------- what the live screen shows
+
+    public TeamSheet Sheet(int side) => side == 0 ? _homeSheet : _awaySheet;
+    public Tactic TacticOf(int side) => _sides[side].Tactic;
+    public int SubsUsed(int side) => _sides[side].SubsUsed;
+    public int MaxSubs => _maxSubs;
+    /// <summary>Who is on the pitch now, in the slot they play, with their fitness.</summary>
+    public IReadOnlyList<(Player Player, Position Slot, double Fitness)> Players(int side)
+        => [.. _sides[side].Pitch.Select(p => (p.Player, p.Slot, p.Fitness))];
+    public IReadOnlyList<Player> Bench(int side) => [.. _sides[side].Bench];
+    /// <summary>The side may bring someone on now: substitutes and windows left, and somebody on the bench.</summary>
+    public bool CanSubstitute(int side) => !IsFinished && CanSub(_sides[side]) && _sides[side].Bench.Count > 0;
+
+    // ---------------------------------------------------------------- orders
 
     /// <summary>Queue a substitution (applied at the start of the next minute). Returns false if clearly invalid.</summary>
     public bool Substitute(int side, PersonId off, PersonId on)
     {
         var s = _sides[side];
-        if (s.SubsUsed >= _maxSubs || s.Pitch.All(p => p.Player.Id != off) || s.Bench.All(p => p.Id != on)) return false;
-        _commands.Enqueue(ev => DoSub(side, off, on, ev, "manager's decision"));
+        if (IsFinished || !CanSub(s) || s.Pitch.All(p => p.Player.Id != off) || s.Bench.All(p => p.Id != on)) return false;
+        Schedule(side, MatchOrder.Sub(_tick, off.Value, on.Value));
         return true;
     }
 
-    public void ChangeTactic(int side, Tactic tactic)
-        => _commands.Enqueue(ev =>
-        {
-            _sides[side].Tactic = tactic;
-            ev.Add(new MatchEvent((byte)_minute, (byte)_added, MatchEventKind.TacticChange, (sbyte)side, null, null, 0,
-                $"{tactic.Formation}, {tactic.Pressing} press, {tactic.Tempo} tempo, {tactic.Line} line"));
-        });
+    public void ChangeTactic(int side, Tactic tactic) => Schedule(side, MatchOrder.Change(_tick, tactic));
+
+    /// <summary>
+    /// Schedule an order at its step. Nothing is checked until the step comes: a substitution that is no longer
+    /// possible then (the player was sent off, no windows left) is skipped, the same way live and in a replay.
+    /// </summary>
+    public void Schedule(int side, MatchOrder order)
+    {
+        if (order.Tactic is { } t)
+            _scheduled.Add((order.Tick, ev =>
+            {
+                _sides[side].Tactic = t;
+                ev.Add(new MatchEvent((byte)_minute, (byte)_added, MatchEventKind.TacticChange, (sbyte)side, null, null, 0,
+                    $"{t.Formation}, {t.Pressing} press, {t.Tempo} tempo, {t.Line} line"));
+            }
+            ));
+        if (order is { Off: { } off, On: { } on })
+            _scheduled.Add((order.Tick, ev => DoSub(side, new PersonId(off), new PersonId(on), ev, "manager's decision")));
+    }
 
     public MatchResult SimulateInstant()
     {
@@ -89,31 +128,55 @@ public sealed class MatchEngine
         HomeSheet = _homeSheet, AwaySheet = _awaySheet, FinalFitness = _finalFitness,
     };
 
+    /// <summary>Every event to the final whistle (or from where <see cref="Step"/> left off).</summary>
     public IEnumerable<MatchEvent> Run()
     {
         var buf = new List<MatchEvent>(8);
-        yield return new MatchEvent(0, 0, MatchEventKind.KickOff, -1, null, null, 0, null);
-
-        int firstAdded = 1 + _rng.Next(0, 3), secondAdded = 2 + _rng.Next(0, 5);
-        for (int half = 0; half < 2; half++)
+        while (!IsFinished)
         {
-            int start = half == 0 ? 1 : 46, end = half == 0 ? 45 : 90, extra = half == 0 ? firstAdded : secondAdded;
-            for (int m = start; m <= end + extra; m++)
-            {
-                _minute = Math.Min(m, end); _added = m > end ? m - end : 0;
-                buf.Clear();
-                while (_commands.Count > 0) _commands.Dequeue()(buf);
-                SimulateMinute(buf);
-                foreach (var e in buf) yield return e;
-            }
-            if (half == 0)
-            {
-                foreach (var s in _sides) foreach (var p in s.Pitch) p.Fitness = Math.Min(100, p.Fitness + 4); // half-time recovery
-                yield return new MatchEvent(45, (byte)firstAdded, MatchEventKind.HalfTime, -1, null, null, 0, null);
-            }
+            buf.Clear();
+            Step(buf);
+            foreach (var e in buf) yield return e;
         }
-        foreach (var s in _sides) foreach (var p in s.Pitch) _finalFitness[p.Player.Id] = p.Fitness;
-        yield return new MatchEvent(90, (byte)secondAdded, MatchEventKind.FullTime, -1, null, null, 0, null);
+    }
+
+    /// <summary>Play one step (the kick-off, or one minute) and add its events to <paramref name="events"/>.</summary>
+    public void Step(List<MatchEvent> events)
+    {
+        if (IsFinished) throw new InvalidOperationException("The match is over.");
+        int step = _tick++;
+        if (step == 0)
+        {
+            events.Add(new MatchEvent(0, 0, MatchEventKind.KickOff, -1, null, null, 0, null));
+            _firstAdded = 1 + _rng.Next(0, 3); _secondAdded = 2 + _rng.Next(0, 5);
+            return;
+        }
+
+        int firstHalf = 45 + _firstAdded, last = firstHalf + 45 + _secondAdded;
+        int m = step <= firstHalf ? step : step - firstHalf + 45;
+        int end = step <= firstHalf ? 45 : 90;
+        _minute = Math.Min(m, end); _added = m > end ? m - end : 0;
+
+        for (int i = 0; i < _scheduled.Count;)
+        {
+            if (_scheduled[i].Tick > step) { i++; continue; }
+            var apply = _scheduled[i].Apply;
+            _scheduled.RemoveAt(i);
+            apply(events);
+        }
+        SimulateMinute(events);
+
+        if (step == firstHalf)
+        {
+            foreach (var s in _sides) foreach (var p in s.Pitch) p.Fitness = Math.Min(100, p.Fitness + 4); // half-time recovery
+            events.Add(new MatchEvent(45, (byte)_firstAdded, MatchEventKind.HalfTime, -1, null, null, 0, null));
+        }
+        else if (step == last)
+        {
+            foreach (var s in _sides) foreach (var p in s.Pitch) _finalFitness[p.Player.Id] = p.Fitness;
+            events.Add(new MatchEvent(90, (byte)_secondAdded, MatchEventKind.FullTime, -1, null, null, 0, null));
+            IsFinished = true;
+        }
     }
 
     private void SimulateMinute(List<MatchEvent> ev)

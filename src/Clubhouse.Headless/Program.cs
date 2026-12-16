@@ -88,6 +88,7 @@ void RunCareer()
     Console.WriteLine($"Across the world: {aiSackings} other managers dismissed in {seasons} seasons.");
     if (saved is not null)
     {
+        saved.WhenSaved().GetAwaiter().GetResult(); // autosaves are written in the background
         Console.WriteLine($"Career folder: {saved.CareerFolder}");
         Console.WriteLine($"Journal since the last save ({saved.BaseSave.GameDate:yyyy-MM-dd}): {saved.JournalPath}");
         saved.Dispose();
@@ -315,6 +316,8 @@ void RunBenchmark()
     double growthMb = saveSizes.Count > 2 ? (saveSizes[^1] - saveSizes[1]) / 1048576.0 / (saveSizes.Count - 2) : 0;
     var steadySaves = saveTimes.Skip(1).ToList();
     Console.WriteLine($"Save:            avg {steadySaves.Average():0} ms, max {steadySaves.Max():0} ms (mid-season, written, checked and swapped in); first {saveTimes[0]:0} ms");
+    var steadySnapshots = saveSteps.Skip(1).Select(s => s.Snapshot).ToList();
+    Console.WriteLine($"                 the game waits only for the snapshot: avg {steadySnapshots.Average():0} ms, max {steadySnapshots.Max():0} ms");
     var slowest = saveSteps[saveTimes.IndexOf(steadySaves.Max())];
     Console.WriteLine($"                 slowest: {slowest}; last: {saveSteps[^1]}");
     Console.WriteLine($"Load:            avg {loadTimes.Skip(1).Average():0} ms; first {loadTimes[0]:0} ms");

@@ -36,8 +36,19 @@ public static class Delegates
     /// <summary>Team selection for any club. AI clubs: the assistant (quality affects fitness judgement). Player's club: by delegation.</summary>
     public static TeamSheet PickTeam(World world, Club club, DateOnly date)
     {
+        var (sheet, record) = ChooseTeam(world, club, date);
+        record?.Invoke();
+        return sheet;
+    }
+
+    /// <summary>
+    /// The team a club will field, without writing anything: the live match centre shows it before kick-off, and
+    /// <see cref="PickTeam"/> plays the same eleven. <c>Record</c> writes the delegates' log and any inbox note.
+    /// </summary>
+    public static (TeamSheet Sheet, Action? Record) ChooseTeam(World world, Club club, DateOnly date)
+    {
         double fitnessWeight = Staffing.SelectionFitnessWeight(world, club.Id);
-        if (!IsPlayerClub(world, club.Id)) return Selection.Pick(world, club, date, fitnessWeight: fitnessWeight);
+        if (!IsPlayerClub(world, club.Id)) return (Selection.Pick(world, club, date, fitnessWeight: fitnessWeight), null);
 
         var career = world.Career!;
         var mode = career[Department.FirstTeam].Mode;
@@ -46,19 +57,18 @@ public static class Delegates
         if (useOwn)
         {
             if (OwnSelection(world, club, date) is { } own)
-            {
-                career.DepartmentLog.Add(new DepartmentLogEntry(date, Department.FirstTeam, "You", "Team selected", "Your chosen line-up."));
-                return own;
-            }
+                return (own, () => career.DepartmentLog.Add(new DepartmentLogEntry(date, Department.FirstTeam, "You", "Team selected", "Your chosen line-up.")));
             var fallback = Selection.Pick(world, club, date, fitnessWeight: fitnessWeight);
-            career.DepartmentLog.Add(new DepartmentLogEntry(date, Department.FirstTeam, DelegateName(world, club.Id, Department.FirstTeam), "Team selected",
-                "No valid line-up was set, so the assistant picked the team."));
-            Inbox.Add(world, InboxCategory.FirstTeam, "The assistant picked the team", "No valid line-up was set for today's match, so your assistant picked it: " + Describe(world, fallback));
-            return fallback;
+            return (fallback, () =>
+            {
+                career.DepartmentLog.Add(new DepartmentLogEntry(date, Department.FirstTeam, DelegateName(world, club.Id, Department.FirstTeam), "Team selected",
+                    "No valid line-up was set, so the assistant picked the team."));
+                Inbox.Add(world, InboxCategory.FirstTeam, "The assistant picked the team", "No valid line-up was set for today's match, so your assistant picked it: " + Describe(world, fallback));
+            }
+            );
         }
         var sheet = Selection.Pick(world, club, date, fitnessWeight: fitnessWeight);
-        Log(world, club.Id, Department.FirstTeam, "Team selected", Describe(world, sheet));
-        return sheet;
+        return (sheet, () => Log(world, club.Id, Department.FirstTeam, "Team selected", Describe(world, sheet)));
     }
 
     static TeamSheet? OwnSelection(World world, Club club, DateOnly date)

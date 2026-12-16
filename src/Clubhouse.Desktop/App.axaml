@@ -24,9 +24,9 @@
     <DataTemplate DataType="vm:BoardViewModel"><views:BoardView /></DataTemplate>
     <DataTemplate DataType="vm:TablesViewModel"><views:TablesView /></DataTemplate>
     <DataTemplate DataType="vm:FixturesViewModel"><views:FixturesView /></DataTemplate>
+    <DataTemplate DataType="vm:MatchCentreViewModel"><views:MatchCentreView /></DataTemplate>
     <DataTemplate DataType="vm:CareerViewModel"><views:CareerView /></DataTemplate>
     <DataTemplate DataType="vm:SavesViewModel"><views:SavesView /></DataTemplate>
-    <DataTemplate DataType="vm:PlaceholderViewModel"><views:PlaceholderView /></DataTemplate>
 
     <!-- Shared pieces the club screens put in lists -->
     <DataTemplate DataType="vm:StatTile">
