@@ -1,0 +1,95 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Clubhouse.App"
+             xmlns:c="using:Clubhouse.Desktop.Controls"
+             x:Class="Clubhouse.Desktop.Views.TacticsView"
+             x:DataType="vm:TacticsViewModel">
+  <UserControl.Styles>
+    <Style Selector="ComboBox"><Setter Property="HorizontalAlignment" Value="Stretch" /></Style>
+  </UserControl.Styles>
+  <Grid>
+    <TextBlock Classes="body muted" Text="{Binding Empty}" IsVisible="{Binding !Employed}" />
+
+    <!-- Tactic: four choices, each with what it does -->
+    <ScrollViewer IsVisible="{Binding Employed}">
+      <StackPanel Spacing="16" MaxWidth="720" HorizontalAlignment="Left" IsVisible="{Binding ShowTactic}">
+        <TextBlock Classes="body" Text="{Binding Current}" />
+        <Border Classes="card">
+          <Grid ColumnDefinitions="160,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto" >
+            <TextBlock Grid.Row="0" Classes="body-strong" Text="Formation" VerticalAlignment="Center" />
+            <ComboBox Name="Formation" Grid.Row="0" Grid.Column="1" ItemsSource="{Binding Formations}" SelectedItem="{Binding PickedFormation}" />
+            <TextBlock Grid.Row="1" Grid.Column="1" Classes="caption muted" Margin="0,4,0,16" Text="{Binding FormationHint}" />
+            <TextBlock Grid.Row="2" Classes="body-strong" Text="Pressing" VerticalAlignment="Center" />
+            <ComboBox Grid.Row="2" Grid.Column="1" ItemsSource="{Binding Pressings}" SelectedItem="{Binding PickedPressing}" />
+            <TextBlock Grid.Row="3" Grid.Column="1" Classes="caption muted" Margin="0,4,0,16" Text="{Binding PressingHint}" />
+            <TextBlock Grid.Row="4" Classes="body-strong" Text="Tempo" VerticalAlignment="Center" />
+            <ComboBox Grid.Row="4" Grid.Column="1" ItemsSource="{Binding Tempos}" SelectedItem="{Binding PickedTempo}" />
+            <TextBlock Grid.Row="5" Grid.Column="1" Classes="caption muted" Margin="0,4,0,16" Text="{Binding TempoHint}" />
+            <TextBlock Grid.Row="6" Classes="body-strong" Text="Defensive line" VerticalAlignment="Center" />
+            <ComboBox Grid.Row="6" Grid.Column="1" ItemsSource="{Binding Lines}" SelectedItem="{Binding PickedLine}" />
+            <TextBlock Grid.Row="7" Grid.Column="1" Classes="caption muted" Margin="0,4,0,0" Text="{Binding LineHint}" />
+          </Grid>
+        </Border>
+        <StackPanel Orientation="Horizontal" Spacing="12">
+          <Button Name="ApplyTactic" Classes="primary" Content="Use this tactic" Command="{Binding ApplyTacticCommand}" IsEnabled="{Binding Changed}" />
+          <TextBlock Classes="small muted" Text="It is used from the next match." VerticalAlignment="Center" />
+        </StackPanel>
+        <Border Classes="note" c:Kind.Class="{Binding FeedbackKind}" IsVisible="{Binding HasFeedback}">
+          <TextBlock Text="{Binding Feedback}" />
+        </Border>
+      </StackPanel>
+    </ScrollViewer>
+
+    <!-- Line-up: tick 11 to start and up to 7 for the bench -->
+    <DockPanel IsVisible="{Binding ShowLineup}">
+      <StackPanel DockPanel.Dock="Top" Spacing="10" Margin="0,0,0,12" IsVisible="{Binding Employed}">
+        <Border Classes="note" c:Kind.Class="info"><TextBlock Text="{Binding SelectionNote}" /></Border>
+        <StackPanel Orientation="Horizontal" Spacing="12">
+          <Button Name="AssistantsPick" Classes="secondary sm" Content="Fill with the assistant's pick" Command="{Binding AssistantsPickCommand}" />
+          <Button Classes="secondary sm" Content="Clear" Command="{Binding ClearLineupCommand}" />
+          <Button Name="SaveLineup" Classes="primary sm" Content="Save the line-up" Command="{Binding SaveLineupCommand}" />
+          <TextBlock Classes="small" Text="{Binding LineupSummary}" VerticalAlignment="Center" />
+        </StackPanel>
+        <Border Classes="note" c:Kind.Class="warn" IsVisible="{Binding LineupProblem, Converter={x:Static ObjectConverters.IsNotNull}}">
+          <TextBlock Text="{Binding LineupProblem}" />
+        </Border>
+        <Border Classes="note" c:Kind.Class="{Binding FeedbackKind}" IsVisible="{Binding HasFeedback}">
+          <TextBlock Text="{Binding Feedback}" />
+        </Border>
+      </StackPanel>
+      <Border Classes="card" Padding="8" IsVisible="{Binding Employed}">
+        <DockPanel>
+          <Grid DockPanel.Dock="Top" ColumnDefinitions="66,*,70,70,70,70,170" Margin="8,4,8,6">
+            <TextBlock Grid.Column="0" Classes="label muted" Text="POS" />
+            <TextBlock Grid.Column="1" Classes="label muted" Text="NAME" />
+            <TextBlock Grid.Column="2" Classes="label muted" Text="ABILITY" />
+            <TextBlock Grid.Column="3" Classes="label muted" Text="FITNESS" />
+            <TextBlock Grid.Column="4" Classes="label muted" Text="STARTS" />
+            <TextBlock Grid.Column="5" Classes="label muted" Text="BENCH" />
+            <TextBlock Grid.Column="6" Classes="label muted" Text="STATUS" />
+          </Grid>
+          <ListBox Name="Lineup" ItemsSource="{Binding Players}" Background="Transparent" SelectionMode="Single">
+            <ListBox.Styles>
+              <Style Selector="ListBoxItem"><Setter Property="Padding" Value="8,2" /></Style>
+            </ListBox.Styles>
+            <ListBox.ItemTemplate>
+              <DataTemplate x:DataType="vm:LineupRow">
+                <Grid ColumnDefinitions="66,*,70,70,70,70,170">
+                  <Border Classes="pos" HorizontalAlignment="Left" c:Kind.Class="{Binding PositionClass}"><TextBlock Text="{Binding Position}" /></Border>
+                  <TextBlock Grid.Column="1" Classes="body" Classes.body-strong="{Binding Starts}" Text="{Binding Name}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                  <TextBlock Grid.Column="2" Classes="body" Text="{Binding Ability, StringFormat={}{0:0.0}}" VerticalAlignment="Center" />
+                  <TextBlock Grid.Column="3" Classes="body" Text="{Binding Fitness}" VerticalAlignment="Center" />
+                  <CheckBox Grid.Column="4" IsChecked="{Binding Starts}" IsEnabled="{Binding Available}" ToolTip.Tip="Starts" />
+                  <CheckBox Grid.Column="5" IsChecked="{Binding OnBench}" IsEnabled="{Binding Available}" ToolTip.Tip="On the bench" />
+                  <Border Grid.Column="6" Classes="chip" c:Kind.Class="{Binding StatusKind}">
+                    <TextBlock Text="{Binding Status}" TextTrimming="CharacterEllipsis" />
+                  </Border>
+                </Grid>
+              </DataTemplate>
+            </ListBox.ItemTemplate>
+          </ListBox>
+        </DockPanel>
+      </Border>
+    </DockPanel>
+  </Grid>
+</UserControl>

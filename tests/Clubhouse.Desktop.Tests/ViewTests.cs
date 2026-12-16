@@ -75,6 +75,19 @@ public sealed class ViewTests : IDisposable
         frame.Save(Path.Combine(dir, name + ".png"), new Avalonia.Media.Imaging.PngBitmapEncoderOptions());
     }
 
+    /// <summary>Open a page and show each of its sub-tabs in turn, running the given picks on the matching tab.</summary>
+    static void Visit(ShellViewModel shell, IPage page, params Action[] onTab)
+    {
+        shell.SelectedPage = page;
+        Dispatcher.UIThread.RunJobs();
+        for (int tab = 0; tab < Math.Max(1, page.SubTabs.Count); tab++)
+        {
+            page.SelectedSubTab = tab;
+            if (tab < onTab.Length) onTab[tab]();
+            Dispatcher.UIThread.RunJobs();
+        }
+    }
+
     [AvaloniaFact(DisplayName = "Shell: every page loads and binds in the real window: start, Home, inbox, calendar, squad, tables, fixtures, saves")]
     public async Task Every_view_loads_and_binds()
     {
@@ -151,7 +164,45 @@ public sealed class ViewTests : IDisposable
         Snapshot(window, "calendar");
         shell.SelectedPage = shell.Saves;
         Assert.True(Shown<SavesView>(window).FindControl<ListBox>("Saves")!.ItemCount > 0);
-        shell.NavigateTo("Stadium");
+
+        // The club screens (S3b): each loads and binds on every sub-tab
+        shell.SelectedPage = shell.Tactics;
+        Shown<TacticsView>(window);
+        Snapshot(window, "tactics");
+        shell.Tactics.SelectedSubTab = 1;
+        shell.Tactics.AssistantsPickCommand.Execute(null);
+        Assert.True(Shown<TacticsView>(window).FindControl<ListBox>("Lineup")!.ItemCount > 15);
+        Snapshot(window, "lineup");
+        Visit(shell, shell.Staff, () => shell.Staff.SelectedMember = shell.Staff.Members[0], () => shell.Staff.SelectedCandidate = shell.Staff.Candidates[0]);
+        Assert.Equal(5, Shown<StaffView>(window).FindControl<ListBox>("Members")!.ItemCount);
+        shell.Staff.SelectedSubTab = 0;
+        Snapshot(window, "staff");
+        shell.Staff.SelectedSubTab = 2;
+        Snapshot(window, "delegation");
+
+        // Scouting: / opens it from anywhere
+        Assert.True(ShellView.Handle(shell, Avalonia.Input.Key.OemQuestion, Avalonia.Input.KeyModifiers.None, typing: false));
+        Assert.Same(shell.Scouting, shell.SelectedPage);
+        var scouting = Shown<ScoutingView>(window);
+        Assert.NotNull(scouting.FindControl<TextBox>("Search"));
+        shell.Scouting.SelectedPlayer = shell.Scouting.Players[0];
+        Snapshot(window, "scouting");
+
+        Visit(shell, shell.Transfers);
+        shell.Transfers.SelectedSubTab = 0;
+        Snapshot(window, "transfers");
+        Visit(shell, shell.Loans);
+        Visit(shell, shell.Finances);
+        shell.Finances.SelectedSubTab = 0;
+        Snapshot(window, "finances");
+        Visit(shell, shell.Stadium);
+        Snapshot(window, "stadium");
+        Visit(shell, shell.Board);
+        Snapshot(window, "board");
+        Visit(shell, shell.Career);
+        shell.Career.SelectedSubTab = 0;
+        Snapshot(window, "career");
+        shell.NavigateTo("Match centre");
         Shown<PlaceholderView>(window);
 
         // Keyboard: 1 opens Home, Alt+Left goes back; a narrow window shows the icon rail

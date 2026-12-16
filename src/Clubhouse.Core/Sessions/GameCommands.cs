@@ -32,6 +32,7 @@ namespace Clubhouse.Core.Sessions;
 [JsonDerivedType(typeof(DismissStaff), "dismiss")]
 [JsonDerivedType(typeof(ExpandStand), "expand-stand")]
 [JsonDerivedType(typeof(MarkRead), "mark-read")]
+[JsonDerivedType(typeof(RenewContract), "renew")]
 public abstract record GameCommand
 {
     internal abstract CommandResult Run(GameSession session);
@@ -137,6 +138,12 @@ public sealed record LoanIn(int Player, double WageShare) : GameCommand
 public sealed record LoanOut(int Player, int To, double WageShare) : GameCommand
 {
     internal override CommandResult Run(GameSession s) => Delegates.LoanOut(s.World, new PersonId(Player), new ClubId(To), WageShare);
+}
+
+/// <summary>Renew one of your players' contracts personally: a new wage, running <paramref name="Years"/> seasons past this one.</summary>
+public sealed record RenewContract(int Player, long WeeklyWage, int Years) : GameCommand
+{
+    internal override CommandResult Run(GameSession s) => Delegates.RenewContract(s.World, new PersonId(Player), WeeklyWage, Years);
 }
 
 public sealed record HireStaff(int Candidate, long WeeklyWage, int Years) : GameCommand

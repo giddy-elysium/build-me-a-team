@@ -62,6 +62,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/2.0.0/),
 - **Fixtures.** Your season's fixtures and results with W, D or L, and the latest and next round of your division.
 - **Saves.** Save under a name, see the career's saves (autosaves included), and load another save without going back to the main menu.
 - A picked club in the tables opens a card (manager, ground, reputation, record and form), and a picked player in the squad opens a panel (status, contract, value, season, attributes).
+- **Club screens (S3b).** Every page in the sidebar now works, except Match centre, which arrives with the live match in S3c. Each change you make is a journalled command, so it is saved, replayed and recovered like Continue.
+- **Tactics.** Pick the formation, pressing, tempo and defensive line, with a line on what each does. The line-up sheet takes the assistant's pick or your own eleven and bench. It catches a wrong line-up before it reaches the game (not eleven starters, no keeper or two), and the saved line-up is used until you clear it.
+- **Staff.** Your five key staff with quality, wage and contract, a card on what each role does and how good this one is, dismissal with the severance shown first, and candidates for a vacant role at the wage you offer. Delegation sets each department to Manual, Ask me or Automatic, with an approval limit, beside the delegates' log.
+- **Scouting.** Search every player not at your club by name or club (press `/` anywhere), by position, free agents, transfer-listed only and age. Abilities are your chief scout's estimates, with how far out they may be. From the panel you can bid, ask to borrow, or sign a free agent, and it says why when none of those is open.
+- **Transfers and loans.** The window, your transfer budget and wage room, the decisions waiting on you (each opens in the inbox), the recruitment log, your transfer list and the season's moves. Loans shows players borrowed and lent out.
+- **Squad actions.** From the player panel: put a player on the transfer list or take him off, renew his contract (it shows the wage he wants), or lend him to another club. Renewing a contract is a new command, `renew`.
+- **Finances, stadium and board.** The balance, budgets, wage bill, and the season's income and spending by category with every transaction. The stands, crowds and building work, with a price for expanding a stand and whether the board has to agree. The board's confidence and why, its objectives, its character, any warnings, and the four rules under which it dismisses a manager.
+- **Career and jobs.** Your record at every club, vacancies (apply while out of work) and job offers.
 
 ### Changed
 

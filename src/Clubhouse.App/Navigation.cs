@@ -32,6 +32,44 @@ public abstract partial class PageViewModel : ViewModelBase, IPage
     protected virtual void SubTabChanged(int value) { }
 }
 
+/// <summary>
+/// A page that changes the world: it runs commands through the shell and shows what happened beside the form
+/// that asked (and in the status bar).
+/// </summary>
+public abstract partial class ActionPage(ShellViewModel shell) : PageViewModel
+{
+    protected ShellViewModel Shell => shell;
+
+    /// <summary>The last command's answer, in words.</summary>
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(HasFeedback))]
+    public partial string? Feedback { get; set; }
+    [ObservableProperty] public partial string FeedbackKind { get; set; } = "info";
+    public bool HasFeedback => Feedback is not null;
+
+    /// <summary>Run a command and show its answer.</summary>
+    protected async Task<bool> Act(Clubhouse.Core.Sessions.GameCommand command)
+    {
+        var result = await shell.Act(command);
+        Feedback = result.Message;
+        FeedbackKind = result.Ok ? "good" : "bad";
+        return result.Ok;
+    }
+
+    protected override void SubTabChanged(int value) => Feedback = null;
+}
+
+/// <summary>A choice in a drop-down: the value (an enum or an id, as a number) and its name.</summary>
+public sealed record Choice(int Value, string Name, string? Hint = null)
+{
+    public override string ToString() => Name;
+}
+
+/// <summary>A labelled score out of <see cref="Max"/> with a bar (board confidence, staff quality and the like).</summary>
+public sealed record Meter(string Name, double Value, string Text, double Max = 100)
+{
+    public string Kind => Value / Max >= 0.55 ? "good" : Value / Max >= 0.35 ? "warn" : "bad";
+}
+
 /// <summary>A page whose screen is not built yet: it says what it will hold and when.</summary>
 public sealed class PlaceholderViewModel(string title, string purpose, string arrives) : PageViewModel
 {

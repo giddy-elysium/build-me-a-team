@@ -1,7 +1,10 @@
 using System.Collections.ObjectModel;
 using Clubhouse.Core.Domain;
 using Clubhouse.Core.Market;
+using Clubhouse.Core.Sessions;
+using Clubhouse.Core.Simulation;
 using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
 
 namespace Clubhouse.App;
 
@@ -35,13 +38,27 @@ public sealed record PlayerCard(int Id, string Name, string Position, string Sum
                                 string Contract, string Value, string Season, IReadOnlyList<Rating> Attributes)
 {
     public string PositionClass => Format.PositionClass(Position);
+    /// <summary>He is under contract to you (not a loanee from another club), so you can list, renew or lend him.</summary>
+    public bool Yours { get; init; }
+    public bool Listed { get; init; }
+    public string ListText => Listed ? "Take off the transfer list" : "Put on the transfer list";
+    /// <summary>The least he will sign a new contract for.</summary>
+    public string WageDemand { get; init; } = "";
 }
 
 /// <summary>The player's squad: everyone playing for the club, including loanees, with their contract and fitness.</summary>
-public sealed partial class SquadViewModel : PageViewModel
+public sealed partial class SquadViewModel(ShellViewModel shell) : ActionPage(shell)
 {
     World? _world;
     readonly List<PlayerRow> _all = [];
+
+    // The panel's forms: renew the picked player, or lend him out.
+    [ObservableProperty] public partial decimal RenewWage { get; set; }
+    [ObservableProperty] public partial decimal RenewYears { get; set; } = 2;
+    public ObservableCollection<Choice> LoanClubs { get; } = [];
+    [ObservableProperty] public partial Choice? LoanClub { get; set; }
+    /// <summary>Percent of his wage the borrower pays.</summary>
+    [ObservableProperty] public partial decimal LoanShare { get; set; } = 75;
 
     public override string Title => "Squad";
     public override IReadOnlyList<string> SubTabs { get; } = ["Everyone", "Goalkeepers", "Defenders", "Midfielders", "Forwards", "Unavailable"];
@@ -50,7 +67,12 @@ public sealed partial class SquadViewModel : PageViewModel
     [ObservableProperty] public partial string Summary { get; set; } = "";
     [ObservableProperty, NotifyPropertyChangedFor(nameof(HasSelection))]
     public partial PlayerRow? SelectedPlayer { get; set; }
-    [ObservableProperty] public partial PlayerCard? Card { get; set; }
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(CanManage), nameof(ListText), nameof(WageDemand))]
+    public partial PlayerCard? Card { get; set; }
+    /// <summary>The picked player is under contract to you, so the panel shows list, renew and lend.</summary>
+    public bool CanManage => Card?.Yours == true;
+    public string ListText => Card?.ListText ?? "";
+    public string WageDemand => Card?.WageDemand ?? "";
     public bool HasSelection => SelectedPlayer is not null;
 
     public override void Refresh(World world)
@@ -77,6 +99,14 @@ public sealed partial class SquadViewModel : PageViewModel
         }
         int available = _all.Count(r => world.Player(new PersonId(r.Id)).IsAvailable(today));
         Summary = $"{_all.Count} players, {available} available. Wage bill {Format.Money(_all.Sum(r => r.WeeklyWage))} a week.";
+
+        // Clubs to lend to: everyone else, nearest division first
+        int? keepClub = LoanClub?.Value;
+        LoanClubs.Clear();
+        foreach (var c in world.Clubs.Where(c => c.Id != clubId).OrderBy(c => world.Tier(c.Id)).ThenBy(c => c.Name, StringComparer.Ordinal))
+            LoanClubs.Add(new Choice(c.Id.Value, c.Name, world.Competition(c.Competition).Name));
+        LoanClub = LoanClubs.FirstOrDefault(o => o.Value == keepClub)
+                   ?? LoanClubs.FirstOrDefault(o => world.Tier(new ClubId(o.Value)) == world.Tier(clubId) + 1) ?? LoanClubs.FirstOrDefault();
         Filter();
     }
 
@@ -93,9 +123,38 @@ public sealed partial class SquadViewModel : PageViewModel
             : "Available";
     }
 
-    protected override void SubTabChanged(int value) => Filter();
+    protected override void SubTabChanged(int value)
+    {
+        base.SubTabChanged(value);
+        Filter();
+    }
 
-    partial void OnSelectedPlayerChanged(PlayerRow? value) => Card = value is null || _world is null ? null : CardFor(_world, value.Id);
+    partial void OnSelectedPlayerChanged(PlayerRow? value)
+    {
+        Card = value is null || _world is null ? null : CardFor(_world, value.Id);
+        if (Card is null || _world?.Career?.Club is not { } club) return;
+        Feedback = null;
+        var p = _world.Player(new PersonId(Card.Id));
+        RenewWage = Math.Max(_world.ActiveContract(p.Id)?.WeeklyWage ?? 0, Economics.MarketWage(_world, p.Ability, club));
+    }
+
+    [RelayCommand]
+    async Task ToggleListed()
+    {
+        if (Card is { } card) await Act(new SetListed(card.Id, !card.Listed));
+    }
+
+    [RelayCommand]
+    async Task Renew()
+    {
+        if (Card is { } card) await Act(new RenewContract(card.Id, (long)RenewWage, (int)RenewYears));
+    }
+
+    [RelayCommand]
+    async Task LendOut()
+    {
+        if (Card is { } card && LoanClub is { } to) await Act(new LoanOut(card.Id, to.Value, (double)LoanShare / 100));
+    }
 
     void Filter()
     {
@@ -132,6 +191,11 @@ public sealed partial class SquadViewModel : PageViewModel
             contract is null ? "No contract" : $"{Format.Money(contract.WeeklyWage)} a week until {Format.ShortDate(contract.End)}",
             Format.Money(Valuation.Value(w, p)),
             $"{p.Apps} appearances, {p.Goals} goals · fitness {p.Fitness:0} · morale {p.Morale:0}",
-            attrs);
+            attrs)
+        {
+            Yours = w.Career?.Club is { } mine && w.ContractClub(p) == mine && p.LoanId is null,
+            Listed = p.Listed,
+            WageDemand = w.Career?.Club is { } club ? $"He wants at least {Format.Money(Economics.MarketWage(w, p.Ability, club))} a week." : "",
+        };
     }
 }

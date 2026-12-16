@@ -1,0 +1,105 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Clubhouse.App"
+             xmlns:c="using:Clubhouse.Desktop.Controls"
+             x:Class="Clubhouse.Desktop.Views.ScoutingView"
+             x:DataType="vm:ScoutingViewModel">
+  <DockPanel>
+    <!-- Search: / jumps here from anywhere -->
+    <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Spacing="16" Margin="0,0,0,8">
+      <TextBox Name="Search" Text="{Binding Search}" PlaceholderText="Search by player or club (press / anywhere)" Width="360" />
+      <CheckBox Content="Transfer-listed only" IsChecked="{Binding ListedOnly}" VerticalAlignment="Center" />
+      <ComboBox Name="AgeLimit" ItemsSource="{Binding AgeLimits}" SelectedItem="{Binding AgeLimit}" PlaceholderText="Any age" MinWidth="150" VerticalAlignment="Center" />
+    </StackPanel>
+    <TextBlock DockPanel.Dock="Top" Classes="small muted" Margin="0,0,0,8" Text="{Binding Summary}" />
+    <TextBlock DockPanel.Dock="Top" Classes="body muted" Text="{Binding Empty}" IsVisible="{Binding Empty, Converter={x:Static ObjectConverters.IsNotNull}}" />
+
+    <!-- The scout's report, and what you can do -->
+    <Border DockPanel.Dock="Right" Classes="panel" Margin="20,0,0,0" IsVisible="{Binding HasSelection}">
+      <ScrollViewer>
+        <StackPanel Spacing="14">
+          <ContentControl Content="{Binding Card}">
+            <ContentControl.ContentTemplate>
+              <DataTemplate x:DataType="vm:ScoutCard">
+                <StackPanel Spacing="12">
+                  <StackPanel Orientation="Horizontal" Spacing="10">
+                    <Border Classes="pos" c:Kind.Class="{Binding PositionClass}"><TextBlock Text="{Binding Position}" /></Border>
+                    <TextBlock Classes="card-title" Text="{Binding Name}" TextWrapping="Wrap" />
+                  </StackPanel>
+                  <TextBlock Classes="small muted" TextWrapping="Wrap">
+                    <Run Text="{Binding Club}" /><Run Text=" · " /><Run Text="{Binding Summary}" />
+                  </TextBlock>
+                  <Border Classes="chip" c:Kind.Class="{Binding StatusKind}"><TextBlock Text="{Binding Status}" /></Border>
+                  <StackPanel Spacing="2"><TextBlock Classes="label muted" Text="SCOUT'S REPORT" /><TextBlock Classes="body" Text="{Binding Report}" TextWrapping="Wrap" /></StackPanel>
+                  <StackPanel Spacing="2"><TextBlock Classes="label muted" Text="CONTRACT" /><TextBlock Classes="body" Text="{Binding Contract}" TextWrapping="Wrap" /></StackPanel>
+                  <StackPanel Spacing="2">
+                    <TextBlock Classes="label muted" Text="PRICE" />
+                    <TextBlock Classes="body" Text="{Binding Price}" TextWrapping="Wrap" />
+                    <TextBlock Classes="small muted" TextWrapping="Wrap"><Run Text="Value " /><Run Text="{Binding Value}" /><Run Text=". " /><Run Text="{Binding WageDemand}" /></TextBlock>
+                  </StackPanel>
+                  <ItemsControl ItemsSource="{Binding Attributes}" />
+                </StackPanel>
+              </DataTemplate>
+            </ContentControl.ContentTemplate>
+          </ContentControl>
+
+          <Separator />
+          <Border Classes="note" c:Kind.Class="neutral" IsVisible="{Binding IsBlocked}"><TextBlock Text="{Binding Blocked}" /></Border>
+          <StackPanel Spacing="8" IsVisible="{Binding NeedsTerms}">
+            <TextBlock Classes="label muted" Text="YOUR OFFER" />
+            <StackPanel Spacing="4" IsVisible="{Binding CanBid}">
+              <TextBlock Classes="small" Text="Fee (£)" />
+              <NumericUpDown Value="{Binding Fee}" Minimum="0" Increment="50000" FormatString="N0" />
+            </StackPanel>
+            <TextBlock Classes="small" Text="Wage a week (£), and years" />
+            <Grid ColumnDefinitions="*,12,90">
+              <NumericUpDown Value="{Binding Wage}" Minimum="0" Increment="250" FormatString="N0" />
+              <NumericUpDown Grid.Column="2" Value="{Binding Years}" Minimum="1" Maximum="5" Increment="1" FormatString="0" />
+            </Grid>
+            <Button Name="Bid" Classes="primary sm" Content="Make the bid" Command="{Binding BidCommand}" IsVisible="{Binding CanBid}" />
+            <Button Name="Sign" Classes="primary sm" Content="Sign him" Command="{Binding SignCommand}" IsVisible="{Binding CanSign}" />
+          </StackPanel>
+          <StackPanel Spacing="8" IsVisible="{Binding CanLoan}">
+            <TextBlock Classes="label muted" Text="OR BORROW HIM" />
+            <Grid ColumnDefinitions="*,12,Auto">
+              <NumericUpDown Value="{Binding LoanShare}" Minimum="0" Maximum="100" Increment="5" FormatString="0" />
+              <TextBlock Grid.Column="2" Classes="small muted" Text="% of his wage you pay" VerticalAlignment="Center" />
+            </Grid>
+            <Button Name="Borrow" Classes="secondary sm" Content="Ask to borrow until 30 June" Command="{Binding BorrowCommand}" />
+          </StackPanel>
+          <Border Classes="note" c:Kind.Class="{Binding FeedbackKind}" IsVisible="{Binding HasFeedback}">
+            <TextBlock Text="{Binding Feedback}" />
+          </Border>
+        </StackPanel>
+      </ScrollViewer>
+    </Border>
+
+    <Border Classes="card" Padding="0" ClipToBounds="True">
+      <DataGrid Name="Grid" ItemsSource="{Binding Players}" SelectedItem="{Binding SelectedPlayer}" IsReadOnly="True"
+                CanUserSortColumns="True" CanUserResizeColumns="True" GridLinesVisibility="Horizontal" HeadersVisibility="Column" SelectionMode="Single">
+        <DataGrid.Columns>
+          <DataGridTemplateColumn Header="Pos" SortMemberPath="PositionOrder" Width="72" x:DataType="vm:ScoutRow">
+            <DataGridTemplateColumn.CellTemplate>
+              <DataTemplate x:DataType="vm:ScoutRow">
+                <Border Classes="pos" Margin="8,0" c:Kind.Class="{Binding PositionClass}"><TextBlock Text="{Binding Position}" /></Border>
+              </DataTemplate>
+            </DataGridTemplateColumn.CellTemplate>
+          </DataGridTemplateColumn>
+          <DataGridTextColumn Header="Name" Binding="{Binding Name}" Width="*" MinWidth="120" x:DataType="vm:ScoutRow" />
+          <DataGridTextColumn Header="Age" Binding="{Binding Age}" Width="68" x:DataType="vm:ScoutRow" />
+          <DataGridTextColumn Header="Club" Binding="{Binding Club}" Width="*" MinWidth="110" x:DataType="vm:ScoutRow" />
+          <DataGridTextColumn Header="Abil." Binding="{Binding Ability, StringFormat={}{0:0.0}}" Width="74" x:DataType="vm:ScoutRow" />
+          <DataGridTextColumn Header="Pot." Binding="{Binding Potential, StringFormat={}{0:0.0}}" Width="74" x:DataType="vm:ScoutRow" />
+          <DataGridTextColumn Header="Price" Binding="{Binding Asking}" SortMemberPath="AskingAmount" Width="96" x:DataType="vm:ScoutRow" />
+          <DataGridTemplateColumn Header="Status" SortMemberPath="Status" Width="104" x:DataType="vm:ScoutRow">
+            <DataGridTemplateColumn.CellTemplate>
+              <DataTemplate x:DataType="vm:ScoutRow">
+                <Border Classes="chip" Margin="6,0" c:Kind.Class="{Binding StatusKind}" ToolTip.Tip="{Binding Status}"><TextBlock Text="{Binding ShortStatus}" /></Border>
+              </DataTemplate>
+            </DataGridTemplateColumn.CellTemplate>
+          </DataGridTemplateColumn>
+        </DataGrid.Columns>
+      </DataGrid>
+    </Border>
+  </DockPanel>
+</UserControl>

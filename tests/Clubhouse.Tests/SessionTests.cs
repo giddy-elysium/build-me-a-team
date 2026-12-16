@@ -29,6 +29,7 @@ public class SessionTests
         new DismissStaff(46),
         new ExpandStand(StandSide.West, 1_500),
         new MarkRead(0),
+        new RenewContract(47, 2_000, 3),
     ];
 
     [Theory(DisplayName = "Every command round-trips through the journal's JSON")]
@@ -78,6 +79,7 @@ public class SessionTests
         Assert.False(session.Execute(new HireStaff(1, 1, 1)).Ok);
         Assert.False(session.Execute(new DismissStaff(1)).Ok);
         Assert.False(session.Execute(new ExpandStand(StandSide.North, 1000)).Ok);
+        Assert.False(session.Execute(new RenewContract(1, 1_000, 2)).Ok);
     }
 
     [Fact(DisplayName = "An autosave is asked for once a command has moved time into a new week")]

@@ -144,6 +144,25 @@
   <Style Selector="Border.chip.neutral"><Setter Property="Background" Value="{StaticResource Brush.surface-sunken}" /></Style>
   <Style Selector="Border.chip.neutral > TextBlock"><Setter Property="Foreground" Value="{StaticResource Brush.ink-muted}" /></Style>
 
+  <!-- A note under a form: what a command answered, or why it can't run. c:Kind.Class picks good, warn, bad or info. -->
+  <Style Selector="Border.note">
+    <Setter Property="CornerRadius" Value="{StaticResource Radius.radius-sm}" />
+    <Setter Property="Padding" Value="12,8" />
+    <Setter Property="Background" Value="{StaticResource Brush.surface-sunken}" />
+  </Style>
+  <Style Selector="Border.note > TextBlock">
+    <Setter Property="FontSize" Value="{StaticResource FontSize.small}" />
+    <Setter Property="TextWrapping" Value="Wrap" />
+  </Style>
+  <Style Selector="Border.note.good"><Setter Property="Background" Value="{StaticResource Brush.green-100}" /></Style>
+  <Style Selector="Border.note.good > TextBlock"><Setter Property="Foreground" Value="{StaticResource Brush.green-700}" /></Style>
+  <Style Selector="Border.note.warn"><Setter Property="Background" Value="{StaticResource Brush.amber-100}" /></Style>
+  <Style Selector="Border.note.warn > TextBlock"><Setter Property="Foreground" Value="{StaticResource Brush.amber-800}" /></Style>
+  <Style Selector="Border.note.bad"><Setter Property="Background" Value="{StaticResource Brush.red-100}" /></Style>
+  <Style Selector="Border.note.bad > TextBlock"><Setter Property="Foreground" Value="{StaticResource Brush.red-800}" /></Style>
+  <Style Selector="Border.note.info"><Setter Property="Background" Value="{StaticResource Brush.blue-100}" /></Style>
+  <Style Selector="Border.note.info > TextBlock"><Setter Property="Foreground" Value="{StaticResource Brush.blue-800}" /></Style>
+
   <!-- Position chips: white text on the position colour -->
   <Style Selector="Border.pos">
     <Setter Property="CornerRadius" Value="{StaticResource Radius.radius-sm}" />

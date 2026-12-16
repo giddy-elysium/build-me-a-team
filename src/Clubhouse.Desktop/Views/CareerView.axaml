@@ -1,0 +1,88 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Clubhouse.App"
+             xmlns:c="using:Clubhouse.Desktop.Controls"
+             x:Class="Clubhouse.Desktop.Views.CareerView"
+             x:DataType="vm:CareerViewModel">
+  <DockPanel>
+    <StackPanel DockPanel.Dock="Top" Spacing="2" Margin="0,0,0,12">
+      <TextBlock Classes="section-title" Text="{Binding Name}" />
+      <TextBlock Classes="body muted" Text="{Binding Situation}" />
+    </StackPanel>
+    <ItemsControl DockPanel.Dock="Top" ItemsSource="{Binding Tiles}" Margin="0,0,-12,16">
+      <ItemsControl.ItemsPanel><ItemsPanelTemplate><UniformGrid Columns="4" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+    </ItemsControl>
+    <Border DockPanel.Dock="Top" Classes="note" c:Kind.Class="{Binding FeedbackKind}" IsVisible="{Binding HasFeedback}" Margin="0,0,0,12">
+      <TextBlock Text="{Binding Feedback}" />
+    </Border>
+
+    <Grid>
+      <!-- Every club you have managed -->
+      <Border Classes="card" IsVisible="{Binding ShowRecord}">
+        <ItemsControl Name="Stints" ItemsSource="{Binding Stints}">
+          <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="vm:StintRow">
+              <Grid ColumnDefinitions="*,80,230,150,60,Auto" Margin="0,8">
+                <TextBlock Classes="body-strong" Text="{Binding Club}" VerticalAlignment="Center" />
+                <TextBlock Grid.Column="1" Classes="small muted" Text="{Binding Division}" VerticalAlignment="Center" />
+                <TextBlock Grid.Column="2" Classes="small" Text="{Binding Dates}" VerticalAlignment="Center" />
+                <TextBlock Grid.Column="3" Classes="body" Text="{Binding Record}" VerticalAlignment="Center" />
+                <TextBlock Grid.Column="4" Classes="body" Text="{Binding Ppg}" VerticalAlignment="Center" ToolTip.Tip="Points a game" />
+                <Border Grid.Column="5" Classes="chip" c:Kind.Class="{Binding EndedKind}" MaxWidth="320">
+                  <TextBlock Text="{Binding Ended}" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Ended}" />
+                </Border>
+              </Grid>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+      </Border>
+
+      <!-- Clubs looking for a manager -->
+      <DockPanel IsVisible="{Binding ShowVacancies}">
+        <Border DockPanel.Dock="Top" Classes="note" c:Kind.Class="info" Margin="0,0,0,12"><TextBlock Text="{Binding VacancyNote}" /></Border>
+        <TextBlock DockPanel.Dock="Top" Classes="body muted" Text="{Binding NoVacancies}" IsVisible="{Binding NoVacancies, Converter={x:Static ObjectConverters.IsNotNull}}" />
+        <Border Classes="card" IsVisible="{Binding NoVacancies, Converter={x:Static ObjectConverters.IsNull}}">
+          <ScrollViewer>
+            <ItemsControl Name="Vacancies" ItemsSource="{Binding Vacancies}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="vm:VacancyRow">
+                  <Grid ColumnDefinitions="*,170,140,140,110,110" Margin="0,6">
+                    <StackPanel VerticalAlignment="Center">
+                      <TextBlock Classes="body-strong" Text="{Binding Club}" />
+                      <TextBlock Classes="caption muted"><Run Text="Vacant since " /><Run Text="{Binding Since}" /></TextBlock>
+                    </StackPanel>
+                    <TextBlock Grid.Column="1" Classes="small" Text="{Binding Division}" VerticalAlignment="Center" />
+                    <TextBlock Grid.Column="2" Classes="small" VerticalAlignment="Center"><Run Text="Club rep " /><Run Text="{Binding Reputation}" /></TextBlock>
+                    <TextBlock Grid.Column="3" Classes="small" VerticalAlignment="Center"><Run Text="Wants " /><Run Text="{Binding Wanted}" /></TextBlock>
+                    <Border Grid.Column="4" Classes="chip" c:Kind.Class="{Binding ChanceKind}"><TextBlock Text="{Binding Chance}" /></Border>
+                    <Button Grid.Column="5" Classes="secondary sm" Content="{Binding ApplyText}" Command="{Binding Apply}" IsEnabled="{Binding CanApply}" />
+                  </Grid>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </ScrollViewer>
+        </Border>
+      </DockPanel>
+
+      <!-- Offers to answer in the inbox -->
+      <StackPanel IsVisible="{Binding ShowOffers}" Spacing="12">
+        <TextBlock Classes="body muted" Text="{Binding NoOffers}" IsVisible="{Binding NoOffers, Converter={x:Static ObjectConverters.IsNotNull}}" />
+        <ItemsControl Name="Offers" ItemsSource="{Binding Offers}">
+          <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="vm:OfferRow">
+              <Border Classes="card" Margin="0,0,0,8">
+                <Grid ColumnDefinitions="*,Auto">
+                  <StackPanel>
+                    <TextBlock Classes="card-title" Text="{Binding Club}" />
+                    <TextBlock Classes="small muted" Text="{Binding Expires}" />
+                  </StackPanel>
+                  <Button Grid.Column="1" Classes="amber sm" Content="Answer in the inbox" Command="{Binding Open}" />
+                </Grid>
+              </Border>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+      </StackPanel>
+    </Grid>
+  </DockPanel>
+</UserControl>

@@ -1,0 +1,95 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Clubhouse.App"
+             xmlns:c="using:Clubhouse.Desktop.Controls"
+             xmlns:d="using:Clubhouse.Desktop"
+             x:Class="Clubhouse.Desktop.Views.TransfersView"
+             x:DataType="vm:TransfersViewModel">
+  <DockPanel>
+    <TextBlock DockPanel.Dock="Top" Classes="body muted" Text="{Binding Empty}" IsVisible="{Binding Empty, Converter={x:Static ObjectConverters.IsNotNull}}" />
+    <ItemsControl DockPanel.Dock="Top" ItemsSource="{Binding Tiles}" Margin="0,0,-12,16">
+      <ItemsControl.ItemsPanel><ItemsPanelTemplate><UniformGrid Columns="4" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+    </ItemsControl>
+    <Border DockPanel.Dock="Top" Classes="note" c:Kind.Class="{Binding FeedbackKind}" IsVisible="{Binding HasFeedback}" Margin="0,0,0,12">
+      <TextBlock Text="{Binding Feedback}" />
+    </Border>
+
+    <Grid>
+      <!-- Activity: what waits on you, and what your recruitment department has done -->
+      <Grid ColumnDefinitions="*,20,*" IsVisible="{Binding ShowActivity}">
+        <Border Classes="card">
+          <DockPanel>
+            <TextBlock DockPanel.Dock="Top" Classes="card-title" Text="Waiting on you" Margin="0,0,0,8" />
+            <TextBlock DockPanel.Dock="Top" Classes="small muted" Text="Nothing to decide. Bids for your players and your scout's proposals appear here."
+                       TextWrapping="Wrap" IsVisible="{Binding !HasDecisions}" />
+            <ItemsControl Name="Decisions" ItemsSource="{Binding Decisions}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="vm:DecisionLink">
+                  <Grid ColumnDefinitions="Auto,*,Auto" Margin="0,4">
+                    <Border Classes="area-tile sm" Background="{Binding Entry.AreaName, Converter={x:Static d:Converters.AreaBrush}}">
+                      <c:LineIcon Data="{Binding Entry.Icon, Converter={x:Static d:Converters.Icon}}" Width="18" Height="18" />
+                    </Border>
+                    <StackPanel Grid.Column="1" Margin="12,0" VerticalAlignment="Center">
+                      <TextBlock Classes="body-strong" Text="{Binding Entry.Title}" TextTrimming="CharacterEllipsis" />
+                      <TextBlock Classes="caption muted" Text="{Binding Entry.DecisionState}" />
+                    </StackPanel>
+                    <Button Grid.Column="2" Classes="amber sm" Content="Open" Command="{Binding Open}" />
+                  </Grid>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </DockPanel>
+        </Border>
+        <Border Grid.Column="2" Classes="card">
+          <DockPanel>
+            <TextBlock DockPanel.Dock="Top" Classes="card-title" Text="Recruitment log" Margin="0,0,0,8" />
+            <ScrollViewer><ItemsControl Name="Activity" ItemsSource="{Binding Activity}" /></ScrollViewer>
+          </DockPanel>
+        </Border>
+      </Grid>
+
+      <!-- Your transfer list -->
+      <Border Classes="card" IsVisible="{Binding ShowListed}">
+        <DockPanel>
+          <TextBlock DockPanel.Dock="Top" Classes="small muted" Margin="0,0,0,8" TextWrapping="Wrap"
+                     Text="Listed players cost less, so other clubs bid for them sooner. List a player from his panel in Squad." />
+          <ItemsControl Name="Listed" ItemsSource="{Binding Listed}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="vm:ListedRow">
+                <Grid ColumnDefinitions="66,*,60,120,120,Auto" Margin="0,6">
+                  <Border Classes="pos" HorizontalAlignment="Left" c:Kind.Class="{Binding PositionClass}"><TextBlock Text="{Binding Position}" /></Border>
+                  <TextBlock Grid.Column="1" Classes="body" Text="{Binding Name}" VerticalAlignment="Center" />
+                  <TextBlock Grid.Column="2" Classes="small muted" Text="{Binding Age}" VerticalAlignment="Center" />
+                  <TextBlock Grid.Column="3" Classes="small" VerticalAlignment="Center"><Run Text="Value " /><Run Text="{Binding Value}" /></TextBlock>
+                  <TextBlock Grid.Column="4" Classes="small" VerticalAlignment="Center"><Run Text="Asking " /><Run Text="{Binding Asking}" /></TextBlock>
+                  <Button Grid.Column="5" Classes="secondary sm" Content="Take off the list" Command="{Binding Unlist}" />
+                </Grid>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </DockPanel>
+      </Border>
+
+      <!-- Every move in and out -->
+      <Border Classes="card" Padding="0" ClipToBounds="True" IsVisible="{Binding ShowHistory}">
+        <DataGrid Name="History" ItemsSource="{Binding History}" IsReadOnly="True" GridLinesVisibility="Horizontal" HeadersVisibility="Column" CanUserSortColumns="False">
+          <DataGrid.Columns>
+            <DataGridTextColumn Header="Date" Binding="{Binding Date}" Width="110" x:DataType="vm:TransferRow" />
+            <DataGridTemplateColumn Header="" Width="66" x:DataType="vm:TransferRow">
+              <DataGridTemplateColumn.CellTemplate>
+                <DataTemplate x:DataType="vm:TransferRow">
+                  <Border Classes="chip" Margin="8,0" c:Kind.Class="{Binding DirectionKind}"><TextBlock Text="{Binding Direction}" /></Border>
+                </DataTemplate>
+              </DataGridTemplateColumn.CellTemplate>
+            </DataGridTemplateColumn>
+            <DataGridTextColumn Header="Player" Binding="{Binding Player}" Width="*" MinWidth="140" x:DataType="vm:TransferRow" />
+            <DataGridTextColumn Header="From" Binding="{Binding From}" Width="170" x:DataType="vm:TransferRow" />
+            <DataGridTextColumn Header="To" Binding="{Binding To}" Width="170" x:DataType="vm:TransferRow" />
+            <DataGridTextColumn Header="Fee" Binding="{Binding Fee}" Width="90" x:DataType="vm:TransferRow" />
+            <DataGridTextColumn Header="Kind" Binding="{Binding Kind}" Width="120" x:DataType="vm:TransferRow" />
+          </DataGrid.Columns>
+        </DataGrid>
+      </Border>
+    </Grid>
+  </DockPanel>
+</UserControl>

@@ -1,0 +1,57 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Clubhouse.App"
+             x:Class="Clubhouse.Desktop.Views.FinancesView"
+             x:DataType="vm:FinancesViewModel">
+  <UserControl.DataTemplates>
+    <DataTemplate DataType="vm:MoneyRow">
+      <Grid ColumnDefinitions="*,Auto" Margin="0,5">
+        <TextBlock Classes="body" Text="{Binding Name}" />
+        <TextBlock Grid.Column="1" Classes="body-strong" Classes.error="{Binding !Income}" Text="{Binding Text}" />
+      </Grid>
+    </DataTemplate>
+  </UserControl.DataTemplates>
+  <DockPanel>
+    <TextBlock DockPanel.Dock="Top" Classes="body muted" Text="{Binding Empty}" IsVisible="{Binding Empty, Converter={x:Static ObjectConverters.IsNotNull}}" />
+    <ItemsControl DockPanel.Dock="Top" ItemsSource="{Binding Tiles}" Margin="0,0,-12,16">
+      <ItemsControl.ItemsPanel><ItemsPanelTemplate><UniformGrid Columns="4" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+    </ItemsControl>
+
+    <Grid>
+      <!-- This season: income and spending by category, and the weekly wage bill -->
+      <ScrollViewer IsVisible="{Binding ShowSummary}">
+        <Grid ColumnDefinitions="*,20,*" IsVisible="{Binding Empty, Converter={x:Static ObjectConverters.IsNull}}">
+          <Border Classes="card">
+            <StackPanel Spacing="10">
+              <TextBlock Classes="card-title" Text="{Binding SeasonTitle}" />
+              <TextBlock Classes="body-strong" Text="{Binding Net}" />
+              <TextBlock Classes="label muted" Text="INCOME" Margin="0,8,0,0" />
+              <ItemsControl Name="Income" ItemsSource="{Binding Income}" />
+              <TextBlock Classes="label muted" Text="SPENDING" Margin="0,8,0,0" />
+              <ItemsControl Name="Spending" ItemsSource="{Binding Spending}" />
+            </StackPanel>
+          </Border>
+          <Border Grid.Column="2" Classes="card" VerticalAlignment="Top">
+            <StackPanel Spacing="10">
+              <TextBlock Classes="card-title" Text="Wages each week" />
+              <ItemsControl ItemsSource="{Binding Wages}" />
+              <TextBlock Classes="small muted" TextWrapping="Wrap"
+                         Text="The board sets the wage budget each July from expected revenue. Staying over it costs its confidence; well over it for months costs your job." />
+            </StackPanel>
+          </Border>
+        </Grid>
+      </ScrollViewer>
+
+      <!-- Every posting, newest first -->
+      <Border Classes="card" Padding="0" ClipToBounds="True" IsVisible="{Binding ShowTransactions}">
+        <DataGrid Name="Transactions" ItemsSource="{Binding Transactions}" IsReadOnly="True" GridLinesVisibility="Horizontal" HeadersVisibility="Column" CanUserSortColumns="False">
+          <DataGrid.Columns>
+            <DataGridTextColumn Header="Date" Binding="{Binding Date}" Width="120" x:DataType="vm:TxnRow" />
+            <DataGridTextColumn Header="What" Binding="{Binding Category}" Width="*" x:DataType="vm:TxnRow" />
+            <DataGridTextColumn Header="Amount" Binding="{Binding Text}" Width="140" x:DataType="vm:TxnRow" />
+          </DataGrid.Columns>
+        </DataGrid>
+      </Border>
+    </Grid>
+  </DockPanel>
+</UserControl>
