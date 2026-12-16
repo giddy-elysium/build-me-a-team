@@ -28,7 +28,8 @@ internal static class SaveSchema
         CREATE TABLE club_kit(club_id INTEGER PRIMARY KEY, kit_primary INTEGER NOT NULL, kit_secondary INTEGER NOT NULL);
         CREATE TABLE club_staff(club_id INTEGER NOT NULL, role INTEGER NOT NULL, person_id INTEGER NOT NULL, PRIMARY KEY(club_id, role));
         CREATE TABLE stand(club_id INTEGER NOT NULL, ord INTEGER NOT NULL, side INTEGER NOT NULL, capacity INTEGER NOT NULL,
-            condition REAL NOT NULL, status INTEGER NOT NULL, closed_seats INTEGER NOT NULL, PRIMARY KEY(club_id, ord));
+            condition REAL NOT NULL, status INTEGER NOT NULL, closed_seats INTEGER NOT NULL, tiers INTEGER NOT NULL DEFAULT 1,
+            roof INTEGER NOT NULL DEFAULT 0, PRIMARY KEY(club_id, ord));
         CREATE TABLE board(club_id INTEGER PRIMARY KEY, ambition INTEGER NOT NULL, patience INTEGER NOT NULL, prudence INTEGER NOT NULL,
             wealth INTEGER NOT NULL, squad_rank INTEGER NOT NULL, expected_ppg REAL NOT NULL, confidence REAL NOT NULL,
             results REAL NOT NULL, finances REAL NOT NULL, objectives_score REAL NOT NULL, matches_in_charge INTEGER NOT NULL,
@@ -75,7 +76,7 @@ internal static class SaveSchema
             start_date INTEGER NOT NULL, end_date INTEGER NOT NULL, wage_share REAL NOT NULL, active INTEGER NOT NULL);
         CREATE TABLE facility_project(id INTEGER PRIMARY KEY, club_id INTEGER NOT NULL, stand INTEGER NOT NULL, cost INTEGER NOT NULL,
             added_seats INTEGER NOT NULL, closed_seats INTEGER NOT NULL, start_date INTEGER NOT NULL, end_date INTEGER NOT NULL,
-            status INTEGER NOT NULL);
+            status INTEGER NOT NULL, work INTEGER NOT NULL DEFAULT 0);
 
         CREATE TABLE career(id INTEGER PRIMARY KEY CHECK (id = 1), manager_id INTEGER NOT NULL, club_id INTEGER,
             next_inbox_id INTEGER NOT NULL, selected_starters BLOB, selected_bench BLOB);

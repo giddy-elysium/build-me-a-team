@@ -196,7 +196,11 @@ public sealed class ViewTests : IDisposable
         shell.Finances.SelectedSubTab = 0;
         Snapshot(window, "finances");
         Visit(shell, shell.Stadium);
+        Assert.NotNull(Shown<StadiumView>(window).FindControl<Grid>("Ground"));
         Snapshot(window, "stadium");
+        var corner = shell.Stadium.Stands.FirstOrDefault(s => s.IsCorner && !s.IsBuilt) ?? shell.Stadium.Stands.First(s => s.IsCorner);
+        corner.Pick!.Execute(null);
+        Snapshot(window, "stadium-corner");
         Visit(shell, shell.Board);
         Snapshot(window, "board");
         Visit(shell, shell.Career);

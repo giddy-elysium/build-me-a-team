@@ -30,6 +30,7 @@ public class SessionTests
         new HireStaff(45, 900, 2),
         new DismissStaff(46),
         new ExpandStand(StandSide.West, 1_500),
+        new BuildStand(StandSide.NorthEast, StadiumWork.Corner),
         new MarkRead(0),
         new RenewContract(47, 2_000, 3),
         new PlayMatch(),

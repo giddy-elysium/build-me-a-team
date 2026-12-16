@@ -23,12 +23,16 @@ public sealed class Loan
 
 public enum ProjectStatus : byte { InProgress, Complete, Rejected }
 
-/// <summary>A stand expansion: paid at the start, part of the stand closed while it runs, extra seats on completion.</summary>
+/// <summary>What a stadium project does: more seats, a second tier, a roof, or filling an empty corner.</summary>
+public enum StadiumWork : byte { Expand, Tier, Roof, Corner }
+
+/// <summary>A stadium project: paid at the start, part of the stand closed while it runs, finished on the end date.</summary>
 public sealed class FacilityProject
 {
     public required int Id { get; init; }
     public required ClubId Club { get; init; }
     public required StandSide Stand { get; init; }
+    public StadiumWork Work { get; init; }
     public required long Cost { get; init; }
     public required int AddedSeats { get; init; }
     public required int ClosedSeats { get; init; }

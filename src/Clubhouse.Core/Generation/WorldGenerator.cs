@@ -95,6 +95,7 @@ public static class WorldGenerator
                     new Stand { Side = StandSide.South, Capacity = (int)(capacity * 0.3) },
                     new Stand { Side = StandSide.West, Capacity = (int)(capacity * 0.2) },
                 ];
+                DressGround(club, comp.Tier, Rng.For(seed, "ground", id.Value));
                 world.Clubs.Add(club);
                 comp.Clubs.Add(id);
 
@@ -122,6 +123,34 @@ public static class WorldGenerator
         world.Ledger.Restore([$"board:objectives:{world.SeasonYear}", $"staffpool:{world.SeasonYear}", $"levels:{world.SeasonYear}"]);
         Kits.Assign(world);
         return world;
+    }
+
+    /// <summary>
+    /// Roofs, second tiers and filled corners, more of them in higher divisions; the corners are added after the four sides.
+    /// Uses its own random stream, so the rest of the world doesn't change with the ground.
+    /// </summary>
+    private static void DressGround(Club club, int tier, Rng rng)
+    {
+        double roof = tier switch { 1 => 1.0, 2 => 0.6, 3 => 0.3, _ => 0.15 };
+        double second = tier switch { 1 => 0.6, 2 => 0.2, _ => 0.0 };
+        double corner = tier switch { 1 => 0.6, 2 => 0.3, 3 => 0.1, _ => 0.0 };
+        foreach (var s in club.Stands)
+        {
+            s.Roof = rng.Chance(roof);
+            if (s.Side is StandSide.North or StandSide.South && rng.Chance(second)) s.Tiers = 2;
+        }
+        club.Stands =
+        [
+            .. club.Stands,
+            .. Stadium.Layout.Skip(4).Select(side =>
+            {
+                var (a, b) = Stadium.Neighbours(side);
+                int seats = (club.Stands[(int)a].Capacity + club.Stands[(int)b].Capacity) / 10 / 100 * 100;
+                return rng.Chance(corner) && seats >= 300
+                    ? new Stand { Side = side, Capacity = seats, Roof = rng.Chance(roof) }
+                    : new Stand { Side = side, Status = StandStatus.Empty, Condition = 1 };
+            }),
+        ];
     }
 
     private static void GenerateSquad(World world, Club club, int tier, double level, int size, Rng rng)

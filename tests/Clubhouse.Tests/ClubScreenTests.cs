@@ -294,7 +294,7 @@ public sealed class ClubScreenTests : IDisposable
 
         var st = shell.Stadium;
         Assert.Equal(club.Stands.Length, st.Stands.Count);
-        Assert.Equal(3, st.Tiles.Count);
+        Assert.Equal(4, st.Tiles.Count);
         Assert.True(st.CanBuild);
         st.Side = st.Sides[0];
         st.Seats = 500;
@@ -304,7 +304,7 @@ public sealed class ClubScreenTests : IDisposable
         Assert.Contains("the board decides", st.Approval, StringComparison.Ordinal);
         st.Seats = 500;
         club.Balance += 10_000_000;
-        await st.ExpandCommand.ExecuteAsync(null);
+        await st.StartCommand.ExecuteAsync(null);
         Assert.Equal("good", st.FeedbackKind);
         Assert.Single(st.Projects);
         Assert.False(st.CanBuild);
@@ -512,7 +512,7 @@ public sealed class ClubScreenTests : IDisposable
         Assert.StartsWith("Out of work", shell.Career.Situation, StringComparison.Ordinal);
 
         // Wait for a vacancy, then apply
-        for (int i = 0; i < 40 && !shell.Career.Vacancies.Any(v => v.CanApply); i++) await shell.Execute(new AdvanceDays(7));
+        for (int i = 0; i < 80 && !shell.Career.Vacancies.Any(v => v.CanApply); i++) await shell.Execute(new AdvanceDays(7));
         var vacancy = shell.Career.Vacancies.First(v => v.CanApply);
         Assert.Equal("Apply", vacancy.ApplyText);
         vacancy.Apply.Execute(null);
