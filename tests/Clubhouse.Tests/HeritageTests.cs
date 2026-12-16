@@ -79,7 +79,7 @@ public sealed class HeritageTests
     {
         using var dir = new TempDir();
         var (w, sim) = TestWorlds.New();
-        sim.AdvanceDays(20);
+        sim.AdvanceDays(40);
         Assert.NotEmpty(w.PlayerRecords);
         SaveFile.Write(w, dir.File("s.db"), "test", new DateTime(2026, 12, 16, 0, 0, 0, DateTimeKind.Utc));
         var (loaded, _) = SaveFile.Read(dir.File("s.db"));

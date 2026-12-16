@@ -4,6 +4,7 @@ using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Media;
 using Clubhouse.App;
+using Clubhouse.Core.Domain;
 
 namespace Clubhouse.Desktop.Controls;
 

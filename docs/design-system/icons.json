@@ -15,6 +15,7 @@
     "loans": "M4 12a8 8 0 0 1 14-5M20 12a8 8 0 0 1-14 5M18 3v4h-4M6 21v-4h4",
     "finances": "M4 7h16v12H4zM4 11h16M8 15h3",
     "stadium": "M3 19V9l9-4 9 4v10M3 19h18M7 19v-5h10v5",
+    "infrastructure": "M4 20V10l4-3 4 3v10M12 20V6l4-3 4 3v14M3 20h18M7 13h2M7 16h2M15 9h2M15 12h2M15 15h2",
     "board": "M4 8h16v11H4zM9 8V5h6v3M4 13h16",
     "tables": "M4 6h16M4 12h16M4 18h16M8 3v18",
     "fixtures": "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 8l4 3-1.5 4.5h-5L8 11z",

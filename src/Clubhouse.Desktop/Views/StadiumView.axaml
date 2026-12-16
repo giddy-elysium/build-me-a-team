@@ -59,12 +59,6 @@
           <StackPanel Spacing="8">
             <TextBlock Classes="card-title" Text="The ground" />
             <c:StadiumCanvas Name="Ground" Drawing="{Binding Drawing}" MaxWidth="860" HorizontalAlignment="Stretch" />
-              </Border>
-              <ContentControl Grid.Row="1" Grid.Column="2" Content="{Binding East}" />
-              <ContentControl Grid.Row="2" Grid.Column="0" Content="{Binding SouthWest}" />
-              <ContentControl Grid.Row="2" Grid.Column="1" Content="{Binding South}" />
-              <ContentControl Grid.Row="2" Grid.Column="2" Content="{Binding SouthEast}" />
-            </Grid>
             <TextBlock Classes="caption muted" TextWrapping="Wrap" Text="{Binding DrawingNote}" />
             <WrapPanel>
               <StackPanel Classes="key"><Border Classes="key" Background="#5B7F95" /><TextBlock Classes="caption muted" Text="Seated" /></StackPanel>

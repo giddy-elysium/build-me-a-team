@@ -291,7 +291,7 @@ public static class Stadium
             approval = " " + reason;
         }
         Start(world, club, q);
-        return CommandResult.Success($"Work on the {Names.Stand(q.Stand)} starts: {Describe(q.Work, q.Seats, q.Section)}, £{q.Cost:N0}, ready by {world.Date.AddDays(q.Days):d MMM yyyy}.{approval}");
+        return CommandResult.Success($"Work on {(IsGroundWide(q.Work) ? "the ground" : $"the {Names.Stand(q.Stand)}")} starts: {Describe(q.Work, q.Seats, q.Section)}, £{q.Cost:N0}, ready by {world.Date.AddDays(q.Days):d MMM yyyy}.{approval}");
     }
 
     /// <summary>"2,000 more seats", "a second tier of 3,000 seats", "a roof", "900 seats in the corner".</summary>
