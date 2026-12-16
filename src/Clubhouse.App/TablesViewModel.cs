@@ -157,7 +157,7 @@ public sealed partial class FixturesViewModel : PageViewModel
             return;
         }
         var games = season.Where(f => f.Round == round).OrderBy(f => f.Date).ThenBy(f => f.Id.Value).ToList();
-        RoundTitle = $"{w.Competition(comp).Name}, round {round},{Format.ShortDate(games[0].Date)}";
+        RoundTitle = $"{w.Competition(comp).Name}, round {round}, {Format.ShortDate(games[0].Date)}";
         foreach (var f in games)
             Round.Add(new RoundRow(w.Club(f.Home).Name, w.Club(f.Away).Name, f.Played ? $"{f.HomeGoals} - {f.AwayGoals}" : "v",
                                    f.Home == club || f.Away == club));
