@@ -144,7 +144,16 @@ public sealed partial class StadiumViewModel(ShellViewModel shell) : ActionPage(
     bool _refreshing;
 
     public override string Title => "Stadium";
+    /// <summary>The ground plan: as it is, with the work being quoted, or with the work under way finished.</summary>
+    public override IReadOnlyList<string> SubTabs => ["Now", "Proposed", "Building"];
     public ObservableCollection<StandRow> Stands { get; } = [];
+    /// <summary>The ground from above, for the drawn plan.</summary>
+    [ObservableProperty] public partial GroundDrawing? Drawing { get; set; }
+    /// <summary>What the quoted work does to the ground: capacity and atmosphere before and after.</summary>
+    [ObservableProperty] public partial string Preview { get; set; } = "";
+    /// <summary>What the plan says it shows, under the drawing.</summary>
+    [ObservableProperty] public partial string DrawingNote { get; set; } = "";
+    StadiumRules.Quote? _quote;
     public ObservableCollection<ProjectRow> Projects { get; } = [];
     public ObservableCollection<StatTile> Tiles { get; } = [];
     /// <summary>Every part of the ground, sides first.</summary>
@@ -187,6 +196,12 @@ public sealed partial class StadiumViewModel(ShellViewModel shell) : ActionPage(
         if (_refreshing) return;
         Plan();
         Ground();
+    }
+
+    protected override void SubTabChanged(int value)
+    {
+        base.SubTabChanged(value);
+        Draw();
     }
 
     partial void OnWorkChanged(Choice? value) => Price();
@@ -300,6 +315,36 @@ public sealed partial class StadiumViewModel(ShellViewModel shell) : ActionPage(
         North = Cell(StandSide.North); East = Cell(StandSide.East); South = Cell(StandSide.South); West = Cell(StandSide.West);
         NorthEast = Cell(StandSide.NorthEast); SouthEast = Cell(StandSide.SouthEast);
         SouthWest = Cell(StandSide.SouthWest); NorthWest = Cell(StandSide.NorthWest);
+        Draw();
+    }
+
+    /// <summary>Redraw the plan for the chosen view: now, with the quoted work, or with the work under way finished.</summary>
+    void Draw()
+    {
+        if (_world?.Career?.Club is not { } id) { Drawing = null; return; }
+        var club = _world.Club(id);
+        (StadiumWork, StandSide, int, string)? work = null;
+        switch (SelectedSubTab)
+        {
+            case 1 when _quote is { } q && NoWork is null:
+                work = (q.Work, q.Stand, q.Seats, q.Section);
+                DrawingNote = $"Proposed: {StadiumRules.Describe(q.Work, q.Seats, q.Section)}, shown outlined. {Preview}.";
+                break;
+            case 1:
+                DrawingNote = "Choose some work to see it on the plan.";
+                break;
+            case 2 when _world.Projects.FirstOrDefault(p => p.Club == id && p.Status == ProjectStatus.InProgress) is { } p:
+                work = (p.Work, p.Stand, p.AddedSeats, p.Section);
+                DrawingNote = $"Under way: {StadiumRules.Describe(p.Work, p.AddedSeats, p.Section)}, shown outlined, ready on {Format.ShortDate(p.End)}.";
+                break;
+            case 2:
+                DrawingNote = "Nothing is being built.";
+                break;
+            default:
+                DrawingNote = "Click a stand or corner to build on it, or the pitch for the whole ground. Darker bands are upper tiers; shading is a roof.";
+                break;
+        }
+        Drawing = GroundDrawing.Of(club, Side?.Value ?? int.MinValue, work, side => Side = Sides.FirstOrDefault(c => c.Value == side));
     }
 
     /// <summary>The "part" chosen for work on the whole ground (floodlights, the exterior).</summary>
@@ -340,7 +385,7 @@ public sealed partial class StadiumViewModel(ShellViewModel shell) : ActionPage(
 
     void Price()
     {
-        if (_world?.Career?.Club is not { } id || Side is not { } side || Work is not { } work) { Quote = ""; Approval = ""; return; }
+        if (_world?.Career?.Club is not { } id || Side is not { } side || Work is not { } work) { Quote = ""; Approval = ""; Preview = ""; _quote = null; Draw(); return; }
         var stand = StandFor(side);
         StadiumRules.Quote q;
         if ((StadiumWork)work.Value == StadiumWork.Expand)
@@ -370,6 +415,11 @@ public sealed partial class StadiumViewModel(ShellViewModel shell) : ActionPage(
             Quote = $"{char.ToUpperInvariant(text[0])}{text[1..]} costs {Format.Money(q.Cost)} " +
                     $"and takes {q.Days} days (ready by {Format.ShortDate(_world.Date.AddDays(q.Days))}).{closed}{gives}";
         }
+        _quote = q;
+        var pv = StadiumRules.PreviewOf(_world.Club(id), q);
+        var inv = System.Globalization.CultureInfo.InvariantCulture;
+        Preview = $"Capacity {pv.Capacity.ToString("N0", inv)} → {pv.CapacityAfter.ToString("N0", inv)} · atmosphere {pv.Atmosphere * 100:0} → {pv.AtmosphereAfter * 100:0}";
+        Draw();
         long authority = StadiumRules.Authority(_world.Tier(id));
         if (q.Cost <= authority)
         {

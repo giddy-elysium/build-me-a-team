@@ -201,11 +201,17 @@ public sealed class ViewTests : IDisposable
         Snapshot(window, "infrastructure-history");
         shell.Infrastructure.SelectedSubTab = 0;
         Visit(shell, shell.Stadium);
-        Assert.NotNull(Shown<StadiumView>(window).FindControl<Grid>("Ground"));
+        var ground = Shown<StadiumView>(window).FindControl<Clubhouse.Desktop.Controls.StadiumCanvas>("Ground");
+        Assert.NotNull(ground);
+        Assert.NotNull(ground!.Drawing);
+        Assert.Equal(8, ground.Drawing!.Parts.Count);
         Snapshot(window, "stadium");
         var corner = shell.Stadium.Stands.FirstOrDefault(s => s.IsCorner && !s.IsBuilt) ?? shell.Stadium.Stands.First(s => s.IsCorner);
         corner.Pick!.Execute(null);
         Snapshot(window, "stadium-corner");
+        shell.Stadium.SelectedSubTab = 1;
+        Snapshot(window, "stadium-proposed");
+        shell.Stadium.SelectedSubTab = 0;
         Visit(shell, shell.Board);
         Snapshot(window, "board");
         Visit(shell, shell.Career);

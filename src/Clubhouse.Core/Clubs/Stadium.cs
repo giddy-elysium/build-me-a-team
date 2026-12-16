@@ -329,6 +329,50 @@ public static class Stadium
         });
     }
 
+    /// <summary>
+    /// Make a finished piece of work part of the ground: new seating on the top tier, a new tier above it, or the
+    /// corner's single tier; a roof; or a fitting. The stand reopens. Used by <see cref="Daily"/> and for previews.
+    /// </summary>
+    public static void Finish(Club club, StadiumWork work, StandSide side, int seats, string section = "seated")
+    {
+        switch (work)
+        {
+            case StadiumWork.Floodlights: club.Ground.Floodlights = Math.Min(MaxFloodlights, club.Ground.Floodlights + 1); return;
+            case StadiumWork.Exterior: club.Ground.Exterior = Math.Min(MaxExterior, club.Ground.Exterior + 1); return;
+            case StadiumWork.Screen: club.Ground.Screens |= 1 << (int)side; return;
+        }
+        var stand = StandOf(club, side);
+        stand.Add(section, work == StadiumWork.Tier ? stand.Tiers + 1 : stand.Tiers, seats);
+        if (work == StadiumWork.Roof) stand.Roof = true;
+        stand.ClosedSeats = 0;
+        stand.Status = StandStatus.Open;
+    }
+
+    /// <summary>A copy of the club's ground (its stands and fittings) to try work on without touching the world.</summary>
+    public static Club CopyGround(Club club) => new()
+    {
+        Id = club.Id, Name = club.Name, ShortName = club.ShortName,
+        Stands = [.. club.Stands.Select(s => new Stand
+        {
+            Side = s.Side, Condition = s.Condition, Status = s.Status, ClosedSeats = s.ClosedSeats, Roof = s.Roof,
+            Sections = [.. s.Sections.Select(x => new StandSection { Kind = x.Kind, Tier = x.Tier, Seats = x.Seats })],
+        })],
+        Ground = new GroundFeatures { Floodlights = club.Ground.Floodlights, Screens = club.Ground.Screens, Exterior = club.Ground.Exterior },
+    };
+
+    /// <summary>The ground's capacity and atmosphere today, and once a quoted piece of work is finished.</summary>
+    public sealed record Preview(int Capacity, double Atmosphere, int CapacityAfter, double AtmosphereAfter);
+
+    /// <summary>What a quoted piece of work would do to the ground's capacity and atmosphere, once finished.</summary>
+    public static Preview PreviewOf(Club club, Quote q)
+    {
+        var after = CopyGround(club);
+        foreach (var s in after.Stands.Where(s => s.Status == StandStatus.UnderConstruction)) { s.Status = StandStatus.Open; s.ClosedSeats = 0; }
+        var before = CopyGround(after);
+        Finish(after, q.Work, q.Stand, q.Seats, q.Section);
+        return new(before.Stands.Sum(s => s.OpenCapacity), Atmosphere(before), after.Stands.Sum(s => s.OpenCapacity), Atmosphere(after));
+    }
+
     /// <summary>Daily: finish projects whose end date has come.</summary>
     public static void Daily(World world)
     {
@@ -348,17 +392,17 @@ public static class Stadium
                 _ => InfraChangeKind.Expanded,
             }, stand.Capacity, stand.Capacity + p.AddedSeats));
             p.Status = ProjectStatus.Complete;
+            Finish(club, p.Work, p.Stand, p.AddedSeats, p.Section);
             if (!IsStandWork(p.Work))
             {
                 string fitted = p.Work switch
                 {
-                    StadiumWork.Floodlights => ++club.Ground.Floodlights == MaxFloodlights
+                    StadiumWork.Floodlights => club.Ground.Floodlights == MaxFloodlights
                         ? "The new floodlights are of broadcast standard: evening and televised games bring in more."
                         : "The ground has floodlights: evening games bring in more.",
                     StadiumWork.Screen => $"The {stand.Name}'s video screen is working: a little more atmosphere, and advertising.",
-                    _ => $"The ground's new exterior is finished (level {++club.Ground.Exterior} of {MaxExterior}): it draws a few more people and sponsors.",
+                    _ => $"The ground's new exterior is finished (level {club.Ground.Exterior} of {MaxExterior}): it draws a few more people and sponsors.",
                 };
-                if (p.Work == StadiumWork.Screen) club.Ground.Screens |= 1 << (int)p.Stand;
                 Staffing.Notify(world, club.Id, InboxCategory.Finance, p.Work switch
                 {
                     StadiumWork.Floodlights => "Floodlights finished",
@@ -367,11 +411,6 @@ public static class Stadium
                 }, fitted, stops: true);
                 continue;
             }
-            // New seating goes on the top tier, a new tier above it, or the corner's single tier.
-            stand.Add(p.Section, p.Work == StadiumWork.Tier ? stand.Tiers + 1 : stand.Tiers, p.AddedSeats);
-            if (p.Work == StadiumWork.Roof) stand.Roof = true;
-            stand.ClosedSeats = 0;
-            stand.Status = StandStatus.Open;
             string done = p.Work switch
             {
                 StadiumWork.Roof => $"The {stand.Name} now has a roof, and the atmosphere is better for it.",

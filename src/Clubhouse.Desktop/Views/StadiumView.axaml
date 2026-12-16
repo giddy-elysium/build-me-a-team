@@ -5,47 +5,19 @@
              x:Class="Clubhouse.Desktop.Views.StadiumView"
              x:DataType="vm:StadiumViewModel">
   <UserControl.Styles>
-    <!-- A part of the ground on the plan: a side or a corner; the chosen one is outlined -->
-    <Style Selector="Button.part">
-      <Setter Property="HorizontalAlignment" Value="Stretch" />
-      <Setter Property="VerticalAlignment" Value="Stretch" />
-      <Setter Property="HorizontalContentAlignment" Value="Stretch" />
-      <Setter Property="VerticalContentAlignment" Value="Center" />
-      <Setter Property="Padding" Value="8,6" />
-      <Setter Property="Margin" Value="3" />
-      <Setter Property="Background" Value="{StaticResource Brush.surface-sunken}" />
-      <Setter Property="BorderBrush" Value="{StaticResource Brush.line}" />
-      <Setter Property="BorderThickness" Value="1" />
-      <Setter Property="CornerRadius" Value="{StaticResource Radius.radius-sm}" />
+    <!-- A key to the seating colours on the plan -->
+    <Style Selector="Border.key">
+      <Setter Property="Width" Value="12" />
+      <Setter Property="Height" Value="12" />
+      <Setter Property="CornerRadius" Value="2" />
+      <Setter Property="Margin" Value="0,0,4,0" />
+      <Setter Property="VerticalAlignment" Value="Center" />
     </Style>
-    <Style Selector="Button.part.roof">
-      <Setter Property="Background" Value="{StaticResource Brush.green-100}" />
-    </Style>
-    <Style Selector="Button.part.empty">
-      <Setter Property="Background" Value="Transparent" />
-      <Setter Property="BorderBrush" Value="{StaticResource Brush.line-strong}" />
-    </Style>
-    <Style Selector="Button.part.selected">
-      <Setter Property="BorderBrush" Value="{StaticResource Brush.green-600}" />
-      <Setter Property="BorderThickness" Value="2" />
+    <Style Selector="StackPanel.key">
+      <Setter Property="Orientation" Value="Horizontal" />
+      <Setter Property="Margin" Value="0,0,14,4" />
     </Style>
   </UserControl.Styles>
-
-  <UserControl.DataTemplates>
-    <DataTemplate x:DataType="vm:StandRow">
-      <Button Classes="part" Classes.roof="{Binding Roof}" Classes.empty="{Binding !IsBuilt}" Classes.selected="{Binding IsSelected}"
-              Command="{Binding Pick}" ToolTip.Tip="{Binding Seating}">
-        <StackPanel Spacing="2" HorizontalAlignment="Center">
-          <TextBlock Classes="small" FontWeight="SemiBold" Text="{Binding Name}" HorizontalAlignment="Center" TextWrapping="Wrap" TextAlignment="Center" />
-          <TextBlock Classes="caption muted" HorizontalAlignment="Center" IsVisible="{Binding IsBuilt}"><Run Text="{Binding CapacityText}" /><Run Text=" seats" /></TextBlock>
-          <TextBlock Classes="caption muted" HorizontalAlignment="Center" Text="{Binding Features}" />
-          <TextBlock Classes="caption" HorizontalAlignment="Center" Text="{Binding Status}" IsVisible="{Binding ShowStatus}" />
-          <ProgressBar Minimum="0" Maximum="100" Value="{Binding Atmosphere}" Height="4" MinWidth="40" IsVisible="{Binding IsBuilt}"
-                       Foreground="{StaticResource Brush.green-600}" ToolTip.Tip="Atmosphere" />
-        </StackPanel>
-      </Button>
-    </DataTemplate>
-  </UserControl.DataTemplates>
 
   <DockPanel>
     <TextBlock DockPanel.Dock="Top" Classes="body muted" Text="{Binding Empty}" IsVisible="{Binding Empty, Converter={x:Static ObjectConverters.IsNotNull}}" />
@@ -58,7 +30,7 @@
       <ScrollViewer>
         <StackPanel Spacing="12">
           <TextBlock Classes="card-title" Text="Build" />
-          <TextBlock Classes="small muted" Text="Pick a stand or corner on the ground plan, then choose the work." TextWrapping="Wrap" />
+          <TextBlock Classes="small muted" Text="Pick a stand or corner on the ground plan (or the pitch, for the whole ground), then choose the work." TextWrapping="Wrap" />
           <ComboBox Name="Side" ItemsSource="{Binding Sides}" SelectedItem="{Binding Side}" HorizontalAlignment="Stretch" />
           <Border Classes="note" c:Kind.Class="info" IsVisible="{Binding Busy, Converter={x:Static ObjectConverters.IsNotNull}}"><TextBlock Text="{Binding Busy}" /></Border>
           <Border Classes="note" c:Kind.Class="neutral" IsVisible="{Binding NoWork, Converter={x:Static ObjectConverters.IsNotNull}}"><TextBlock Text="{Binding NoWork}" /></Border>
@@ -71,6 +43,7 @@
               <NumericUpDown Name="Seats" Value="{Binding Seats}" Minimum="{Binding MinSeats}" Maximum="{Binding MaxSeats}" Increment="50" FormatString="N0" />
             </StackPanel>
             <TextBlock Classes="small" Text="{Binding Quote}" TextWrapping="Wrap" />
+            <TextBlock Classes="small muted" Text="{Binding Preview}" TextWrapping="Wrap" />
             <Border Classes="note" c:Kind.Class="{Binding ApprovalKind}"><TextBlock Text="{Binding Approval}" /></Border>
             <Button Name="Start" Classes="primary sm" Content="Start the work" Command="{Binding StartCommand}" />
           </StackPanel>
@@ -85,25 +58,23 @@
         <Border Classes="card">
           <StackPanel Spacing="8">
             <TextBlock Classes="card-title" Text="The ground" />
-            <Grid Name="Ground" ColumnDefinitions="140,*,140" RowDefinitions="110,170,110" MaxWidth="760" HorizontalAlignment="Stretch">
-              <ContentControl Grid.Row="0" Grid.Column="0" Content="{Binding NorthWest}" />
-              <ContentControl Grid.Row="0" Grid.Column="1" Content="{Binding North}" />
-              <ContentControl Grid.Row="0" Grid.Column="2" Content="{Binding NorthEast}" />
-              <ContentControl Grid.Row="1" Grid.Column="0" Content="{Binding West}" />
-              <Border Grid.Row="1" Grid.Column="1" Margin="3" CornerRadius="{StaticResource Radius.radius-sm}" Background="{StaticResource Brush.green-600}">
-                <Grid>
-                  <Border BorderBrush="{StaticResource Brush.green-100}" BorderThickness="1" Margin="14" Opacity="0.6" />
-                  <Border BorderBrush="{StaticResource Brush.green-100}" BorderThickness="1,0,0,0" HorizontalAlignment="Center" Width="1" Margin="0,14" Opacity="0.6" />
-                  <Ellipse Width="44" Height="44" Stroke="{StaticResource Brush.green-100}" StrokeThickness="1" Opacity="0.6" />
-                </Grid>
+            <c:StadiumCanvas Name="Ground" Drawing="{Binding Drawing}" MaxWidth="860" HorizontalAlignment="Stretch" />
               </Border>
               <ContentControl Grid.Row="1" Grid.Column="2" Content="{Binding East}" />
               <ContentControl Grid.Row="2" Grid.Column="0" Content="{Binding SouthWest}" />
               <ContentControl Grid.Row="2" Grid.Column="1" Content="{Binding South}" />
               <ContentControl Grid.Row="2" Grid.Column="2" Content="{Binding SouthEast}" />
             </Grid>
-            <TextBlock Classes="caption muted" TextWrapping="Wrap"
-                       Text="Shaded parts have a roof. The bar under each part is its atmosphere: roofs, a second tier and filled corners raise it, and a louder ground helps the team and fills more seats." />
+            <TextBlock Classes="caption muted" TextWrapping="Wrap" Text="{Binding DrawingNote}" />
+            <WrapPanel>
+              <StackPanel Classes="key"><Border Classes="key" Background="#5B7F95" /><TextBlock Classes="caption muted" Text="Seated" /></StackPanel>
+              <StackPanel Classes="key"><Border Classes="key" Background="#B9833A" /><TextBlock Classes="caption muted" Text="Terrace" /></StackPanel>
+              <StackPanel Classes="key"><Border Classes="key" Background="#D2A54A" /><TextBlock Classes="caption muted" Text="Safe standing" /></StackPanel>
+              <StackPanel Classes="key"><Border Classes="key" Background="#7D5BA6" /><TextBlock Classes="caption muted" Text="Premium seats" /></StackPanel>
+              <StackPanel Classes="key"><Border Classes="key" Background="#4A3A6B" /><TextBlock Classes="caption muted" Text="Executive boxes" /></StackPanel>
+              <StackPanel Classes="key"><Border Classes="key" Background="#2F8F83" /><TextBlock Classes="caption muted" Text="Accessible" /></StackPanel>
+              <StackPanel Classes="key"><Border Classes="key" BorderBrush="#1F9D5C" BorderThickness="2" /><TextBlock Classes="caption muted" Text="Proposed or being built" /></StackPanel>
+            </WrapPanel>
           </StackPanel>
         </Border>
         <Border Classes="card">
