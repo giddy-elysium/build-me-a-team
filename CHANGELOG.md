@@ -65,6 +65,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/2.0.0/),
 
 ### Changed
 
+- **The licence is now proprietary (all rights reserved)** instead of MIT. The game may not be copied, modified, distributed or sold without permission.
 - **The game window is rebuilt to "the mix"** (see the wiki's Game Screen Design). The top bar takes your club's kit colours, with a crest, your division and position, a strip of the next seven days (matches, deadlines and decisions marked), the date and balance, Save, and Continue with how many things need you and what comes next. Save and Continue never move.
 - The sidebar groups every page by area: Today (Home, Inbox, Calendar), Team (Squad, Tactics, Staff), Club (Scouting, Transfers, Loans, Finances, Stadium, Board), Competition (Tables, Fixtures, Match centre) and You (Career and jobs, Saves). On windows narrower than 1,180 pixels it becomes an icon rail. Pages that arrive in the next slices say what they will hold.
 - Each page has its area's coloured icon, a title and breadcrumb, and pills for its views: inbox (all, needs you, unread), squad (by position, unavailable), tables (one per division), fixtures and calendar.

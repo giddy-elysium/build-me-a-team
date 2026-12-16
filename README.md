@@ -2,7 +2,7 @@
 
 [![CI](https://github.com/giddy-elysium/build-me-a-team/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/giddy-elysium/build-me-a-team/actions/workflows/ci.yml)
 [![Latest release](https://img.shields.io/github/v/tag/giddy-elysium/build-me-a-team?label=version&sort=semver)](CHANGELOG.md)
-[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+[![License: proprietary](https://img.shields.io/badge/license-proprietary-red.svg)](LICENSE)
 [![.NET 10](https://img.shields.io/badge/.NET-10-512BD4?logo=dotnet&logoColor=white)](global.json)
 [![Dependabot](https://img.shields.io/badge/Dependabot-enabled-025E8C?logo=dependabot&logoColor=white)](.github/dependabot.yml)
 [![Keep a Changelog v2.0.0](https://img.shields.io/badge/changelog-Keep%20a%20Changelog%20v2.0.0-%23E05735)](CHANGELOG.md)
@@ -95,4 +95,4 @@ See the [contributing guide](docs/CONTRIBUTING.md) for the workflow, the tests e
 
 ## License
 
-[MIT](LICENSE)
+Proprietary: all rights reserved. See [LICENSE](LICENSE). No permission is granted to copy, modify, distribute or sell this software.
