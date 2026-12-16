@@ -236,9 +236,12 @@ public sealed partial class StadiumViewModel(ShellViewModel shell) : ActionPage(
                                atmosphere >= 0.6 ? "Gives the team a lift" : null, "good"));
 
         foreach (var p in world.Projects.Where(p => p.Club == id).Reverse())
-            Projects.Add(new ProjectRow(Names.Stand(p.Stand), p.Work switch
+            Projects.Add(new ProjectRow(StadiumRules.IsGroundWide(p.Work) ? "The ground" : Names.Stand(p.Stand), p.Work switch
             {
                 StadiumWork.Roof => "Roof",
+                StadiumWork.Floodlights => "Floodlights",
+                StadiumWork.Screen => "Video screen",
+                StadiumWork.Exterior => "Exterior",
                 StadiumWork.Tier => $"Tier, {p.AddedSeats:N0} seats",
                 _ when p.Section != "seated" => $"{p.AddedSeats:N0} {Clubhouse.Core.Infrastructure.Catalogue.Current.Section(p.Section).Name.ToLowerInvariant()}",
                 _ => $"{p.AddedSeats:N0} seats",
@@ -248,12 +251,15 @@ public sealed partial class StadiumViewModel(ShellViewModel shell) : ActionPage(
                 p.Status switch { ProjectStatus.InProgress => "Under way", ProjectStatus.Complete => "Finished", _ => "Board said no" },
                 p.Status switch { ProjectStatus.InProgress => "info", ProjectStatus.Complete => "good", _ => "bad" }));
         var running = world.Projects.FirstOrDefault(p => p.Club == id && p.Status == ProjectStatus.InProgress);
-        Busy = running is null ? null : $"The {Names.Stand(running.Stand)} work finishes on {Format.ShortDate(running.End)}. One project at a time.";
+        Busy = running is null ? null
+            : StadiumRules.IsGroundWide(running.Work) ? $"Work on {StadiumRules.Describe(running.Work, 0)} finishes on {Format.ShortDate(running.End)}. One project at a time."
+            : $"The {Names.Stand(running.Stand)} work finishes on {Format.ShortDate(running.End)}. One project at a time.";
 
         int? keep = Side?.Value;
         Sides.Clear();
         foreach (var s in StadiumRules.Layout.Select(side => club.Stands.FirstOrDefault(s => s.Side == side)).OfType<Stand>())
             Sides.Add(new Choice((int)s.Side, s.Name, s.IsBuilt ? $"{s.Capacity:N0} seats" : "Empty"));
+        Sides.Add(new Choice(WholeGround, "Whole ground", "Floodlights and the exterior"));
         Side = Sides.FirstOrDefault(o => o.Value == keep) ?? Sides.FirstOrDefault();
         _refreshing = false;
         Plan();
@@ -296,15 +302,24 @@ public sealed partial class StadiumViewModel(ShellViewModel shell) : ActionPage(
         SouthWest = Cell(StandSide.SouthWest); NorthWest = Cell(StandSide.NorthWest);
     }
 
+    /// <summary>The "part" chosen for work on the whole ground (floodlights, the exterior).</summary>
+    public const int WholeGround = -1;
+
+    /// <summary>The stand a piece of work is recorded against: the main (West) stand for work on the whole ground.</summary>
+    static StandSide StandFor(Choice side) => side.Value == WholeGround ? StandSide.West : (StandSide)side.Value;
+
     /// <summary>List what can be built on the chosen part, keeping the chosen kind of work if it is still possible.</summary>
     void Plan()
     {
         int? keep = Work?.Value;
         Works.Clear();
         if (_world?.Career?.Club is not { } id || Side is not { } side) { Work = null; NoWork = null; Price(); return; }
-        var stand = (StandSide)side.Value;
+        var stand = StandFor(side);
+        bool whole = side.Value == WholeGround;
+        var club = _world.Club(id);
         foreach (var work in Enum.GetValues<StadiumWork>())
         {
+            if (StadiumRules.IsGroundWide(work) != whole) continue;
             var (q, _) = StadiumRules.Plan(_world, id, stand, work);
             if (q is null) continue;
             Works.Add(work switch
@@ -312,10 +327,13 @@ public sealed partial class StadiumViewModel(ShellViewModel shell) : ActionPage(
                 StadiumWork.Expand => new Choice((int)work, "Expand the stand", "Choose how many seats"),
                 StadiumWork.Tier => new Choice((int)work, "Add a second tier", $"{q.Seats:N0} seats"),
                 StadiumWork.Roof => new Choice((int)work, "Put a roof on", "Raises the atmosphere"),
+                StadiumWork.Floodlights => new Choice((int)work, club.Ground.Floodlights == 0 ? "Put up floodlights" : "Floodlights of broadcast standard", "Evening and televised games"),
+                StadiumWork.Screen => new Choice((int)work, "Add a video screen", "Atmosphere and advertising"),
+                StadiumWork.Exterior => new Choice((int)work, "Rebuild the exterior", $"Level {club.Ground.Exterior + 1} of {StadiumRules.MaxExterior}"),
                 _ => new Choice((int)work, "Fill in the corner", $"{q.Seats:N0} seats"),
             });
         }
-        NoWork = Works.Count == 0 ? $"Nothing more can be built on the {Names.Stand(stand)} for now." : null;
+        NoWork = Works.Count == 0 ? $"Nothing more can be built on {(whole ? "the whole ground" : $"the {Names.Stand(stand)}")} for now." : null;
         Work = Works.FirstOrDefault(w => w.Value == keep) ?? Works.FirstOrDefault();
         Price();
     }
@@ -323,7 +341,7 @@ public sealed partial class StadiumViewModel(ShellViewModel shell) : ActionPage(
     void Price()
     {
         if (_world?.Career?.Club is not { } id || Side is not { } side || Work is not { } work) { Quote = ""; Approval = ""; return; }
-        var stand = (StandSide)side.Value;
+        var stand = StandFor(side);
         StadiumRules.Quote q;
         if ((StadiumWork)work.Value == StadiumWork.Expand)
         {
@@ -336,14 +354,20 @@ public sealed partial class StadiumViewModel(ShellViewModel shell) : ActionPage(
         else
         {
             q = StadiumRules.Plan(_world, id, stand, (StadiumWork)work.Value).Quote!;
-            string closed = q.ClosedSeats > 0 ? $" Half the stand, {q.ClosedSeats:N0} seats, is closed while the work goes on." : " The stand stays open while the work goes on.";
+            string closed = q.ClosedSeats > 0 ? $" Half the stand, {q.ClosedSeats:N0} seats, is closed while the work goes on."
+                : StadiumRules.IsGroundWide(q.Work) ? " Matches go on as normal."
+                : " The stand stays open while the work goes on.";
             string gives = q.Work switch
             {
                 StadiumWork.Roof => " A roof raises the stand's atmosphere.",
                 StadiumWork.Corner => " The corner joins the two stands either side and lifts their atmosphere.",
+                StadiumWork.Floodlights => " Better floodlights bring in more commercial income (2% for standard lights, 5% for broadcast standard).",
+                StadiumWork.Screen => " A screen adds 2 points of atmosphere and 1% to commercial income.",
+                StadiumWork.Exterior => " Each level of exterior draws 1.5% more people and adds 1% to commercial income.",
                 _ => " A second tier also lifts the stand's atmosphere.",
             };
-            Quote = $"{char.ToUpperInvariant(StadiumRules.Describe(q.Work, q.Seats)[0])}{StadiumRules.Describe(q.Work, q.Seats)[1..]} costs {Format.Money(q.Cost)} " +
+            string text = StadiumRules.Describe(q.Work, q.Seats, q.Section);
+            Quote = $"{char.ToUpperInvariant(text[0])}{text[1..]} costs {Format.Money(q.Cost)} " +
                     $"and takes {q.Days} days (ready by {Format.ShortDate(_world.Date.AddDays(q.Days))}).{closed}{gives}";
         }
         long authority = StadiumRules.Authority(_world.Tier(id));
@@ -364,7 +388,7 @@ public sealed partial class StadiumViewModel(ShellViewModel shell) : ActionPage(
     async Task Start()
     {
         if (Side is not { } side || Work is not { } work) return;
-        var stand = (StandSide)side.Value;
+        var stand = StandFor(side);
         await Act((StadiumWork)work.Value == StadiumWork.Expand ? new ExpandStand(stand, (int)Seats, SectionKey == "seated" ? null : SectionKey) : new BuildStand(stand, (StadiumWork)work.Value));
     }
 }

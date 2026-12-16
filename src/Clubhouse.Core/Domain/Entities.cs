@@ -116,6 +116,19 @@ public sealed class StandSection
     public int Seats;
 }
 
+/// <summary>
+/// The ground's fittings: floodlights (0 none, 1 standard, 2 broadcast standard), video screens (one bit per side's
+/// stand, North = bit 0), and the exterior (0 plain to 3 landmark).
+/// </summary>
+public sealed class GroundFeatures
+{
+    public int Floodlights;
+    public int Screens;
+    public int Exterior;
+    public int ScreenCount => System.Numerics.BitOperations.PopCount((uint)Screens);
+    public bool HasScreen(StandSide side) => (Screens & (1 << (int)side)) != 0;
+}
+
 public sealed class Stand
 {
     public required StandSide Side { get; init; }
@@ -191,6 +204,7 @@ public sealed class Club
     public uint KitPrimary = 0xFFFFFF, KitSecondary = 0x15201A;
     public Tactic Tactic = Tactic.Default;
     public Stand[] Stands = [];
+    public GroundFeatures Ground = new();
     /// <summary>Key staff by role (index = (int)StaffRole); null is a vacancy.</summary>
     public PersonId?[] StaffByRole = new PersonId?[Domain.Staff.Roles.Length];
     public BoardState Board = new();

@@ -36,7 +36,7 @@ internal abstract class Migration
 internal static class Migrations
 {
     /// <summary>Every step, in order. The last step's From + 1 is <see cref="SaveSchema.Version"/>.</summary>
-    public static readonly Migration[] Steps = [new V1ToV2(), new V2ToV3()];
+    public static readonly Migration[] Steps = [new V1ToV2(), new V2ToV3(), new V3ToV4()];
 
     /// <summary>
     /// Bring an open save up to the current version: copy it into memory, run each missing step in one transaction and
@@ -122,6 +122,26 @@ internal sealed class V2ToV3 : Migration
             ALTER TABLE stand DROP COLUMN capacity;
             ALTER TABLE stand DROP COLUMN tiers;
             ALTER TABLE facility_project ADD COLUMN section TEXT NOT NULL DEFAULT 'seated';
+            """, tx);
+    }
+}
+
+/// <summary>
+/// v3 to v4, the ground's fittings: every ground gets floodlights (broadcast standard in the top division, standard
+/// elsewhere), no video screens and a plain exterior.
+/// </summary>
+internal sealed class V3ToV4 : Migration
+{
+    public override int From => 3;
+    public override string Name => "floodlights, screens and exteriors";
+
+    public override void Apply(SqliteConnection c, SqliteTransaction tx)
+    {
+        Sql.Exec(c, SaveSchema.GroundFeature, tx);
+        Sql.Exec(c, """
+            INSERT INTO ground_feature(club_id, floodlights, screens, exterior)
+            SELECT club.id, CASE WHEN competition.tier = 1 THEN 2 ELSE 1 END, 0, 0
+            FROM club JOIN competition ON competition.id = club.competition_id;
             """, tx);
     }
 }

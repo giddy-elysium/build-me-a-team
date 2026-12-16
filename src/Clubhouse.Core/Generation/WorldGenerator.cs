@@ -149,6 +149,14 @@ public static class WorldGenerator
                 return s;
             }),
         ];
+        // Fittings by division: every league ground has floodlights; screens and a better exterior higher up.
+        club.Ground = tier switch
+        {
+            1 => new GroundFeatures { Floodlights = 2, Screens = (1 << (int)StandSide.North) | (1 << (int)StandSide.South), Exterior = 2 },
+            2 => new GroundFeatures { Floodlights = 2, Screens = 1 << (int)StandSide.South, Exterior = 1 },
+            3 => new GroundFeatures { Floodlights = 1, Exterior = 1 },
+            _ => new GroundFeatures { Floodlights = 1 },
+        };
     }
 
     /// <summary>

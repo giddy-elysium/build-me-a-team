@@ -23,11 +23,11 @@ public sealed class Loan
 
 public enum ProjectStatus : byte { InProgress, Complete, Rejected }
 
-/// <summary>What a stadium project does: more seats, a second tier, a roof, or filling an empty corner.</summary>
-public enum StadiumWork : byte { Expand, Tier, Roof, Corner }
+/// <summary>What a stadium project does: more seats, a second tier, a roof, filling an empty corner, or a fitting (floodlights, a screen, the exterior).</summary>
+public enum StadiumWork : byte { Expand, Tier, Roof, Corner, Floodlights, Screen, Exterior }
 
 /// <summary>What changed in a part of the ground (more kinds come with the estate, renaming and relocation).</summary>
-public enum InfraChangeKind : byte { Expanded, SecondTier, Roof, CornerFilled }
+public enum InfraChangeKind : byte { Expanded, SecondTier, Roof, CornerFilled, Floodlights, Screen, Exterior }
 
 /// <summary>
 /// One dated change to a club's ground, kept for its history: the ground as it was at any past date is today's ground

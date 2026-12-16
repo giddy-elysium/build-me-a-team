@@ -93,6 +93,7 @@ public static class SaveFile
                 Sql.Exec(conn, SaveSchema.Create, tx);
                 Sql.Exec(conn, SaveSchema.InfraChange, tx);
                 Sql.Exec(conn, SaveSchema.StandSection, tx);
+                Sql.Exec(conn, SaveSchema.GroundFeature, tx);
                 WriteWorld(conn, tx, world, meta);
                 Sql.Exec(conn, SaveSchema.Indexes, tx);
                 if (timings is not null) { timings.Rows = sw.Elapsed.TotalMilliseconds; sw.Restart(); }
@@ -250,6 +251,7 @@ public static class SaveFile
         using (var staff = T("club_staff", 3))
         using (var stand = T("stand", 7))
         using (var section = T("stand_section", 6))
+        using (var ground = T("ground_feature", 4))
         using (var board = T("board", 18))
         using (var obj = T("board_objective", 7))
             foreach (var cl in w.Clubs)
@@ -260,6 +262,7 @@ public static class SaveFile
                 kit.Row(cl.Id.Value, (long)cl.KitPrimary, (long)cl.KitSecondary);
                 for (int r = 0; r < cl.StaffByRole.Length; r++)
                     if (cl.StaffByRole[r] is { } s) staff.Row(cl.Id.Value, r, s.Value);
+                ground.Row(cl.Id.Value, cl.Ground.Floodlights, cl.Ground.Screens, cl.Ground.Exterior);
                 for (int i = 0; i < cl.Stands.Length; i++)
                 {
                     var s = cl.Stands[i];
@@ -500,6 +503,8 @@ public static class SaveFile
                 Side = (StandSide)r.GetInt32(1), Condition = r.GetDouble(2),
                 Status = (StandStatus)r.GetInt32(3), ClosedSeats = r.GetInt32(4), Roof = r.Bool(5),
             });
+        foreach (var r in Sql.Rows(c, "SELECT club_id, floodlights, screens, exterior FROM ground_feature"))
+            w.Clubs[r.GetInt32(0)].Ground = new GroundFeatures { Floodlights = r.GetInt32(1), Screens = r.GetInt32(2), Exterior = r.GetInt32(3) };
         foreach (var r in Sql.Rows(c, "SELECT club_id, stand_ord, kind, tier, seats FROM stand_section ORDER BY club_id, stand_ord, ord"))
             stands[r.GetInt32(0)][r.GetInt32(1)].Sections.Add(new StandSection { Kind = r.GetString(2), Tier = r.GetInt32(3), Seats = r.GetInt32(4) });
         for (int i = 0; i < stands.Length; i++) w.Clubs[i].Stands = [.. stands[i]];

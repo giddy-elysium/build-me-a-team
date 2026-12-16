@@ -18,6 +18,7 @@ public sealed class GroundTests
         var (w, sim, club) = TestWorlds.WithCareer();
         club.Balance = 200_000_000;
         club.Board.Confidence = 80;
+        club.Ground = new();   // no floodlights, screens or exterior
         foreach (var s in club.Stands)
         {
             s.Roof = false;

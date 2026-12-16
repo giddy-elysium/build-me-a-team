@@ -97,6 +97,7 @@ public static class WorldHash
         h.Add(c.WageBudget); h.Add(c.TransferBudget); h.Add(c.Manager?.Value ?? -1); h.Add(c.KitPrimary); h.Add(c.KitSecondary);
         h.Add((int)c.Tactic.Formation); h.Add((int)c.Tactic.Pressing); h.Add((int)c.Tactic.Tempo); h.Add((int)c.Tactic.Line);
         h.Add(c.Stands.Length);
+        h.Add(c.Ground.Floodlights); h.Add(c.Ground.Screens); h.Add(c.Ground.Exterior);
         foreach (var s in c.Stands)
         {
             h.Add((int)s.Side); h.Add(s.Condition); h.Add((int)s.Status); h.Add(s.ClosedSeats); h.Add(s.Roof);

@@ -88,7 +88,7 @@ public sealed partial class InfrastructureViewModel(ShellViewModel shell) : Page
             home.Count == 0 ? "No home games yet this season" : $"{home.Count} home games this season"));
         Tiles.Add(new StatTile("Atmosphere", $"{StadiumRules.Atmosphere(club) * 100:0}", "Out of 100"));
         Tiles.Add(new StatTile("Condition", $"{condition:0%}", "Of the stands, by seats", condition < 0.6 ? "Needs attention" : null, "warn"));
-        Tiles.Add(new StatTile("Value of the ground", Format.Money(GroundValue(world, club)), "Building cost of today's seats and roofs, by condition"));
+        Tiles.Add(new StatTile("Value of the ground", Format.Money(GroundValue(world, club)), "Building cost of today's seats, roofs and fittings, by condition"));
         Tiles.Add(new StatTile("Upkeep a year", Format.Money(upkeep), "At today's ground"));
         Tiles.Add(new StatTile("Gate this season", Format.Money(gate), $"Ticket price {Format.Money(comp.Economics.TicketPrice)}; premium seats and boxes pay more"));
         Tiles.Add(new StatTile("Building work", running.Count == 0 ? "None" : $"{running.Count} under way",
@@ -151,6 +151,9 @@ public sealed partial class InfrastructureViewModel(ShellViewModel shell) : Page
                 InfraChangeKind.SecondTier => $"{name}: a second tier of {x.SeatsAfter - x.SeatsBefore:N0} seats",
                 InfraChangeKind.Roof => $"{name}: a roof",
                 InfraChangeKind.CornerFilled => $"{name} filled in: {x.SeatsAfter:N0} seats",
+                InfraChangeKind.Floodlights => "New floodlights",
+                InfraChangeKind.Screen => $"{name}: a video screen",
+                InfraChangeKind.Exterior => "The ground's exterior is rebuilt",
                 _ => $"{name} expanded by {x.SeatsAfter - x.SeatsBefore:N0} seats",
             }, false));
             int after = total + x.SeatsAfter - x.SeatsBefore;
@@ -164,7 +167,7 @@ public sealed partial class InfrastructureViewModel(ShellViewModel shell) : Page
 
     /// <summary>
     /// What it would cost to build the ground as it is today, written down by condition: each seat at its kind's cost,
-    /// and roofs.
+    /// roofs, and fittings (floodlights, screens, exterior).
     /// </summary>
     public static long GroundValue(World world, Club club)
     {
@@ -176,6 +179,6 @@ public sealed partial class InfrastructureViewModel(ShellViewModel shell) : Page
             double roof = s.Roof ? Math.Max(1_000, s.Capacity) * perSeat / 4.0 : 0;
             value += (seats + roof) * s.Condition;
         }
-        return (long)value;
+        return (long)value + StadiumRules.FittingsValue(world, club);
     }
 }

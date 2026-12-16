@@ -13,12 +13,13 @@ public sealed class StandSectionTests
 {
     static Stand Part(Club club, StandSide side) => club.Stands.Single(s => s.Side == side);
 
-    /// <summary>A career club with money and a happy board, every stand one seated section.</summary>
+    /// <summary>A career club with money and a happy board, every stand one seated section, and no fittings.</summary>
     static (World World, GameSimulator Sim, Club Club) AllSeated()
     {
         var (w, sim, club) = TestWorlds.WithCareer();
         club.Balance = 200_000_000;
         club.Board.Confidence = 80;
+        club.Ground = new();
         foreach (var s in club.Stands)
         {
             int seats = s.Capacity;

@@ -1,14 +1,20 @@
 namespace Clubhouse.Data;
 
 /// <summary>
-/// Save schema v3 (older saves are brought up to date by <see cref="Migrations"/>). One SQLite file per save slot; <c>PRAGMA user_version</c> holds the version.
+/// Save schema v4 (older saves are brought up to date by <see cref="Migrations"/>). One SQLite file per save slot; <c>PRAGMA user_version</c> holds the version.
 /// Dates are day numbers (<see cref="DateOnly.DayNumber"/>), booleans 0/1, enums their numeric value.
 /// Lists whose order matters carry an <c>ord</c> column. Never change a released version's tables:
 /// add a migration to the next version instead (see the wiki, "Save compatibility").
 /// </summary>
 internal static class SaveSchema
 {
-    public const int Version = 3;
+    public const int Version = 4;
+
+    /// <summary>The ground's fittings (v4): floodlight level, video screens (a bit per side) and exterior level.</summary>
+    public const string GroundFeature = """
+        CREATE TABLE ground_feature(club_id INTEGER PRIMARY KEY, floodlights INTEGER NOT NULL, screens INTEGER NOT NULL,
+            exterior INTEGER NOT NULL);
+        """;
 
     /// <summary>Stand sections (v3): each stand's seating by kind and tier.</summary>
     public const string StandSection = """

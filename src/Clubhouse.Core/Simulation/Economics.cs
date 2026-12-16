@@ -102,7 +102,9 @@ public static class Economics
         return gate + e.CentralIncomePerSeason + SeasonCommercial(club, comp);
     }
 
-    public static long SeasonCommercial(Club club, LeagueCompetition comp) => (long)club.Reputation * comp.Economics.CommercialPerRepPoint;
+    /// <summary>A season's commercial income: by reputation, and a little more for the ground's fittings.</summary>
+    public static long SeasonCommercial(Club club, LeagueCompetition comp)
+        => (long)Math.Round(club.Reputation * comp.Economics.CommercialPerRepPoint * Clubs.Stadium.CommercialFactor(club));
 
     /// <summary>Board-set budgets for the coming season, based on the club's (new) division.</summary>
     public static void SetBudgets(World world, Club club, bool initial = false)
