@@ -1,0 +1,37 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Clubhouse.App"
+             xmlns:c="using:Clubhouse.Desktop.Controls"
+             x:Class="Clubhouse.Desktop.Views.LoansView"
+             x:DataType="vm:LoansViewModel">
+  <DockPanel>
+    <TextBlock DockPanel.Dock="Top" Classes="small muted" Margin="0,0,0,8" Text="{Binding Summary}" TextWrapping="Wrap" />
+    <TextBlock DockPanel.Dock="Top" Classes="body muted" Text="{Binding Empty}" TextWrapping="Wrap" IsVisible="{Binding Empty, Converter={x:Static ObjectConverters.IsNotNull}}" />
+    <Border Classes="card" Padding="8" IsVisible="{Binding Empty, Converter={x:Static ObjectConverters.IsNull}}">
+      <DockPanel>
+        <Grid DockPanel.Dock="Top" ColumnDefinitions="66,*,200,120,170,150" Margin="8,4,8,6">
+          <TextBlock Grid.Column="0" Classes="label muted" Text="POS" />
+          <TextBlock Grid.Column="1" Classes="label muted" Text="PLAYER" />
+          <TextBlock Grid.Column="2" Classes="label muted" Text="CLUB" />
+          <TextBlock Grid.Column="3" Classes="label muted" Text="UNTIL" />
+          <TextBlock Grid.Column="4" Classes="label muted" Text="WAGES" />
+          <TextBlock Grid.Column="5" Classes="label muted" Text="THIS SEASON" />
+        </Grid>
+        <ItemsControl Name="Loans" ItemsSource="{Binding Loans}">
+          <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="vm:LoanRow">
+              <Grid ColumnDefinitions="66,*,200,120,170,150" Margin="8,6">
+                <Border Classes="pos" HorizontalAlignment="Left" c:Kind.Class="{Binding PositionClass}"><TextBlock Text="{Binding Position}" /></Border>
+                <TextBlock Grid.Column="1" Classes="body" Text="{Binding Player}" VerticalAlignment="Center" />
+                <TextBlock Grid.Column="2" Classes="body" Text="{Binding Club}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                <TextBlock Grid.Column="3" Classes="small" Text="{Binding Until}" VerticalAlignment="Center" />
+                <TextBlock Grid.Column="4" Classes="small" Text="{Binding WageShare}" VerticalAlignment="Center" />
+                <TextBlock Grid.Column="5" Classes="small muted" Text="{Binding Season}" VerticalAlignment="Center" />
+              </Grid>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+      </DockPanel>
+    </Border>
+  </DockPanel>
+</UserControl>

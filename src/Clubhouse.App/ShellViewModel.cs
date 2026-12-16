@@ -36,15 +36,22 @@ public sealed partial class ShellViewModel : ViewModelBase, IDisposable
         Home = new HomeViewModel(this);
         Inbox = new InboxViewModel(this);
         Calendar = new CalendarViewModel();
-        Squad = new SquadViewModel();
+        Squad = new SquadViewModel(this);
+        Tactics = new TacticsViewModel(this);
+        Staff = new StaffViewModel(this);
+        Scouting = new ScoutingViewModel(this);
+        Transfers = new TransfersViewModel(this);
+        Loans = new LoansViewModel();
+        Finances = new FinancesViewModel();
+        Stadium = new StadiumViewModel(this);
+        Board = new BoardViewModel();
         Tables = new TablesViewModel();
         Fixtures = new FixturesViewModel();
+        Career = new CareerViewModel(this);
         Saves = new SavesViewModel(this, game);
 
         int key = 1;
         NavItem Item(string title, string icon, Area area, IPage page) => new(title, icon, area, page, key <= 9 ? key++ : null);
-        static PlaceholderViewModel Later(string title, string purpose, string slice) => new(title, purpose, slice);
-        const string S3b = "This screen arrives with the club screens (slice S3b).";
         Groups =
         [
             new("Today", Area.Today, [
@@ -53,21 +60,22 @@ public sealed partial class ShellViewModel : ViewModelBase, IDisposable
                 Item("Calendar", "Icon.Calendar", Area.Today, Calendar)]),
             new("Team", Area.Team, [
                 Item("Squad", "Icon.Squad", Area.Team, Squad),
-                Item("Tactics", "Icon.Tactics", Area.Team, Later("Tactics", "Formation, pressing, tempo and defensive line, and your line-up and bench.", S3b)),
-                Item("Staff", "Icon.Staff", Area.Team, Later("Staff", "Your five key staff, hiring and dismissal, and who runs which department.", S3b))]),
+                Item("Tactics", "Icon.Tactics", Area.Team, Tactics),
+                Item("Staff", "Icon.Staff", Area.Team, Staff)]),
             new("Club", Area.Club, [
-                Item("Scouting", "Icon.Scouting", Area.Club, Later("Scouting", "Search every player in the world, as your chief scout judges them.", S3b)),
-                Item("Transfers", "Icon.Transfers", Area.Club, Later("Transfers", "Bids, offers for your players, the transfer list and the history.", S3b)),
-                Item("Loans", "Icon.Loans", Area.Club, Later("Loans", "Players you have borrowed and players you have lent.", S3b)),
-                Item("Finances", "Icon.Finances", Area.Club, Later("Finances", "Balance, budgets, income and spending.", S3b)),
-                Item("Stadium", "Icon.Stadium", Area.Club, Later("Stadium", "Your four stands, and expanding them.", S3b)),
-                Item("Board", "Icon.Board", Area.Club, Later("Board", "The board's confidence, its objectives and what it thinks of you.", S3b))]),
+                Item("Scouting", "Icon.Scouting", Area.Club, Scouting),
+                Item("Transfers", "Icon.Transfers", Area.Club, Transfers),
+                Item("Loans", "Icon.Loans", Area.Club, Loans),
+                Item("Finances", "Icon.Finances", Area.Club, Finances),
+                Item("Stadium", "Icon.Stadium", Area.Club, Stadium),
+                Item("Board", "Icon.Board", Area.Club, Board)]),
             new("Competition", Area.Competition, [
                 Item("Tables", "Icon.Tables", Area.Competition, Tables),
                 Item("Fixtures", "Icon.Fixtures", Area.Competition, Fixtures),
-                Item("Match centre", "Icon.MatchCentre", Area.Competition, Later("Match centre", "Watch your matches live, with substitutions and tactic changes.", "This screen arrives with live matches (slice S3c)."))]),
+                Item("Match centre", "Icon.MatchCentre", Area.Competition, new PlaceholderViewModel("Match centre",
+                    "Watch your matches live, with substitutions and tactic changes.", "This screen arrives with live matches (slice S3c)."))]),
             new("You", Area.You, [
-                Item("Career and jobs", "Icon.Career", Area.You, Later("Career and jobs", "Your record at every club, vacancies and job offers.", S3b)),
+                Item("Career and jobs", "Icon.Career", Area.You, Career),
                 Item("Saves", "Icon.Save", Area.You, Saves)]),
         ];
         Items = [.. Groups.SelectMany(g => g.Items)];
@@ -81,8 +89,17 @@ public sealed partial class ShellViewModel : ViewModelBase, IDisposable
     public InboxViewModel Inbox { get; }
     public CalendarViewModel Calendar { get; }
     public SquadViewModel Squad { get; }
+    public TacticsViewModel Tactics { get; }
+    public StaffViewModel Staff { get; }
+    public ScoutingViewModel Scouting { get; }
+    public TransfersViewModel Transfers { get; }
+    public LoansViewModel Loans { get; }
+    public FinancesViewModel Finances { get; }
+    public StadiumViewModel Stadium { get; }
+    public BoardViewModel Board { get; }
     public TablesViewModel Tables { get; }
     public FixturesViewModel Fixtures { get; }
+    public CareerViewModel Career { get; }
     public SavesViewModel Saves { get; }
     public IReadOnlyList<NavGroup> Groups { get; }
     /// <summary>Every sidebar entry, in order.</summary>
@@ -213,6 +230,28 @@ public sealed partial class ShellViewModel : ViewModelBase, IDisposable
             Refresh();
             IsBusy = false;
         }
+    }
+
+    /// <summary>Run a command a screen asked for, and say what happened in the status bar either way.</summary>
+    public async Task<CommandResult> Act(GameCommand command)
+    {
+        var result = await Execute(command);
+        Status = result.Message;
+        return result;
+    }
+
+    /// <summary>Open the inbox on one item (links from other screens use this).</summary>
+    public void OpenInbox(int id)
+    {
+        Navigate(Inbox);
+        Inbox.Select(id);
+    }
+
+    /// <summary>The / key: Scouting, ready to type a name.</summary>
+    public void OpenSearch()
+    {
+        Navigate(Scouting);
+        Scouting.SelectedSubTab = 0;
     }
 
     /// <summary>Continue until something needs you. The date in the top bar moves as the days pass.</summary>

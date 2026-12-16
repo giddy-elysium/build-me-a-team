@@ -2,13 +2,15 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
+using Avalonia.Threading;
+using Avalonia.VisualTree;
 using Clubhouse.App;
 
 namespace Clubhouse.Desktop.Views;
 
 /// <summary>
 /// The game window's frame. The view-model holds everything it shows; this adds the keyboard (Space continues,
-/// Ctrl+S saves, Alt+Left and Alt+Right go back and forward, 1 to 9 open sidebar pages) and collapses the sidebar
+/// Ctrl+S saves, Alt+Left and Alt+Right go back and forward, 1 to 9 open sidebar pages, / searches players) and collapses the sidebar
 /// to its icon rail when the window is narrow.
 /// </summary>
 public partial class ShellView : UserControl
@@ -53,6 +55,19 @@ public partial class ShellView : UserControl
         if (Shell is not { } shell || e.Handled) return;
         bool typing = _top?.FocusManager?.GetFocusedElement() is TextBox;
         e.Handled = Handle(shell, e.Key, e.KeyModifiers, typing);
+        if (e.Handled && IsSearchKey(e.Key)) Dispatcher.UIThread.Post(FocusSearch, DispatcherPriority.Loaded);
+    }
+
+    static bool IsSearchKey(Key key) => key is Key.OemQuestion or Key.Divide;
+
+    /// <summary>Put the cursor in Scouting's search box (after / has opened the page).</summary>
+    void FocusSearch()
+    {
+        if (this.GetVisualDescendants().OfType<TextBox>().FirstOrDefault(t => t.Name == "Search") is { } box)
+        {
+            box.Focus();
+            box.SelectAll();
+        }
     }
 
     /// <summary>Act on a key. Plain keys are left alone while the player is typing in a text box.</summary>
@@ -63,6 +78,7 @@ public partial class ShellView : UserControl
         if (modifiers == KeyModifiers.Alt && key == Key.Right) return Run(shell.ForwardCommand);
         if (typing || modifiers != KeyModifiers.None) return false;
         if (key == Key.Space) return Run(shell.ContinueCommand);
+        if (IsSearchKey(key) && !shell.IsBusy) { shell.OpenSearch(); return true; }
         if (key is >= Key.D1 and <= Key.D9 && !shell.IsBusy) return shell.Jump(key - Key.D0);
         if (key is >= Key.NumPad1 and <= Key.NumPad9 && !shell.IsBusy) return shell.Jump(key - Key.NumPad0);
         return false;

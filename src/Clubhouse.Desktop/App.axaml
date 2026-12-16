@@ -2,6 +2,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:Clubhouse.App"
              xmlns:views="using:Clubhouse.Desktop.Views"
+             xmlns:c="using:Clubhouse.Desktop.Controls"
              x:Class="Clubhouse.Desktop.App"
              RequestedThemeVariant="Light">
 
@@ -13,10 +14,51 @@
     <DataTemplate DataType="vm:InboxViewModel"><views:InboxView /></DataTemplate>
     <DataTemplate DataType="vm:CalendarViewModel"><views:CalendarView /></DataTemplate>
     <DataTemplate DataType="vm:SquadViewModel"><views:SquadView /></DataTemplate>
+    <DataTemplate DataType="vm:TacticsViewModel"><views:TacticsView /></DataTemplate>
+    <DataTemplate DataType="vm:StaffViewModel"><views:StaffView /></DataTemplate>
+    <DataTemplate DataType="vm:ScoutingViewModel"><views:ScoutingView /></DataTemplate>
+    <DataTemplate DataType="vm:TransfersViewModel"><views:TransfersView /></DataTemplate>
+    <DataTemplate DataType="vm:LoansViewModel"><views:LoansView /></DataTemplate>
+    <DataTemplate DataType="vm:FinancesViewModel"><views:FinancesView /></DataTemplate>
+    <DataTemplate DataType="vm:StadiumViewModel"><views:StadiumView /></DataTemplate>
+    <DataTemplate DataType="vm:BoardViewModel"><views:BoardView /></DataTemplate>
     <DataTemplate DataType="vm:TablesViewModel"><views:TablesView /></DataTemplate>
     <DataTemplate DataType="vm:FixturesViewModel"><views:FixturesView /></DataTemplate>
+    <DataTemplate DataType="vm:CareerViewModel"><views:CareerView /></DataTemplate>
     <DataTemplate DataType="vm:SavesViewModel"><views:SavesView /></DataTemplate>
     <DataTemplate DataType="vm:PlaceholderViewModel"><views:PlaceholderView /></DataTemplate>
+
+    <!-- Shared pieces the club screens put in lists -->
+    <DataTemplate DataType="vm:StatTile">
+      <Border Classes="card" Margin="0,0,12,0" Padding="16">
+        <StackPanel Spacing="4">
+          <TextBlock Classes="label muted" Text="{Binding Caption}" />
+          <TextBlock Classes="figure" Text="{Binding Value}" />
+          <TextBlock Classes="caption muted" Text="{Binding Note}" TextWrapping="Wrap" />
+          <Border Classes="chip" c:Kind.Class="{Binding ChipKind}" HorizontalAlignment="Left"
+                  IsVisible="{Binding Chip, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+            <TextBlock Text="{Binding Chip}" />
+          </Border>
+        </StackPanel>
+      </Border>
+    </DataTemplate>
+    <DataTemplate DataType="vm:Rating">
+      <Grid ColumnDefinitions="110,*,28" Margin="0,3">
+        <TextBlock Classes="small" Text="{Binding Name}" />
+        <ProgressBar Grid.Column="1" Minimum="0" Maximum="20" Value="{Binding Value}" Height="8" MinWidth="0"
+                     VerticalAlignment="Center" Foreground="{StaticResource Brush.green-600}" />
+        <TextBlock Grid.Column="2" Classes="small" FontWeight="SemiBold" Text="{Binding Value}" HorizontalAlignment="Right" />
+      </Grid>
+    </DataTemplate>
+    <DataTemplate DataType="vm:LogRow">
+      <StackPanel Margin="0,6" Spacing="2">
+        <TextBlock Classes="body-strong" Text="{Binding Action}" TextWrapping="Wrap" />
+        <TextBlock Classes="small" Text="{Binding Reason}" TextWrapping="Wrap" />
+        <TextBlock Classes="caption muted">
+          <Run Text="{Binding Date}" /><Run Text=" · " /><Run Text="{Binding Department}" /><Run Text=" · " /><Run Text="{Binding Who}" />
+        </TextBlock>
+      </StackPanel>
+    </DataTemplate>
   </Application.DataTemplates>
 
   <!-- The design system: docs/design-system (tokens, icons, guidelines). Light only for now. -->

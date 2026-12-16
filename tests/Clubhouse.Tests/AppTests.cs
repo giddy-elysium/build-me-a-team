@@ -21,13 +21,13 @@ public class AppTests
     }
 
     /// <summary>Wait for fire-and-forget commands (such as marking an opened item read) to finish.</summary>
-    static async Task Idle(ShellViewModel shell)
+    internal static async Task Idle(ShellViewModel shell)
     {
         for (int i = 0; i < 1000 && shell.IsBusy; i++) await Task.Delay(10);
         Assert.False(shell.IsBusy);
     }
 
-    static async Task<(ShellViewModel Shell, SavedGame Game)> NewCareer(CareerStore store, GameWorker worker, IUiDispatcher? ui = null)
+    internal static async Task<(ShellViewModel Shell, SavedGame Game)> NewCareer(CareerStore store, GameWorker worker, IUiDispatcher? ui = null)
     {
         SavedGame? opened = null;
         var start = new StartViewModel(store, worker, g => opened = g) { CareerName = "App test", Seed = 4242 };
@@ -240,9 +240,10 @@ public class AppTests
         Assert.Single(shell.Items, i => i.IsSelected && i.Page == shell.Calendar);
         Assert.False(shell.Jump(10));
 
-        // Pages without a screen yet say what they are for
-        var tactics = Assert.IsType<PlaceholderViewModel>(shell.Items.Single(i => i.Title == "Tactics").Page);
-        Assert.Contains("S3b", tactics.Arrives, StringComparison.Ordinal);
+        // The one page without a screen yet says what it is for
+        var later = Assert.Single(shell.Items, i => i.Page is PlaceholderViewModel);
+        Assert.Equal("Match centre", later.Title);
+        Assert.Contains("S3c", ((PlaceholderViewModel)later.Page).Arrives, StringComparison.Ordinal);
     }
 
     [Fact(DisplayName = "Shell: the top bar takes the club's kit with readable text, and shows the week and what Continue will reach")]

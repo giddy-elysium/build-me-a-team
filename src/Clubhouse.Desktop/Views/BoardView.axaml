@@ -1,0 +1,91 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Clubhouse.App"
+             xmlns:c="using:Clubhouse.Desktop.Controls"
+             x:Class="Clubhouse.Desktop.Views.BoardView"
+             x:DataType="vm:BoardViewModel">
+  <Grid>
+    <TextBlock Classes="body muted" Text="{Binding Empty}" IsVisible="{Binding Empty, Converter={x:Static ObjectConverters.IsNotNull}}" />
+    <ScrollViewer IsVisible="{Binding Empty, Converter={x:Static ObjectConverters.IsNull}}">
+      <Grid ColumnDefinitions="*,20,*">
+        <StackPanel Spacing="16">
+          <!-- Confidence, and the three things it is made of -->
+          <Border Classes="card">
+            <StackPanel Spacing="10">
+              <TextBlock Classes="label muted" Text="CONFIDENCE IN YOU" />
+              <StackPanel Orientation="Horizontal" Spacing="12">
+                <TextBlock Classes="figure" Text="{Binding Overall}" />
+                <TextBlock Classes="small muted" Text="out of 100" VerticalAlignment="Bottom" Margin="0,0,0,6" />
+                <Border Classes="chip" c:Kind.Class="{Binding MoodKind}"><TextBlock Text="{Binding Mood}" /></Border>
+              </StackPanel>
+              <ItemsControl Name="Confidence" ItemsSource="{Binding Confidence}">
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate x:DataType="vm:Meter">
+                    <StackPanel Margin="0,6" Spacing="3">
+                      <Grid ColumnDefinitions="110,*,36">
+                        <TextBlock Classes="body-strong" Text="{Binding Name}" />
+                        <ProgressBar Grid.Column="1" Minimum="0" Maximum="{Binding Max}" Value="{Binding Value}" Height="8" MinWidth="0" VerticalAlignment="Center"
+                                     Foreground="{StaticResource Brush.green-600}" />
+                        <TextBlock Grid.Column="2" Classes="small" FontWeight="SemiBold" Text="{Binding Value, StringFormat={}{0:0}}" HorizontalAlignment="Right" />
+                      </Grid>
+                      <TextBlock Classes="caption muted" Text="{Binding Text}" TextWrapping="Wrap" />
+                    </StackPanel>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+              <TextBlock Classes="caption muted" TextWrapping="Wrap" Text="As of the board's weekly review, each Sunday." />
+            </StackPanel>
+          </Border>
+          <Border Classes="card">
+            <StackPanel Spacing="8">
+              <TextBlock Classes="card-title" Text="What it expects" />
+              <TextBlock Classes="body" Text="{Binding Expectation}" TextWrapping="Wrap" />
+              <TextBlock Classes="small muted" Text="{Binding Recent}" TextWrapping="Wrap" />
+              <ItemsControl Name="Objectives" ItemsSource="{Binding Objectives}">
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate x:DataType="vm:ObjectiveRow">
+                    <Grid ColumnDefinitions="*,100,100" Margin="0,6">
+                      <TextBlock Classes="body" Text="{Binding Text}" TextWrapping="Wrap" VerticalAlignment="Center" />
+                      <TextBlock Grid.Column="1" Classes="small muted" Text="{Binding Importance}" VerticalAlignment="Center" />
+                      <Border Grid.Column="2" Classes="chip" c:Kind.Class="{Binding StatusKind}"><TextBlock Text="{Binding Status}" /></Border>
+                    </Grid>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+            </StackPanel>
+          </Border>
+        </StackPanel>
+
+        <StackPanel Grid.Column="2" Spacing="16">
+          <ItemsControl ItemsSource="{Binding Warnings}" IsVisible="{Binding HasWarnings}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="x:String">
+                <Border Classes="note" c:Kind.Class="warn" Margin="0,0,0,8"><TextBlock Text="{Binding}" /></Border>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+          <Border Classes="card">
+            <StackPanel Spacing="8">
+              <TextBlock Classes="card-title" Text="The board's character" />
+              <ItemsControl ItemsSource="{Binding Character}" />
+              <TextBlock Classes="caption muted" TextWrapping="Wrap"
+                         Text="Ambition sets its targets, patience how quickly its mood follows results, prudence how much debt and overspending worry it, and wealth what it pays a manager it sacks." />
+            </StackPanel>
+          </Border>
+          <Border Classes="card">
+            <StackPanel Spacing="8">
+              <TextBlock Classes="card-title" Text="When a board dismisses a manager" />
+              <ItemsControl ItemsSource="{Binding Rules}">
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate x:DataType="x:String">
+                    <TextBlock Classes="small" Text="{Binding}" TextWrapping="Wrap" Margin="0,4" />
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+            </StackPanel>
+          </Border>
+        </StackPanel>
+      </Grid>
+    </ScrollViewer>
+  </Grid>
+</UserControl>

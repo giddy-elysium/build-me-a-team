@@ -1,0 +1,141 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Clubhouse.App"
+             xmlns:c="using:Clubhouse.Desktop.Controls"
+             x:Class="Clubhouse.Desktop.Views.StaffView"
+             x:DataType="vm:StaffViewModel">
+  <Grid>
+    <TextBlock Classes="body muted" Text="{Binding Empty}" IsVisible="{Binding Empty, Converter={x:Static ObjectConverters.IsNotNull}}" />
+
+    <!-- Your staff and candidates share the detail panel -->
+    <DockPanel IsVisible="{Binding !ShowDelegation}">
+      <Border DockPanel.Dock="Right" Classes="panel" Margin="20,0,0,0" IsVisible="{Binding Card, Converter={x:Static ObjectConverters.IsNotNull}}">
+        <ScrollViewer>
+          <StackPanel Spacing="14">
+            <ContentControl Content="{Binding Card}">
+              <ContentControl.ContentTemplate>
+                <DataTemplate x:DataType="vm:StaffCard">
+                  <StackPanel Spacing="12">
+                    <StackPanel Spacing="2">
+                      <TextBlock Classes="label muted" Text="{Binding Role}" />
+                      <TextBlock Classes="card-title" Text="{Binding Name}" TextWrapping="Wrap" />
+                    </StackPanel>
+                    <TextBlock Classes="small" Text="{Binding Job}" TextWrapping="Wrap" />
+                    <TextBlock Classes="small muted" Text="{Binding Effect}" TextWrapping="Wrap" />
+                    <TextBlock Classes="body" Text="{Binding Contract}" TextWrapping="Wrap" IsVisible="{Binding Employed}" />
+                    <ItemsControl ItemsSource="{Binding Attributes}" IsVisible="{Binding Employed}" />
+                  </StackPanel>
+                </DataTemplate>
+              </ContentControl.ContentTemplate>
+            </ContentControl>
+
+            <!-- Dismiss someone you employ -->
+            <StackPanel Spacing="8" IsVisible="{Binding CanDismiss}">
+              <TextBlock Classes="small muted" Text="{Binding Severance}" TextWrapping="Wrap" />
+              <Button Name="Dismiss" Classes="secondary sm" Content="Dismiss" Command="{Binding DismissCommand}" />
+            </StackPanel>
+
+            <!-- Hire a candidate -->
+            <StackPanel Spacing="8" IsVisible="{Binding ShowCandidates}">
+              <TextBlock Classes="label muted" Text="OFFER" />
+              <Grid ColumnDefinitions="*,12,90">
+                <NumericUpDown Value="{Binding HireWage}" Minimum="0" Increment="50" FormatString="N0" ToolTip.Tip="Weekly wage (£)" />
+                <NumericUpDown Grid.Column="2" Value="{Binding HireYears}" Minimum="1" Maximum="5" Increment="1" FormatString="0" ToolTip.Tip="Years" />
+              </Grid>
+              <Border Classes="note" c:Kind.Class="warn" IsVisible="{Binding HireBlocked, Converter={x:Static ObjectConverters.IsNotNull}}">
+                <TextBlock Text="{Binding HireBlocked}" />
+              </Border>
+              <Button Name="Hire" Classes="primary sm" Content="Hire" Command="{Binding HireCommand}" />
+            </StackPanel>
+            <Border Classes="note" c:Kind.Class="{Binding FeedbackKind}" IsVisible="{Binding HasFeedback}">
+              <TextBlock Text="{Binding Feedback}" />
+            </Border>
+          </StackPanel>
+        </ScrollViewer>
+      </Border>
+
+      <!-- Your five roles -->
+      <DockPanel IsVisible="{Binding ShowStaff}">
+        <TextBlock DockPanel.Dock="Top" Classes="small muted" Margin="0,0,0,8" Text="{Binding Summary}" />
+        <Border Classes="card" Padding="4">
+          <ListBox Name="Members" ItemsSource="{Binding Members}" SelectedItem="{Binding SelectedMember}" Background="Transparent">
+            <ListBox.ItemTemplate>
+              <DataTemplate x:DataType="vm:StaffRow">
+                <Grid ColumnDefinitions="200,*,70,90,120,110" Margin="4,6">
+                  <TextBlock Classes="body-strong" Text="{Binding Role}" VerticalAlignment="Center" />
+                  <TextBlock Grid.Column="1" Classes="body" Text="{Binding Name}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                  <TextBlock Grid.Column="2" Classes="body" Text="{Binding QualityText}" VerticalAlignment="Center" ToolTip.Tip="Quality, 1 to 20" />
+                  <TextBlock Grid.Column="3" Classes="body" Text="{Binding Wage}" VerticalAlignment="Center" />
+                  <TextBlock Grid.Column="4" Classes="small muted" Text="{Binding Until}" VerticalAlignment="Center" />
+                  <Border Grid.Column="5" Classes="chip" c:Kind.Class="{Binding StatusKind}"><TextBlock Text="{Binding StatusText}" /></Border>
+                </Grid>
+              </DataTemplate>
+            </ListBox.ItemTemplate>
+          </ListBox>
+        </Border>
+      </DockPanel>
+
+      <!-- Candidates for one role -->
+      <DockPanel IsVisible="{Binding ShowCandidates}">
+        <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Spacing="12" Margin="0,0,0,12">
+          <TextBlock Classes="body-strong" Text="Role" VerticalAlignment="Center" />
+          <ComboBox Name="CandidateRole" ItemsSource="{Binding Roles}" SelectedItem="{Binding CandidateRole}" MinWidth="260" />
+        </StackPanel>
+        <Border Classes="card" Padding="4">
+          <ListBox Name="Candidates" ItemsSource="{Binding Candidates}" SelectedItem="{Binding SelectedCandidate}" Background="Transparent">
+            <ListBox.ItemTemplate>
+              <DataTemplate x:DataType="vm:StaffRow">
+                <Grid ColumnDefinitions="*,60,70,110,110" Margin="4,6">
+                  <TextBlock Classes="body" Text="{Binding Name}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                  <TextBlock Grid.Column="1" Classes="small muted" Text="{Binding Age}" VerticalAlignment="Center" ToolTip.Tip="Age" />
+                  <TextBlock Grid.Column="2" Classes="body" Text="{Binding QualityText}" VerticalAlignment="Center" ToolTip.Tip="Quality, 1 to 20" />
+                  <TextBlock Grid.Column="3" Classes="body" Text="{Binding Wage}" VerticalAlignment="Center" ToolTip.Tip="Asks for, a week" />
+                  <Border Grid.Column="4" Classes="chip" c:Kind.Class="{Binding StatusKind}"><TextBlock Text="{Binding StatusText}" /></Border>
+                </Grid>
+              </DataTemplate>
+            </ListBox.ItemTemplate>
+          </ListBox>
+        </Border>
+      </DockPanel>
+    </DockPanel>
+
+    <!-- Delegation: who runs each department, and the log of what they did -->
+    <Grid ColumnDefinitions="*,20,*" IsVisible="{Binding ShowDelegation}">
+      <ScrollViewer>
+        <StackPanel Spacing="12">
+          <ItemsControl Name="Departments" ItemsSource="{Binding Departments}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="vm:DelegationRow">
+                <Border Classes="card" Margin="0,0,0,12">
+                  <StackPanel Spacing="8">
+                    <TextBlock Classes="card-title" Text="{Binding Name}" />
+                    <TextBlock Classes="small muted" TextWrapping="Wrap">
+                      <Run Text="{Binding Description}" /><Run Text=" Delegate: " /><Run Text="{Binding Delegate}" />
+                    </TextBlock>
+                    <ComboBox ItemsSource="{Binding Modes}" SelectedItem="{Binding Mode}" HorizontalAlignment="Stretch" />
+                    <StackPanel Orientation="Horizontal" Spacing="12" IsVisible="{Binding HasLimit}">
+                      <TextBlock Classes="small" Text="Ask me above (first-year cost, £)" VerticalAlignment="Center" />
+                      <NumericUpDown Value="{Binding Limit}" Minimum="0" Increment="100000" FormatString="N0" MinWidth="160" />
+                    </StackPanel>
+                    <Button Classes="secondary sm" Content="Apply" Command="{Binding ApplyCommand}" />
+                  </StackPanel>
+                </Border>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+          <Border Classes="note" c:Kind.Class="{Binding FeedbackKind}" IsVisible="{Binding HasFeedback}">
+            <TextBlock Text="{Binding Feedback}" />
+          </Border>
+        </StackPanel>
+      </ScrollViewer>
+      <Border Grid.Column="2" Classes="card">
+        <DockPanel>
+          <TextBlock DockPanel.Dock="Top" Classes="card-title" Text="Department log" Margin="0,0,0,8" />
+          <ScrollViewer>
+            <ItemsControl Name="Log" ItemsSource="{Binding Log}" />
+          </ScrollViewer>
+        </DockPanel>
+      </Border>
+    </Grid>
+  </Grid>
+</UserControl>

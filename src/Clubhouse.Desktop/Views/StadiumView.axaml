@@ -1,0 +1,75 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Clubhouse.App"
+             xmlns:c="using:Clubhouse.Desktop.Controls"
+             x:Class="Clubhouse.Desktop.Views.StadiumView"
+             x:DataType="vm:StadiumViewModel">
+  <DockPanel>
+    <TextBlock DockPanel.Dock="Top" Classes="body muted" Text="{Binding Empty}" IsVisible="{Binding Empty, Converter={x:Static ObjectConverters.IsNotNull}}" />
+    <ItemsControl DockPanel.Dock="Top" ItemsSource="{Binding Tiles}" Margin="0,0,-12,16">
+      <ItemsControl.ItemsPanel><ItemsPanelTemplate><UniformGrid Columns="3" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+    </ItemsControl>
+
+    <!-- Expand a stand: a quote, and whether the board must agree -->
+    <Border DockPanel.Dock="Right" Classes="panel" Margin="20,0,0,0" IsVisible="{Binding Empty, Converter={x:Static ObjectConverters.IsNull}}">
+      <ScrollViewer>
+        <StackPanel Spacing="12">
+          <TextBlock Classes="card-title" Text="Expand a stand" />
+          <Border Classes="note" c:Kind.Class="info" IsVisible="{Binding Busy, Converter={x:Static ObjectConverters.IsNotNull}}"><TextBlock Text="{Binding Busy}" /></Border>
+          <StackPanel Spacing="12" IsEnabled="{Binding CanBuild}">
+            <ComboBox Name="Side" ItemsSource="{Binding Sides}" SelectedItem="{Binding Side}" HorizontalAlignment="Stretch" />
+            <StackPanel Spacing="4">
+              <TextBlock Classes="small" Text="New seats" />
+              <NumericUpDown Name="Seats" Value="{Binding Seats}" Minimum="500" Maximum="20000" Increment="500" FormatString="N0" />
+            </StackPanel>
+            <TextBlock Classes="small" Text="{Binding Quote}" TextWrapping="Wrap" />
+            <Border Classes="note" c:Kind.Class="{Binding ApprovalKind}"><TextBlock Text="{Binding Approval}" /></Border>
+            <Button Name="Expand" Classes="primary sm" Content="Start the work" Command="{Binding ExpandCommand}" />
+          </StackPanel>
+          <Border Classes="note" c:Kind.Class="{Binding FeedbackKind}" IsVisible="{Binding HasFeedback}"><TextBlock Text="{Binding Feedback}" /></Border>
+        </StackPanel>
+      </ScrollViewer>
+    </Border>
+
+    <ScrollViewer>
+      <StackPanel Spacing="16">
+        <Border Classes="card">
+          <StackPanel Spacing="8">
+            <TextBlock Classes="card-title" Text="The ground" />
+            <ItemsControl Name="Stands" ItemsSource="{Binding Stands}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="vm:StandRow">
+                  <Grid ColumnDefinitions="160,120,*,90" Margin="0,6">
+                    <TextBlock Classes="body-strong" Text="{Binding Name}" VerticalAlignment="Center" />
+                    <TextBlock Grid.Column="1" Classes="body" VerticalAlignment="Center"><Run Text="{Binding CapacityText}" /><Run Text=" seats" /></TextBlock>
+                    <Border Grid.Column="2" Classes="chip" c:Kind.Class="{Binding StatusKind}"><TextBlock Text="{Binding Status}" /></Border>
+                    <TextBlock Grid.Column="3" Classes="small muted" VerticalAlignment="Center" ToolTip.Tip="Condition"><Run Text="{Binding Condition}" /><Run Text=" fit" /></TextBlock>
+                  </Grid>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </StackPanel>
+        </Border>
+        <Border Classes="card">
+          <StackPanel Spacing="8">
+            <TextBlock Classes="card-title" Text="Building work" />
+            <TextBlock Classes="small muted" Text="Nothing built yet. Expansions are paid for up front, from the balance." IsVisible="{Binding !Projects.Count}" />
+            <ItemsControl Name="Projects" ItemsSource="{Binding Projects}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="vm:ProjectRow">
+                  <Grid ColumnDefinitions="140,120,100,*,130" Margin="0,6">
+                    <TextBlock Classes="body-strong" Text="{Binding Stand}" VerticalAlignment="Center" />
+                    <TextBlock Grid.Column="1" Classes="body" Text="{Binding Seats}" VerticalAlignment="Center" />
+                    <TextBlock Grid.Column="2" Classes="body" Text="{Binding Cost}" VerticalAlignment="Center" />
+                    <TextBlock Grid.Column="3" Classes="small muted" Text="{Binding Dates}" VerticalAlignment="Center" />
+                    <Border Grid.Column="4" Classes="chip" c:Kind.Class="{Binding StatusKind}"><TextBlock Text="{Binding Status}" /></Border>
+                  </Grid>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </StackPanel>
+        </Border>
+      </StackPanel>
+    </ScrollViewer>
+  </DockPanel>
+</UserControl>

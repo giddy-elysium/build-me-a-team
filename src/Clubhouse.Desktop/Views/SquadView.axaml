@@ -10,10 +10,11 @@
 
     <!-- Detail panel: the picked player -->
     <Border DockPanel.Dock="Right" Classes="panel" Margin="20,0,0,0" IsVisible="{Binding HasSelection}">
+      <ScrollViewer>
+      <StackPanel Spacing="16">
       <ContentControl Content="{Binding Card}">
         <ContentControl.ContentTemplate>
           <DataTemplate x:DataType="vm:PlayerCard">
-            <ScrollViewer>
               <StackPanel Spacing="12">
                 <StackPanel Orientation="Horizontal" Spacing="10">
                   <Border Classes="pos" c:Kind.Class="{Binding PositionClass}">
@@ -36,23 +37,38 @@
                   <TextBlock Classes="body" Text="{Binding Season}" TextWrapping="Wrap" />
                 </StackPanel>
                 <TextBlock Classes="label muted" Text="ATTRIBUTES" />
-                <ItemsControl ItemsSource="{Binding Attributes}">
-                  <ItemsControl.ItemTemplate>
-                    <DataTemplate x:DataType="vm:Rating">
-                      <Grid ColumnDefinitions="100,*,28" Margin="0,3">
-                        <TextBlock Classes="small" Text="{Binding Name}" />
-                        <ProgressBar Grid.Column="1" Minimum="0" Maximum="20" Value="{Binding Value}" Height="8" MinWidth="0"
-                                     VerticalAlignment="Center" Foreground="{StaticResource Brush.green-600}" />
-                        <TextBlock Grid.Column="2" Classes="small" FontWeight="SemiBold" Text="{Binding Value}" HorizontalAlignment="Right" />
-                      </Grid>
-                    </DataTemplate>
-                  </ItemsControl.ItemTemplate>
-                </ItemsControl>
+                <ItemsControl ItemsSource="{Binding Attributes}" />
               </StackPanel>
-            </ScrollViewer>
           </DataTemplate>
         </ContentControl.ContentTemplate>
       </ContentControl>
+
+      <!-- Your own players: list, renew, lend -->
+      <StackPanel Spacing="10" IsVisible="{Binding CanManage}">
+        <Separator />
+        <Button Name="ToggleListed" Classes="secondary sm" Content="{Binding ListText}" Command="{Binding ToggleListedCommand}" />
+
+        <TextBlock Classes="label muted" Text="NEW CONTRACT" Margin="0,6,0,0" />
+        <TextBlock Classes="caption muted" Text="{Binding WageDemand}" TextWrapping="Wrap" />
+        <Grid ColumnDefinitions="*,12,90">
+          <NumericUpDown Value="{Binding RenewWage}" Minimum="0" Increment="250" FormatString="N0" ToolTip.Tip="Weekly wage (£)" />
+          <NumericUpDown Grid.Column="2" Value="{Binding RenewYears}" Minimum="1" Maximum="5" Increment="1" FormatString="0" ToolTip.Tip="Years after this season" />
+        </Grid>
+        <Button Name="Renew" Classes="primary sm" Content="Offer the contract" Command="{Binding RenewCommand}" />
+
+        <TextBlock Classes="label muted" Text="LEND HIM OUT" Margin="0,6,0,0" />
+        <ComboBox ItemsSource="{Binding LoanClubs}" SelectedItem="{Binding LoanClub}" HorizontalAlignment="Stretch" ToolTip.Tip="The borrowing club" />
+        <Grid ColumnDefinitions="*,12,Auto">
+          <NumericUpDown Value="{Binding LoanShare}" Minimum="0" Maximum="100" Increment="5" FormatString="0" ToolTip.Tip="Share of his wage the borrower pays (%)" />
+          <TextBlock Grid.Column="2" Classes="small muted" Text="% of wages paid by them" VerticalAlignment="Center" />
+        </Grid>
+        <Button Name="LendOut" Classes="secondary sm" Content="Lend until 30 June" Command="{Binding LendOutCommand}" />
+      </StackPanel>
+      <Border Classes="note" c:Kind.Class="{Binding FeedbackKind}" IsVisible="{Binding HasFeedback}">
+        <TextBlock Text="{Binding Feedback}" />
+      </Border>
+      </StackPanel>
+      </ScrollViewer>
     </Border>
 
     <!-- A virtualised grid: it stays fast with thousands of rows (player search reuses it). Click a header to sort. -->
