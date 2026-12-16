@@ -1,4 +1,5 @@
 using Clubhouse.Core.Domain;
+using Clubhouse.Core.Infrastructure;
 using Clubhouse.Core.Simulation;
 
 namespace Clubhouse.Core.Clubs;
@@ -10,7 +11,7 @@ namespace Clubhouse.Core.Clubs;
 /// </summary>
 public static class Stadium
 {
-    public sealed record Quote(StandSide Stand, int Seats, long Cost, int Days, int ClosedSeats, StadiumWork Work = StadiumWork.Expand);
+    public sealed record Quote(StandSide Stand, int Seats, long Cost, int Days, int ClosedSeats, StadiumWork Work = StadiumWork.Expand, string Section = "seated");
 
     /// <summary>The most tiers a stand can have.</summary>
     public const int MaxTiers = 2;
@@ -41,11 +42,18 @@ public static class Stadium
     public static long Authority(int tier) => tier switch { 1 => 10_000_000, 2 => 2_000_000, 3 => 1_000_000, _ => 500_000 };
 
     /// <summary>Build time is 40 days plus a day per 25 seats; half the stand is closed while work goes on.</summary>
-    public static Quote Price(World world, ClubId clubId, StandSide side, int seats)
+    /// <remarks>The kind of seating sets the cost per seat (terraces are cheap, boxes dear).</remarks>
+    public static Quote Price(World world, ClubId clubId, StandSide side, int seats, string section = "seated")
     {
         var stand = StandOf(world.Club(clubId), side);
-        return new(side, seats, seats * CostPerSeat(world.Tier(clubId)), 40 + seats / 25, stand.Capacity / 2);
+        var kind = Catalogue.Current.Section(section);
+        return new(side, seats, (long)Math.Round(seats * CostPerSeat(world.Tier(clubId)) * kind.CostFactor), 40 + seats / 25, stand.Capacity / 2,
+                   StadiumWork.Expand, kind.Key);
     }
+
+    /// <summary>The fewest and most seats one expansion can add: smaller for boxes, premium and accessible seating.</summary>
+    public static (int Min, int Max) ExpansionLimits(string section)
+        => Catalogue.Current.Section(section) is { Market: "corporate" } or { Key: "accessible" } ? (50, 2_000) : (500, 20_000);
 
     /// <summary>
     /// Quote a second tier, a roof or a corner infill, or say why it can't be built. The size follows from the ground:
@@ -100,10 +108,19 @@ public static class Stadium
     public static double Atmosphere(Club club, Stand stand)
     {
         if (!stand.IsBuilt) return 0;
-        double a = 0.35 + (stand.Roof ? 0.25 : 0) + (stand.Tiers > 1 ? 0.1 : 0);
+        double a = SectionAtmosphere(stand) + (stand.Roof ? 0.25 : 0) + (stand.Tiers > 1 ? 0.1 : 0);
         if (stand.IsCorner) a += 0.1;   // it joins two stands
         else a += 0.1 * CornersOf(stand.Side).Count(c => club.Stands.FirstOrDefault(s => s.Side == c) is { IsBuilt: true, Status: StandStatus.Open });
         return Math.Min(1, a);
+    }
+
+    /// <summary>What the stand's seating adds by itself: each kind's atmosphere, weighted by its seats (terraces are loudest).</summary>
+    public static double SectionAtmosphere(Stand stand)
+    {
+        int seats = stand.Capacity;
+        if (seats == 0) return 0;
+        var cat = Catalogue.Current;
+        return stand.Sections.Sum(s => s.Seats * cat.Section(s.Kind).Atmosphere) / seats;
     }
 
     /// <summary>The ground's atmosphere: each open stand's, weighted by its open seats.</summary>
@@ -117,6 +134,13 @@ public static class Stadium
             sum += open * Atmosphere(club, s);
         }
         return seats == 0 ? 0.35 : sum / seats;
+    }
+
+    /// <summary>The ground's monthly upkeep: each seat's, by its kind (a box costs more to run than a terrace step).</summary>
+    public static long MonthlyUpkeep(Club club)
+    {
+        var cat = Catalogue.Current;
+        return club.Stands.Sum(s => s.Sections.Sum(x => (long)x.Seats * cat.Section(x.Kind).UpkeepPerSeat));
     }
 
     /// <summary>The home side's edge in winning possession: 2 points at an average ground, 1 to 3 from the quietest to the loudest.</summary>
@@ -171,13 +195,18 @@ public static class Stadium
     /// Start a stand expansion: paid once from the club's balance, the stand partly closes until completion.
     /// Above the manager's authority the board decides, and the reason is returned either way.
     /// </summary>
-    public static CommandResult Expand(World world, ClubId clubId, StandSide side, int seats)
+    public static CommandResult Expand(World world, ClubId clubId, StandSide side, int seats, string section = "seated")
     {
         var club = world.Club(clubId);
         if (club.Stands.FirstOrDefault(s => s.Side == side) is not { } stand) return CommandResult.Fail("The ground has no such stand.");
         if (stand.IsCorner) return CommandResult.Fail("A corner is filled in, not expanded.");
-        if (seats is < 500 or > 20_000) return CommandResult.Fail("An expansion adds between 500 and 20,000 seats.");
-        return Commission(world, club, Price(world, clubId, side, seats));
+        if (Catalogue.Current.StandSections.All(k => k.Key != Catalogue.Current.Resolve(section)))
+            return CommandResult.Fail($"There is no kind of seating called '{section}'.");
+        var kind = Catalogue.Current.Section(section);
+        var (min, max) = ExpansionLimits(section);
+        if (seats < min || seats > max)
+            return CommandResult.Fail($"An expansion of {kind.Name.ToLowerInvariant()} adds between {min:N0} and {max:N0} seats.");
+        return Commission(world, club, Price(world, clubId, side, seats, section));
     }
 
     /// <summary>Start a second tier, a roof or a corner infill, as quoted by <see cref="Plan"/>.</summary>
@@ -202,7 +231,7 @@ public static class Stadium
             {
                 world.Projects.Add(new FacilityProject
                 {
-                    Id = world.Projects.Count, Club = clubId, Stand = q.Stand, Work = q.Work, Cost = q.Cost, AddedSeats = q.Seats, ClosedSeats = 0,
+                    Id = world.Projects.Count, Club = clubId, Stand = q.Stand, Work = q.Work, Section = q.Section, Cost = q.Cost, AddedSeats = q.Seats, ClosedSeats = 0,
                     Start = world.Date, End = world.Date, Status = ProjectStatus.Rejected,
                 });
                 return CommandResult.Fail(reason);
@@ -210,15 +239,16 @@ public static class Stadium
             approval = " " + reason;
         }
         Start(world, club, q);
-        return CommandResult.Success($"Work on the {Names.Stand(q.Stand)} starts: {Describe(q.Work, q.Seats)}, £{q.Cost:N0}, ready by {world.Date.AddDays(q.Days):d MMM yyyy}.{approval}");
+        return CommandResult.Success($"Work on the {Names.Stand(q.Stand)} starts: {Describe(q.Work, q.Seats, q.Section)}, £{q.Cost:N0}, ready by {world.Date.AddDays(q.Days):d MMM yyyy}.{approval}");
     }
 
     /// <summary>"2,000 more seats", "a second tier of 3,000 seats", "a roof", "900 seats in the corner".</summary>
-    public static string Describe(StadiumWork work, int seats) => work switch
+    public static string Describe(StadiumWork work, int seats, string section = "seated") => work switch
     {
         StadiumWork.Tier => $"a second tier of {seats:N0} seats",
         StadiumWork.Roof => "a roof",
         StadiumWork.Corner => $"{seats:N0} seats in the corner",
+        _ when section != "seated" => $"{seats:N0} more seats ({Catalogue.Current.Section(section).Name.ToLowerInvariant()})",
         _ => $"{seats:N0} more seats",
     };
 
@@ -233,10 +263,10 @@ public static class Stadium
             stand.ClosedSeats = q.ClosedSeats;
             world.Projects.Add(new FacilityProject
             {
-                Id = id, Club = club.Id, Stand = q.Stand, Work = q.Work, Cost = q.Cost, AddedSeats = q.Seats, ClosedSeats = q.ClosedSeats,
+                Id = id, Club = club.Id, Stand = q.Stand, Work = q.Work, Section = q.Section, Cost = q.Cost, AddedSeats = q.Seats, ClosedSeats = q.ClosedSeats,
                 Start = world.Date, End = world.Date.AddDays(q.Days),
             });
-            world.News.Add($"{world.Date:d MMM yyyy}: {club.Name} start work on the {Names.Stand(q.Stand)}: {Describe(q.Work, q.Seats)} (£{q.Cost:N0}).");
+            world.News.Add($"{world.Date:d MMM yyyy}: {club.Name} start work on the {Names.Stand(q.Stand)}: {Describe(q.Work, q.Seats, q.Section)} (£{q.Cost:N0}).");
         });
     }
 
@@ -255,8 +285,8 @@ public static class Stadium
                 StadiumWork.Corner => InfraChangeKind.CornerFilled,
                 _ => InfraChangeKind.Expanded,
             }, stand.Capacity, stand.Capacity + p.AddedSeats));
-            stand.Capacity += p.AddedSeats;
-            if (p.Work == StadiumWork.Tier) stand.Tiers++;
+            // New seating goes on the top tier, a new tier above it, or the corner's single tier.
+            stand.Add(p.Section, p.Work == StadiumWork.Tier ? stand.Tiers + 1 : stand.Tiers, p.AddedSeats);
             if (p.Work == StadiumWork.Roof) stand.Roof = true;
             stand.ClosedSeats = 0;
             stand.Status = StandStatus.Open;

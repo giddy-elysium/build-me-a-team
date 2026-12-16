@@ -4,7 +4,6 @@ using Clubhouse.Core.Domain;
 using Clubhouse.Core.Generation;
 using Clubhouse.Core.Sessions;
 using Clubhouse.Data;
-using Microsoft.Data.Sqlite;
 
 namespace Clubhouse.Tests;
 
@@ -22,8 +21,10 @@ public sealed class GroundTests
         foreach (var s in club.Stands)
         {
             s.Roof = false;
-            s.Tiers = 1;
-            if (s.IsCorner) { s.Capacity = 0; s.Status = StandStatus.Empty; }
+            int seats = s.Capacity;
+            s.Sections.Clear();
+            if (s.IsCorner) s.Status = StandStatus.Empty;
+            else s.Add("seated", 1, seats);
         }
         return (w, sim, club);
     }
@@ -102,8 +103,8 @@ public sealed class GroundTests
         foreach (var s in club.Stands)
         {
             s.Roof = true;
-            if (!s.IsCorner) s.Tiers = 2;
-            else { s.Capacity = 1_000; s.Status = StandStatus.Open; }
+            if (!s.IsCorner) s.Add("seated", 2, 1_000);
+            else { s.Add("seated", 1, 1_000); s.Status = StandStatus.Open; }
         }
         double loud = Stadium.Atmosphere(club);
         Assert.True(loud > 0.8, $"{loud}");
@@ -174,12 +175,12 @@ public sealed class GroundTests
         Assert.True(top.Average(Stadium.Atmosphere) > bottom.Average(Stadium.Atmosphere));
     }
 
-    [Fact(DisplayName = "M6a Tiers, roofs, corners and the kind of work are saved; an older save gets single-tier stands and empty corners")]
-    public void Saved_and_old_saves()
+    [Fact(DisplayName = "M6a Tiers, roofs, corners and the kind of work are saved (older saves: see the golden-save tests)")]
+    public void Saved()
     {
         using var dir = new TempDir();
         var (w, _, club) = Bare();
-        Part(club, StandSide.North).Tiers = 2;
+        Part(club, StandSide.North).Add("seated", 2, 3_000);
         Part(club, StandSide.South).Roof = true;
         Assert.True(Stadium.Build(w, club.Id, StandSide.NorthEast, StadiumWork.Corner).Ok);
         SaveFile.Write(w, dir.File("new.db"), "test", new DateTime(2026, 12, 16, 0, 0, 0, DateTimeKind.Utc));
@@ -187,30 +188,6 @@ public sealed class GroundTests
         Assert.Equal(w.ComputeHash(), loaded.ComputeHash());
         Assert.Null(WorldComparer.FirstDifference(w, loaded));
         Assert.Equal(StadiumWork.Corner, loaded.Projects.Single().Work);
-
-        // A save from before M6a: four stands a club, no tiers, roofs or kinds of work
-        using (var c = new SqliteConnection($"Data Source={dir.File("new.db")};Pooling=False"))
-        {
-            c.Open();
-            using var cmd = c.CreateCommand();
-            cmd.CommandText = """
-                DELETE FROM stand WHERE ord >= 4;
-                ALTER TABLE stand DROP COLUMN tiers;
-                ALTER TABLE stand DROP COLUMN roof;
-                ALTER TABLE facility_project DROP COLUMN work;
-                DROP TABLE infra_change;
-                PRAGMA user_version = 1;
-                """;
-            cmd.ExecuteNonQuery();
-        }
-        SqliteConnection.ClearAllPools();
-        var (old, _) = SaveFile.Read(dir.File("new.db"));
-        var oldClub = old.Club(club.Id);
-        Assert.Equal(Stadium.Layout, oldClub.Stands.Select(s => s.Side));
-        Assert.All(oldClub.Stands, s => Assert.Equal((1, false), (s.Tiers, s.Roof)));
-        Assert.All(oldClub.Stands.Where(s => s.IsCorner), s => Assert.Equal(StandStatus.Empty, s.Status));
-        Assert.Equal(StadiumWork.Expand, old.Projects.Single().Work);
-        Assert.All(old.Clubs, c => Assert.Equal(8, c.Stands.Length));
     }
 
     [Fact(DisplayName = "M6a Stadium page: the ground plan, picking a corner, and starting the work")]
@@ -224,7 +201,8 @@ public sealed class GroundTests
         club.Balance = 200_000_000;
         club.Board.Confidence = 80;
         var ne = Part(club, StandSide.NorthEast);
-        (ne.Capacity, ne.Status, ne.Roof) = (0, StandStatus.Empty, false);
+        ne.Sections.Clear();
+        (ne.Status, ne.Roof) = (StandStatus.Empty, false);
         Part(club, StandSide.North).Roof = false;
 
         var st = shell.Stadium;

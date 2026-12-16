@@ -34,7 +34,7 @@
   <UserControl.DataTemplates>
     <DataTemplate x:DataType="vm:StandRow">
       <Button Classes="part" Classes.roof="{Binding Roof}" Classes.empty="{Binding !IsBuilt}" Classes.selected="{Binding IsSelected}"
-              Command="{Binding Pick}" ToolTip.Tip="{Binding Features}">
+              Command="{Binding Pick}" ToolTip.Tip="{Binding Seating}">
         <StackPanel Spacing="2" HorizontalAlignment="Center">
           <TextBlock Classes="small" FontWeight="SemiBold" Text="{Binding Name}" HorizontalAlignment="Center" TextWrapping="Wrap" TextAlignment="Center" />
           <TextBlock Classes="caption muted" HorizontalAlignment="Center" IsVisible="{Binding IsBuilt}"><Run Text="{Binding CapacityText}" /><Run Text=" seats" /></TextBlock>
@@ -65,8 +65,10 @@
           <StackPanel Spacing="12" IsEnabled="{Binding CanBuild}" IsVisible="{Binding NoWork, Converter={x:Static ObjectConverters.IsNull}}">
             <ComboBox Name="Work" ItemsSource="{Binding Works}" SelectedItem="{Binding Work}" HorizontalAlignment="Stretch" />
             <StackPanel Spacing="4" IsVisible="{Binding IsExpand}">
-              <TextBlock Classes="small" Text="New seats" />
-              <NumericUpDown Name="Seats" Value="{Binding Seats}" Minimum="500" Maximum="20000" Increment="500" FormatString="N0" />
+              <TextBlock Classes="small" Text="Kind of seating" />
+              <ComboBox Name="SectionKind" ItemsSource="{Binding SectionKinds}" SelectedItem="{Binding SectionKind}" HorizontalAlignment="Stretch" />
+              <TextBlock Classes="small" Text="New seats" Margin="0,8,0,0" />
+              <NumericUpDown Name="Seats" Value="{Binding Seats}" Minimum="{Binding MinSeats}" Maximum="{Binding MaxSeats}" Increment="50" FormatString="N0" />
             </StackPanel>
             <TextBlock Classes="small" Text="{Binding Quote}" TextWrapping="Wrap" />
             <Border Classes="note" c:Kind.Class="{Binding ApprovalKind}"><TextBlock Text="{Binding Approval}" /></Border>
@@ -110,10 +112,13 @@
             <ItemsControl Name="Stands" ItemsSource="{Binding Stands}">
               <ItemsControl.ItemTemplate>
                 <DataTemplate x:DataType="vm:StandRow">
-                  <Grid ColumnDefinitions="170,110,130,*,90" Margin="0,6">
+                  <Grid ColumnDefinitions="170,110,*,170,90" Margin="0,6">
                     <TextBlock Classes="body-strong" Text="{Binding Name}" VerticalAlignment="Center" />
                     <TextBlock Grid.Column="1" Classes="body" VerticalAlignment="Center"><Run Text="{Binding CapacityText}" /><Run Text=" seats" /></TextBlock>
-                    <TextBlock Grid.Column="2" Classes="small muted" Text="{Binding Features}" VerticalAlignment="Center" />
+                    <StackPanel Grid.Column="2" VerticalAlignment="Center">
+                      <TextBlock Classes="small muted" Text="{Binding Features}" />
+                      <TextBlock Classes="caption muted" Text="{Binding Seating}" TextWrapping="Wrap" />
+                    </StackPanel>
                     <Border Grid.Column="3" Classes="chip" c:Kind.Class="{Binding StatusKind}"><TextBlock Text="{Binding Status}" /></Border>
                     <TextBlock Grid.Column="4" Classes="small muted" VerticalAlignment="Center" ToolTip.Tip="Condition"><Run Text="{Binding Condition}" /><Run Text=" fit" /></TextBlock>
                   </Grid>

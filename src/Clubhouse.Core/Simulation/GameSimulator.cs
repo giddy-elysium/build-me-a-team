@@ -165,7 +165,7 @@ public sealed class GameSimulator(World world, SimulationOptions? options = null
         w.Ledger.Run($"maintenance:{month}", () =>
         {
             foreach (var club in w.Clubs)
-                w.Post(club.Id, FinanceCategory.Maintenance, -club.Stands.Sum(s => s.Capacity) * 2L, $"maintenance:{month}");
+                w.Post(club.Id, FinanceCategory.Maintenance, -Stadium.MonthlyUpkeep(club), $"maintenance:{month}");
         });
         w.Ledger.Run($"board-month:{month}", () => BoardRoom.MonthEnd(w));
     }

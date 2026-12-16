@@ -18,6 +18,7 @@ public sealed class InfrastructureFoundationTests
         // file, clubs, seats in the ground (all clubs), stand rows in the file before it is brought up to date
         { "v1-s3c.db", 68, 1_331_000, 272 },
         { "v1-m6a.db", 68, 1_446_300, 544 },
+        { "v2-infra-1a.db", 68, 1_446_300, 544 },
     };
 
     [Theory(DisplayName = "Golden saves from earlier versions load, are brought up to date, and play on")]
@@ -73,7 +74,7 @@ public sealed class InfrastructureFoundationTests
         var (w, _) = TestWorlds.New();
         SaveFile.Write(w, dir.File("now.db"), "test", new DateTime(2026, 12, 16, 0, 0, 0, DateTimeKind.Utc));
         Assert.Equal(SaveFile.SchemaVersion, UserVersion(dir.File("now.db")));
-        Assert.Equal(2, SaveFile.SchemaVersion);
+        Assert.Equal(3, SaveFile.SchemaVersion);
         Assert.Equal("1", Meta(dir.File("now.db"), "catalogue_version"));
         Assert.Equal(SaveFile.SchemaVersion, Migrations.Steps[^1].From + 1);
         Assert.Equal(Enumerable.Range(1, Migrations.Steps.Length), Migrations.Steps.Select(s => s.From));
@@ -183,7 +184,11 @@ public sealed class InfrastructureFoundationTests
         var (w, sim, club) = TestWorlds.WithCareer();
         club.Balance = 200_000_000;
         club.Board.Confidence = 80;
-        foreach (var s in club.Stands.Where(s => s.IsCorner)) (s.Capacity, s.Status, s.Roof) = (0, StandStatus.Empty, false);
+        foreach (var s in club.Stands.Where(s => s.IsCorner))
+        {
+            s.Sections.Clear();
+            (s.Status, s.Roof) = (StandStatus.Empty, false);
+        }
         club.Stands[(int)StandSide.West].Roof = false;
         var start = w.Date;
         var original = Stadium.AsOf(w, club.Id, start);

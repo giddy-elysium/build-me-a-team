@@ -65,7 +65,7 @@ public static class WorldHash
         h.Add(w.Projects.Count);
         foreach (var pr in w.Projects)
         {
-            h.Add(pr.Id); h.Add(pr.Club.Value); h.Add((int)pr.Stand); h.Add((int)pr.Work); h.Add(pr.Cost); h.Add(pr.AddedSeats); h.Add(pr.ClosedSeats);
+            h.Add(pr.Id); h.Add(pr.Club.Value); h.Add((int)pr.Stand); h.Add((int)pr.Work); h.Add(pr.Section); h.Add(pr.Cost); h.Add(pr.AddedSeats); h.Add(pr.ClosedSeats);
             h.Add(pr.Start.DayNumber); h.Add(pr.End.DayNumber); h.Add((int)pr.Status);
         }
         h.Add(w.Fixtures.Count);
@@ -97,7 +97,12 @@ public static class WorldHash
         h.Add(c.WageBudget); h.Add(c.TransferBudget); h.Add(c.Manager?.Value ?? -1); h.Add(c.KitPrimary); h.Add(c.KitSecondary);
         h.Add((int)c.Tactic.Formation); h.Add((int)c.Tactic.Pressing); h.Add((int)c.Tactic.Tempo); h.Add((int)c.Tactic.Line);
         h.Add(c.Stands.Length);
-        foreach (var s in c.Stands) { h.Add((int)s.Side); h.Add(s.Capacity); h.Add(s.Condition); h.Add((int)s.Status); h.Add(s.ClosedSeats); h.Add(s.Tiers); h.Add(s.Roof); }
+        foreach (var s in c.Stands)
+        {
+            h.Add((int)s.Side); h.Add(s.Condition); h.Add((int)s.Status); h.Add(s.ClosedSeats); h.Add(s.Roof);
+            h.Add(s.Sections.Count);
+            foreach (var x in s.Sections) { h.Add(x.Kind); h.Add(x.Tier); h.Add(x.Seats); }
+        }
         foreach (var s in c.StaffByRole) h.Add(s?.Value ?? -1);
         h.Add(c.Caretaker?.Value ?? -1); h.Add(Day(c.VacantSince)); h.Add(Day(c.HireDecisionDate)); h.Add(c.CurrentStint ?? -1);
         var b = c.Board;

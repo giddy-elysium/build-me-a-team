@@ -1,14 +1,20 @@
 namespace Clubhouse.Data;
 
 /// <summary>
-/// Save schema v2 (v1 saves are brought up to date by <see cref="Migrations"/>). One SQLite file per save slot; <c>PRAGMA user_version</c> holds the version.
+/// Save schema v3 (older saves are brought up to date by <see cref="Migrations"/>). One SQLite file per save slot; <c>PRAGMA user_version</c> holds the version.
 /// Dates are day numbers (<see cref="DateOnly.DayNumber"/>), booleans 0/1, enums their numeric value.
 /// Lists whose order matters carry an <c>ord</c> column. Never change a released version's tables:
 /// add a migration to the next version instead (see the wiki, "Save compatibility").
 /// </summary>
 internal static class SaveSchema
 {
-    public const int Version = 2;
+    public const int Version = 3;
+
+    /// <summary>Stand sections (v3): each stand's seating by kind and tier.</summary>
+    public const string StandSection = """
+        CREATE TABLE stand_section(club_id INTEGER NOT NULL, stand_ord INTEGER NOT NULL, ord INTEGER NOT NULL, kind TEXT NOT NULL,
+            tier INTEGER NOT NULL, seats INTEGER NOT NULL, PRIMARY KEY(club_id, stand_ord, ord));
+        """;
 
     /// <summary>The infrastructure change log (v2).</summary>
     public const string InfraChange = """
@@ -33,8 +39,8 @@ internal static class SaveSchema
             caretaker_id INTEGER, vacant_since INTEGER, hire_decision_date INTEGER, current_stint INTEGER);
         CREATE TABLE club_kit(club_id INTEGER PRIMARY KEY, kit_primary INTEGER NOT NULL, kit_secondary INTEGER NOT NULL);
         CREATE TABLE club_staff(club_id INTEGER NOT NULL, role INTEGER NOT NULL, person_id INTEGER NOT NULL, PRIMARY KEY(club_id, role));
-        CREATE TABLE stand(club_id INTEGER NOT NULL, ord INTEGER NOT NULL, side INTEGER NOT NULL, capacity INTEGER NOT NULL,
-            condition REAL NOT NULL, status INTEGER NOT NULL, closed_seats INTEGER NOT NULL, tiers INTEGER NOT NULL DEFAULT 1,
+        CREATE TABLE stand(club_id INTEGER NOT NULL, ord INTEGER NOT NULL, side INTEGER NOT NULL,
+            condition REAL NOT NULL, status INTEGER NOT NULL, closed_seats INTEGER NOT NULL,
             roof INTEGER NOT NULL DEFAULT 0, PRIMARY KEY(club_id, ord));
         CREATE TABLE board(club_id INTEGER PRIMARY KEY, ambition INTEGER NOT NULL, patience INTEGER NOT NULL, prudence INTEGER NOT NULL,
             wealth INTEGER NOT NULL, squad_rank INTEGER NOT NULL, expected_ppg REAL NOT NULL, confidence REAL NOT NULL,
@@ -82,7 +88,7 @@ internal static class SaveSchema
             start_date INTEGER NOT NULL, end_date INTEGER NOT NULL, wage_share REAL NOT NULL, active INTEGER NOT NULL);
         CREATE TABLE facility_project(id INTEGER PRIMARY KEY, club_id INTEGER NOT NULL, stand INTEGER NOT NULL, cost INTEGER NOT NULL,
             added_seats INTEGER NOT NULL, closed_seats INTEGER NOT NULL, start_date INTEGER NOT NULL, end_date INTEGER NOT NULL,
-            status INTEGER NOT NULL, work INTEGER NOT NULL DEFAULT 0);
+            status INTEGER NOT NULL, work INTEGER NOT NULL DEFAULT 0, section TEXT NOT NULL DEFAULT 'seated');
 
         CREATE TABLE career(id INTEGER PRIMARY KEY CHECK (id = 1), manager_id INTEGER NOT NULL, club_id INTEGER,
             next_inbox_id INTEGER NOT NULL, selected_starters BLOB, selected_bench BLOB);

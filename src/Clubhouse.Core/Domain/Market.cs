@@ -42,6 +42,8 @@ public sealed class FacilityProject
     public required ClubId Club { get; init; }
     public required StandSide Stand { get; init; }
     public StadiumWork Work { get; init; }
+    /// <summary>The kind of seating the work adds (a catalogue key).</summary>
+    public string Section { get; init; } = "seated";
     public required long Cost { get; init; }
     public required int AddedSeats { get; init; }
     public required int ClosedSeats { get; init; }

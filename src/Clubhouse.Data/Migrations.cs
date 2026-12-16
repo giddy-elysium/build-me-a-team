@@ -36,7 +36,7 @@ internal abstract class Migration
 internal static class Migrations
 {
     /// <summary>Every step, in order. The last step's From + 1 is <see cref="SaveSchema.Version"/>.</summary>
-    public static readonly Migration[] Steps = [new V1ToV2()];
+    public static readonly Migration[] Steps = [new V1ToV2(), new V2ToV3()];
 
     /// <summary>
     /// Bring an open save up to the current version: copy it into memory, run each missing step in one transaction and
@@ -97,5 +97,31 @@ internal sealed class V1ToV2 : Migration
             CROSS JOIN (SELECT 4 AS side UNION ALL SELECT 5 UNION ALL SELECT 6 UNION ALL SELECT 7) k;
             """, tx);
         if (!HasTable(c, tx, "infra_change")) Sql.Exec(c, SaveSchema.InfraChange, tx);
+    }
+}
+
+/// <summary>
+/// v2 to v3, stand sections: each stand's seats become seated sections (a two-tier stand five-eighths on its lower tier,
+/// the rest above), its capacity and tier count are then read from them; projects record the kind of seating they add.
+/// </summary>
+internal sealed class V2ToV3 : Migration
+{
+    public override int From => 2;
+    public override string Name => "stand sections";
+
+    public override void Apply(SqliteConnection c, SqliteTransaction tx)
+    {
+        Sql.Exec(c, SaveSchema.StandSection, tx);
+        Sql.Exec(c, """
+            INSERT INTO stand_section(club_id, stand_ord, ord, kind, tier, seats)
+            SELECT club_id, ord, 0, 'seated', 1, CASE WHEN tiers >= 2 THEN capacity * 5 / 8 ELSE capacity END
+            FROM stand WHERE capacity > 0;
+            INSERT INTO stand_section(club_id, stand_ord, ord, kind, tier, seats)
+            SELECT club_id, ord, 1, 'seated', 2, capacity - capacity * 5 / 8
+            FROM stand WHERE capacity > 0 AND tiers >= 2;
+            ALTER TABLE stand DROP COLUMN capacity;
+            ALTER TABLE stand DROP COLUMN tiers;
+            ALTER TABLE facility_project ADD COLUMN section TEXT NOT NULL DEFAULT 'seated';
+            """, tx);
     }
 }

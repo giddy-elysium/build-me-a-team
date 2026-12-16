@@ -92,6 +92,7 @@ public static class SaveFile
             {
                 Sql.Exec(conn, SaveSchema.Create, tx);
                 Sql.Exec(conn, SaveSchema.InfraChange, tx);
+                Sql.Exec(conn, SaveSchema.StandSection, tx);
                 WriteWorld(conn, tx, world, meta);
                 Sql.Exec(conn, SaveSchema.Indexes, tx);
                 if (timings is not null) { timings.Rows = sw.Elapsed.TotalMilliseconds; sw.Restart(); }
@@ -247,7 +248,8 @@ public static class SaveFile
         using (var t = T("club", 17))
         using (var kit = T("club_kit", 3))
         using (var staff = T("club_staff", 3))
-        using (var stand = T("stand", 9))
+        using (var stand = T("stand", 7))
+        using (var section = T("stand_section", 6))
         using (var board = T("board", 18))
         using (var obj = T("board_objective", 7))
             foreach (var cl in w.Clubs)
@@ -261,7 +263,9 @@ public static class SaveFile
                 for (int i = 0; i < cl.Stands.Length; i++)
                 {
                     var s = cl.Stands[i];
-                    stand.Row(cl.Id.Value, i, s.Side, s.Capacity, s.Condition, s.Status, s.ClosedSeats, s.Tiers, s.Roof);
+                    stand.Row(cl.Id.Value, i, s.Side, s.Condition, s.Status, s.ClosedSeats, s.Roof);
+                    for (int k = 0; k < s.Sections.Count; k++)
+                        section.Row(cl.Id.Value, i, k, s.Sections[k].Kind, s.Sections[k].Tier, s.Sections[k].Seats);
                 }
                 var b = cl.Board;
                 board.Row(cl.Id.Value, (int)b.Ambition, (int)b.Patience, (int)b.Prudence, (int)b.Wealth, b.SquadRank, b.ExpectedPpg,
@@ -355,9 +359,9 @@ public static class SaveFile
                 var x = w.InfraChanges[i];
                 t.Row(i, x.Date, x.Club.Value, x.Stand, x.Kind, x.SeatsBefore, x.SeatsAfter);
             }
-        using (var t = T("facility_project", 10))
+        using (var t = T("facility_project", 11))
             foreach (var p in w.Projects)
-                t.Row(p.Id, p.Club.Value, p.Stand, p.Cost, p.AddedSeats, p.ClosedSeats, p.Start, p.End, p.Status, p.Work);
+                t.Row(p.Id, p.Club.Value, p.Stand, p.Cost, p.AddedSeats, p.ClosedSeats, p.Start, p.End, p.Status, p.Work, p.Section);
 
         if (w.Career is { } career) WriteCareer(c, tx, career);
     }
@@ -490,12 +494,14 @@ public static class SaveFile
             w.Clubs[r.GetInt32(0)].StaffByRole[r.GetInt32(1)] = new PersonId(r.GetInt32(2));
         var stands = new List<Stand>[w.Clubs.Count];
         for (int i = 0; i < stands.Length; i++) stands[i] = [];
-        foreach (var r in Sql.Rows(c, "SELECT club_id, side, capacity, condition, status, closed_seats, tiers, roof FROM stand ORDER BY club_id, ord"))
+        foreach (var r in Sql.Rows(c, "SELECT club_id, side, condition, status, closed_seats, roof FROM stand ORDER BY club_id, ord"))
             stands[r.GetInt32(0)].Add(new Stand
             {
-                Side = (StandSide)r.GetInt32(1), Capacity = r.GetInt32(2), Condition = r.GetDouble(3),
-                Status = (StandStatus)r.GetInt32(4), ClosedSeats = r.GetInt32(5), Tiers = r.GetInt32(6), Roof = r.Bool(7),
+                Side = (StandSide)r.GetInt32(1), Condition = r.GetDouble(2),
+                Status = (StandStatus)r.GetInt32(3), ClosedSeats = r.GetInt32(4), Roof = r.Bool(5),
             });
+        foreach (var r in Sql.Rows(c, "SELECT club_id, stand_ord, kind, tier, seats FROM stand_section ORDER BY club_id, stand_ord, ord"))
+            stands[r.GetInt32(0)][r.GetInt32(1)].Sections.Add(new StandSection { Kind = r.GetString(2), Tier = r.GetInt32(3), Seats = r.GetInt32(4) });
         for (int i = 0; i < stands.Length; i++) w.Clubs[i].Stands = [.. stands[i]];
         foreach (var r in Sql.Rows(c, """
             SELECT club_id, ambition, patience, prudence, wealth, squad_rank, expected_ppg, confidence, results, finances,
@@ -589,13 +595,13 @@ public static class SaveFile
             w.InfraChanges.Add(new InfraChange(r.Date(0), new ClubId(r.GetInt32(1)), (StandSide)r.GetInt32(2), (InfraChangeKind)r.GetInt32(3),
                                                r.GetInt32(4), r.GetInt32(5)));
         foreach (var r in Sql.Rows(c, """
-            SELECT id, club_id, stand, cost, added_seats, closed_seats, start_date, end_date, status, work FROM facility_project ORDER BY id
+            SELECT id, club_id, stand, cost, added_seats, closed_seats, start_date, end_date, status, work, section FROM facility_project ORDER BY id
             """))
             w.Projects.Add(new FacilityProject
             {
                 Id = Expect(r.GetInt32(0), w.Projects.Count, "project"), Club = new ClubId(r.GetInt32(1)), Stand = (StandSide)r.GetInt32(2),
                 Cost = r.GetInt64(3), AddedSeats = r.GetInt32(4), ClosedSeats = r.GetInt32(5), Start = r.Date(6), End = r.Date(7),
-                Status = (ProjectStatus)r.GetInt32(8), Work = (StadiumWork)r.GetInt32(9),
+                Status = (ProjectStatus)r.GetInt32(8), Work = (StadiumWork)r.GetInt32(9), Section = r.GetString(10),
             });
 
         ReadCareer(c, w);

@@ -106,16 +106,38 @@ public enum StandSide : byte { North, East, South, West, NorthEast, SouthEast, S
 /// <summary>Empty is a corner with nothing built in it yet.</summary>
 public enum StandStatus : byte { Open, UnderConstruction, Closed, Empty }
 
+/// <summary>
+/// A block of one kind of seating (a catalogue key: terrace, seated, premium, boxes...) on one tier of a stand.
+/// </summary>
+public sealed class StandSection
+{
+    public required string Kind { get; init; }
+    public int Tier { get; init; } = 1;
+    public int Seats;
+}
+
 public sealed class Stand
 {
     public required StandSide Side { get; init; }
-    public int Capacity;
+    /// <summary>The stand's seating, tier by tier; its capacity is their sum.</summary>
+    public List<StandSection> Sections = [];
     public double Condition = 0.9;
     public StandStatus Status = StandStatus.Open;
     public int ClosedSeats;
-    /// <summary>Levels of seating; a second tier adds many seats.</summary>
-    public int Tiers = 1;
     public bool Roof;
+    public int Capacity => Sections.Sum(s => s.Seats);
+    /// <summary>Levels of seating; a second tier adds many seats.</summary>
+    public int Tiers => Sections.Count == 0 ? 1 : Sections.Max(s => s.Tier);
+    /// <summary>Seats of one kind, on every tier.</summary>
+    public int SeatsOf(string kind) => Sections.Where(s => s.Kind == kind).Sum(s => s.Seats);
+
+    /// <summary>Add seats of a kind on a tier: to the section already there, or a new one.</summary>
+    public void Add(string kind, int tier, int seats)
+    {
+        if (seats <= 0) return;
+        if (Sections.FirstOrDefault(s => s.Kind == kind && s.Tier == tier) is { } s) s.Seats += seats;
+        else Sections.Add(new StandSection { Kind = kind, Tier = tier, Seats = seats });
+    }
     public bool IsCorner => Side >= StandSide.NorthEast;
     public bool IsBuilt => Status != StandStatus.Empty && !(IsCorner && Capacity == 0);
     public int OpenCapacity => Status is StandStatus.Closed or StandStatus.Empty ? 0 : Math.Max(0, Capacity - ClosedSeats);

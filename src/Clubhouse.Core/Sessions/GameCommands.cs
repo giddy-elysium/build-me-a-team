@@ -187,10 +187,11 @@ public sealed record DismissStaff(int Staff) : GameCommand
         => s.World.Career?.Club is { } club ? Staffing.Dismiss(s.World, club, new PersonId(Staff)) : NoClub();
 }
 
-public sealed record ExpandStand(StandSide Side, int Seats) : GameCommand
+/// <summary>Add seats to a stand; <paramref name="Section"/> is the kind of seating (a catalogue key; seated when left out).</summary>
+public sealed record ExpandStand(StandSide Side, int Seats, [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? Section = null) : GameCommand
 {
     internal override CommandResult Run(GameSession s)
-        => s.World.Career?.Club is { } club ? Stadium.Expand(s.World, club, Side, Seats) : NoClub();
+        => s.World.Career?.Club is { } club ? Stadium.Expand(s.World, club, Side, Seats, Section ?? "seated") : NoClub();
 }
 
 /// <summary>Add a second tier or a roof to a stand, or fill in an empty corner.</summary>

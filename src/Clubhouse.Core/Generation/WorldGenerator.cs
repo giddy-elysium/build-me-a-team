@@ -88,14 +88,8 @@ public static class WorldGenerator
                     Tactic = new Tactic((Formation)rng.Next(0, 5), (Pressing)rng.Next(0, 3), (Tempo)rng.Next(0, 3), (DefensiveLine)rng.Next(0, 3)),
                 };
                 int capacity = (int)(econ.BaseDemand * (0.7 + strength * 0.9));
-                club.Stands =
-                [
-                    new Stand { Side = StandSide.North, Capacity = (int)(capacity * 0.3) },
-                    new Stand { Side = StandSide.East, Capacity = (int)(capacity * 0.2) },
-                    new Stand { Side = StandSide.South, Capacity = (int)(capacity * 0.3) },
-                    new Stand { Side = StandSide.West, Capacity = (int)(capacity * 0.2) },
-                ];
-                DressGround(club, comp.Tier, Rng.For(seed, "ground", id.Value));
+                int[] sideSeats = [(int)(capacity * 0.3), (int)(capacity * 0.2), (int)(capacity * 0.3), (int)(capacity * 0.2)];
+                DressGround(club, comp.Tier, sideSeats, Rng.For(seed, "ground", id.Value));
                 world.Clubs.Add(club);
                 comp.Clubs.Add(id);
 
@@ -129,28 +123,52 @@ public static class WorldGenerator
     /// Roofs, second tiers and filled corners, more of them in higher divisions; the corners are added after the four sides.
     /// Uses its own random stream, so the rest of the world doesn't change with the ground.
     /// </summary>
-    private static void DressGround(Club club, int tier, Rng rng)
+    private static void DressGround(Club club, int tier, int[] sideSeats, Rng rng)
     {
         double roof = tier switch { 1 => 1.0, 2 => 0.6, 3 => 0.3, _ => 0.15 };
         double second = tier switch { 1 => 0.6, 2 => 0.2, _ => 0.0 };
         double corner = tier switch { 1 => 0.6, 2 => 0.3, 3 => 0.1, _ => 0.0 };
-        foreach (var s in club.Stands)
+        var sides = new List<Stand>();
+        for (int i = 0; i < 4; i++)
         {
-            s.Roof = rng.Chance(roof);
-            if (s.Side is StandSide.North or StandSide.South && rng.Chance(second)) s.Tiers = 2;
+            var s = new Stand { Side = (StandSide)i, Roof = rng.Chance(roof) };
+            bool twoTiers = s.Side is StandSide.North or StandSide.South && rng.Chance(second);
+            Seat(s, sideSeats[i], twoTiers, tier);
+            sides.Add(s);
         }
         club.Stands =
         [
-            .. club.Stands,
+            .. sides,
             .. Stadium.Layout.Skip(4).Select(side =>
             {
                 var (a, b) = Stadium.Neighbours(side);
-                int seats = (club.Stands[(int)a].Capacity + club.Stands[(int)b].Capacity) / 10 / 100 * 100;
-                return rng.Chance(corner) && seats >= 300
-                    ? new Stand { Side = side, Capacity = seats, Roof = rng.Chance(roof) }
-                    : new Stand { Side = side, Status = StandStatus.Empty, Condition = 1 };
+                int seats = (sideSeats[(int)a] + sideSeats[(int)b]) / 10 / 100 * 100;
+                if (!rng.Chance(corner) || seats < 300) return new Stand { Side = side, Status = StandStatus.Empty, Condition = 1 };
+                var s = new Stand { Side = side, Roof = rng.Chance(roof) };
+                s.Add("seated", 1, seats);
+                return s;
             }),
         ];
+    }
+
+    /// <summary>
+    /// Split a side's seats into sections. The main (West) stand has the premium seats and, higher up the pyramid, the
+    /// boxes; lower-division ends are partly terraced; every stand has some accessible seating. A second tier is seated.
+    /// </summary>
+    private static void Seat(Stand stand, int total, bool twoTiers, int tier)
+    {
+        int lower = twoTiers ? total * 5 / 8 : total;
+        int Share(double f) => (int)(lower * f) / 10 * 10;
+        int accessible = Math.Max(10, Share(stand.Side == StandSide.West ? 0.02 : 0.01));
+        int premium = stand.Side == StandSide.West ? Share(tier switch { 1 => 0.08, 2 => 0.05, _ => 0.03 }) : 0;
+        int boxes = stand.Side == StandSide.West ? Share(tier switch { 1 => 0.02, 2 => 0.01, _ => 0 }) : 0;
+        int terrace = stand.Side is StandSide.North or StandSide.South ? Share(tier switch { 1 or 2 => 0, 3 => 0.4, _ => 0.7 }) : 0;
+        stand.Add("terrace", 1, terrace);
+        stand.Add("seated", 1, lower - accessible - premium - boxes - terrace);
+        stand.Add("premium", 1, premium);
+        stand.Add("boxes", 1, boxes);
+        stand.Add("accessible", 1, accessible);
+        stand.Add("seated", 2, total - lower);
     }
 
     private static void GenerateSquad(World world, Club club, int tier, double level, int size, Rng rng)

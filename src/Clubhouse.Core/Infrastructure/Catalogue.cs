@@ -8,7 +8,9 @@ namespace Clubhouse.Core.Infrastructure;
 /// <param name="Atmosphere">How much a full section of it adds to its stand's atmosphere, 0..1.</param>
 /// <param name="PriceFactor">Ticket income per seat, as a multiple of the division's ticket price.</param>
 /// <param name="UpkeepPerSeat">Monthly upkeep per seat, in pounds.</param>
-public sealed record StandSectionDef(string Key, string Name, double CostFactor, double Atmosphere, double PriceFactor, int UpkeepPerSeat);
+/// <param name="Market">Who buys the seats: "general" supporters, or "corporate" buyers (a much smaller market).</param>
+public sealed record StandSectionDef(string Key, string Name, double CostFactor, double Atmosphere, double PriceFactor, int UpkeepPerSeat,
+                                     string Market = "general");
 
 /// <summary>
 /// The infrastructure catalogue: what can be built, as data shipped with the game (Content/infrastructure.json).
@@ -75,6 +77,7 @@ public sealed class Catalogue
         var problems = new List<string>();
         if (Version < 1) problems.Add("Its version must be 1 or more.");
         if (StandSections.Count == 0) problems.Add("It has no stand sections.");
+        else if (StandSections.All(s => s.Key != "seated")) problems.Add("It has no 'seated' stand section, which grounds are built from by default.");
         foreach (var dup in StandSections.GroupBy(s => s.Key).Where(g => g.Count() > 1))
             problems.Add($"Stand section '{dup.Key}' is listed {dup.Count()} times.");
         foreach (var s in StandSections)
@@ -82,6 +85,7 @@ public sealed class Catalogue
             if (string.IsNullOrWhiteSpace(s.Key) || string.IsNullOrWhiteSpace(s.Name)) problems.Add("A stand section has no key or name.");
             if (s.CostFactor <= 0 || s.PriceFactor <= 0 || s.UpkeepPerSeat < 0) problems.Add($"Stand section '{s.Key}' has a cost, price or upkeep below zero.");
             if (s.Atmosphere is < 0 or > 1) problems.Add($"Stand section '{s.Key}' has an atmosphere outside 0 to 1.");
+            if (s.Market is not ("general" or "corporate")) problems.Add($"Stand section '{s.Key}' has market '{s.Market}'; it must be general or corporate.");
         }
         var keys = StandSections.Select(s => s.Key).ToHashSet();
         foreach (var (from, to) in Aliases)

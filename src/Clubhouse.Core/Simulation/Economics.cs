@@ -48,19 +48,57 @@ public static class Economics
         foreach (var comp in world.Competitions) comp.Level = DivisionLevel(world, comp);
     }
 
-    public static int Attendance(Club club, LeagueCompetition comp, double noise)
+    public static int Attendance(Club club, LeagueCompetition comp, double noise) => Gate(club, comp, noise).Attendance;
+
+    /// <summary>A home gate: the crowd, what it paid, and how many of them were in premium seats and boxes.</summary>
+    public readonly record struct GateTake(int Attendance, long Receipts, int Corporate);
+
+    /// <summary>The share of a crowd's demand that is corporate: buyers of premium seats and boxes.</summary>
+    public const double CorporateShare = 0.05;
+
+    /// <summary>
+    /// Fill the ground for a home match. Demand follows reputation and the ground's atmosphere. A small corporate share
+    /// of it fills premium seats and boxes first; the rest fills the other seating. Each kind of seat pays its own price
+    /// (terraces less, boxes far more), so boxes earn only while there are buyers for them. Closed seats sell nothing.
+    /// </summary>
+    public static GateTake Gate(Club club, LeagueCompetition comp, double noise)
     {
         var e = comp.Economics;
         double repFactor = Math.Pow(Math.Max(200, club.Reputation) / (double)(e.ReputationFloor + 1000), 0.8);
-        int demand = (int)(e.BaseDemand * repFactor * noise * Clubs.Stadium.AttendanceFactor(club));
-        return Math.Clamp(demand, 0, club.TotalOpenCapacity);
+        double demand = Math.Max(0, (int)(e.BaseDemand * repFactor * noise * Clubs.Stadium.AttendanceFactor(club)));
+        var cat = Infrastructure.Catalogue.Current;
+        double corpSeats = 0, genSeats = 0;
+        foreach (var s in club.Stands)
+        {
+            int capacity = s.Capacity;
+            if (capacity == 0) continue;
+            double open = s.OpenCapacity / (double)capacity;
+            foreach (var x in s.Sections)
+                if (cat.Section(x.Kind).Market == "corporate") corpSeats += x.Seats * open; else genSeats += x.Seats * open;
+        }
+        int corp = (int)Math.Min(demand * CorporateShare, corpSeats);
+        int gen = (int)Math.Min(demand - corp, genSeats);
+        double corpFill = corpSeats == 0 ? 0 : corp / corpSeats, genFill = genSeats == 0 ? 0 : gen / genSeats;
+        double receipts = 0;
+        foreach (var s in club.Stands)
+        {
+            int capacity = s.Capacity;
+            if (capacity == 0) continue;
+            double open = s.OpenCapacity / (double)capacity;
+            foreach (var x in s.Sections)
+            {
+                var kind = cat.Section(x.Kind);
+                receipts += x.Seats * open * (kind.Market == "corporate" ? corpFill : genFill) * kind.PriceFactor;
+            }
+        }
+        return new GateTake(corp + gen, (long)Math.Round(receipts * e.TicketPrice), corp);
     }
 
     public static long ProjectedSeasonRevenue(Club club, LeagueCompetition comp)
     {
         var e = comp.Economics;
         int homeGames = comp.Rules.Rounds / 2;
-        long gate = (long)Attendance(club, comp, 1.0) * e.TicketPrice * homeGames;
+        long gate = Gate(club, comp, 1.0).Receipts * homeGames;
         return gate + e.CentralIncomePerSeason + SeasonCommercial(club, comp);
     }
 

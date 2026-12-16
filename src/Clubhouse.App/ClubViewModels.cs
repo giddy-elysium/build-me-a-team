@@ -123,6 +123,8 @@ public sealed record StandRow(string Name, int Capacity, string Status, string S
     public bool ShowStatus => StatusKind == "warn";
     /// <summary>0..100.</summary>
     public double Atmosphere { get; init; }
+    /// <summary>The seating by kind, largest first: "Seated 5,200 · Terrace 2,000 · Premium seats 400".</summary>
+    public string Seating { get; init; } = "";
     public bool IsSelected { get; init; }
     public IRelayCommand? Pick { get; init; }
     /// <summary>"Roof · 2 tiers", or "No roof".</summary>
@@ -153,6 +155,12 @@ public sealed partial class StadiumViewModel(ShellViewModel shell) : ActionPage(
     [ObservableProperty] public partial Choice? Side { get; set; }
     [ObservableProperty, NotifyPropertyChangedFor(nameof(IsExpand))] public partial Choice? Work { get; set; }
     [ObservableProperty] public partial decimal Seats { get; set; } = 2_000;
+    /// <summary>The kinds of seating an expansion can add (value: index in the catalogue).</summary>
+    public ObservableCollection<Choice> SectionKinds { get; } = [];
+    [ObservableProperty] public partial Choice? SectionKind { get; set; }
+    [ObservableProperty] public partial decimal MinSeats { get; set; } = 500;
+    [ObservableProperty] public partial decimal MaxSeats { get; set; } = 20_000;
+    string SectionKey => SectionKind is { } k ? Clubhouse.Core.Infrastructure.Catalogue.Current.StandSections[k.Value].Key : "seated";
     [ObservableProperty] public partial string Quote { get; set; } = "";
     /// <summary>Whether the board has to agree, and what it would say.</summary>
     [ObservableProperty] public partial string Approval { get; set; } = "";
@@ -184,6 +192,14 @@ public sealed partial class StadiumViewModel(ShellViewModel shell) : ActionPage(
     partial void OnWorkChanged(Choice? value) => Price();
     partial void OnSeatsChanged(decimal value) => Price();
 
+    partial void OnSectionKindChanged(Choice? value)
+    {
+        var (min, max) = StadiumRules.ExpansionLimits(SectionKey);
+        (MinSeats, MaxSeats) = (min, max);
+        Seats = Math.Clamp(Seats, min, max);
+        Price();
+    }
+
     public override void Refresh(World world)
     {
         _world = world;
@@ -201,6 +217,13 @@ public sealed partial class StadiumViewModel(ShellViewModel shell) : ActionPage(
         Empty = null;
         var club = world.Club(id);
         var inv = System.Globalization.CultureInfo.InvariantCulture;
+        if (SectionKinds.Count == 0)
+        {
+            var kinds = Clubhouse.Core.Infrastructure.Catalogue.Current.StandSections;
+            for (int i = 0; i < kinds.Count; i++)
+                SectionKinds.Add(new Choice(i, kinds[i].Name, $"{Format.Money((long)(StadiumRules.CostPerSeat(world.Tier(id)) * kinds[i].CostFactor))} a seat"));
+            SectionKind = SectionKinds.FirstOrDefault(k => kinds[k.Value].Key == "seated");
+        }
 
         var home = world.Fixtures.Where(f => f.Played && f.Home == id && f.SeasonYear == world.SeasonYear).ToList();
         int full = home.Count(f => f.Attendance >= club.TotalOpenCapacity * 0.95);
@@ -213,7 +236,13 @@ public sealed partial class StadiumViewModel(ShellViewModel shell) : ActionPage(
                                atmosphere >= 0.6 ? "Gives the team a lift" : null, "good"));
 
         foreach (var p in world.Projects.Where(p => p.Club == id).Reverse())
-            Projects.Add(new ProjectRow(Names.Stand(p.Stand), p.Work switch { StadiumWork.Roof => "Roof", StadiumWork.Tier => $"Tier, {p.AddedSeats:N0} seats", _ => $"{p.AddedSeats:N0} seats" },
+            Projects.Add(new ProjectRow(Names.Stand(p.Stand), p.Work switch
+            {
+                StadiumWork.Roof => "Roof",
+                StadiumWork.Tier => $"Tier, {p.AddedSeats:N0} seats",
+                _ when p.Section != "seated" => $"{p.AddedSeats:N0} {Clubhouse.Core.Infrastructure.Catalogue.Current.Section(p.Section).Name.ToLowerInvariant()}",
+                _ => $"{p.AddedSeats:N0} seats",
+            },
                 Format.Money(p.Cost),
                 p.Status == ProjectStatus.Rejected ? Format.ShortDate(p.Start) : $"{Format.ShortDate(p.Start)} to {Format.ShortDate(p.End)}",
                 p.Status switch { ProjectStatus.InProgress => "Under way", ProjectStatus.Complete => "Finished", _ => "Board said no" },
@@ -253,6 +282,9 @@ public sealed partial class StadiumViewModel(ShellViewModel shell) : ActionPage(
                 $"{s.Condition:0%}")
             {
                 Side = (int)side, IsCorner = s.IsCorner, IsBuilt = s.IsBuilt, Roof = s.Roof, Tiers = s.Tiers,
+                Seating = string.Join(" · ", s.Sections.GroupBy(x => x.Kind).Select(g => (Kind: g.Key, Seats: g.Sum(x => x.Seats)))
+                    .OrderByDescending(g => g.Seats)
+                    .Select(g => $"{Clubhouse.Core.Infrastructure.Catalogue.Current.Section(g.Kind).Name} {g.Seats.ToString("N0", System.Globalization.CultureInfo.InvariantCulture)}")),
                 Atmosphere = StadiumRules.Atmosphere(club, s) * 100, IsSelected = Side?.Value == (int)side,
                 Pick = new RelayCommand(() => Side = choice),
             };
@@ -296,8 +328,9 @@ public sealed partial class StadiumViewModel(ShellViewModel shell) : ActionPage(
         if ((StadiumWork)work.Value == StadiumWork.Expand)
         {
             int seats = (int)Seats;
-            q = StadiumRules.Price(_world, id, stand, seats);
-            Quote = $"{seats:N0} seats cost {Format.Money(q.Cost)} and take {q.Days} days (ready by {Format.ShortDate(_world.Date.AddDays(q.Days))}). " +
+            q = StadiumRules.Price(_world, id, stand, seats, SectionKey);
+            string what = SectionKey == "seated" ? "seats" : $"seats of {Clubhouse.Core.Infrastructure.Catalogue.Current.Section(SectionKey).Name.ToLowerInvariant()}";
+            Quote = $"{seats:N0} {what} cost {Format.Money(q.Cost)} and take {q.Days} days (ready by {Format.ShortDate(_world.Date.AddDays(q.Days))}). " +
                     $"Half the stand, {q.ClosedSeats:N0} seats, is closed while the work goes on.";
         }
         else
@@ -332,7 +365,7 @@ public sealed partial class StadiumViewModel(ShellViewModel shell) : ActionPage(
     {
         if (Side is not { } side || Work is not { } work) return;
         var stand = (StandSide)side.Value;
-        await Act((StadiumWork)work.Value == StadiumWork.Expand ? new ExpandStand(stand, (int)Seats) : new BuildStand(stand, (StadiumWork)work.Value));
+        await Act((StadiumWork)work.Value == StadiumWork.Expand ? new ExpandStand(stand, (int)Seats, SectionKey == "seated" ? null : SectionKey) : new BuildStand(stand, (StadiumWork)work.Value));
     }
 }
 

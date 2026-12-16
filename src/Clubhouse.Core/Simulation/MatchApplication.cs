@@ -22,8 +22,9 @@ public static class MatchApplication
         // Gate receipts for the home club (seeded noise so replays match).
         var home = world.Club(fixture.Home);
         var rng = Rng.For(world.Seed, "gate", fixture.Id.Value);
-        fixture.Attendance = Economics.Attendance(home, comp, 0.9 + rng.NextDouble() * 0.2);
-        world.Post(home.Id, FinanceCategory.GateReceipts, fixture.Attendance * comp.Economics.TicketPrice, $"gate:{fixture.Id}");
+        var gate = Economics.Gate(home, comp, 0.9 + rng.NextDouble() * 0.2);
+        fixture.Attendance = gate.Attendance;
+        world.Post(home.Id, FinanceCategory.GateReceipts, gate.Receipts, $"gate:{fixture.Id}");
 
         ServeExistingBans(world, result);
         ApplyAppearancesAndGoals(world, result);
