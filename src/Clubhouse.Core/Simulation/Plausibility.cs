@@ -68,7 +68,7 @@ public static class Plausibility
         int moves = recent.Count(t => t.Kind == TransferKind.Permanent);
         long fees = recent.Where(t => t.Kind == TransferKind.Permanent).Sum(t => t.Fee);
         int loans = recent.Count(t => t.Kind == TransferKind.Loan);
-        int expansions = world.Projects.Count(x => x.Status == ProjectStatus.Complete && world.Date.DayNumber - x.End.DayNumber <= 365);
+        int expansions = world.Projects.Count(x => x.Status == ProjectStatus.Complete && x.Work != StadiumWork.Facility && world.Date.DayNumber - x.End.DayNumber <= 365);
         if (moves < world.Clubs.Count / 4)
             problems.Add($"Only {moves} transfers between clubs in a year (< {world.Clubs.Count / 4}): the market is stuck");
 

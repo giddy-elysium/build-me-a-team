@@ -1,0 +1,228 @@
+using System.Collections.ObjectModel;
+using System.Globalization;
+using Clubhouse.Core.Clubs;
+using Clubhouse.Core.Domain;
+using Clubhouse.Core.Infrastructure;
+using Clubhouse.Core.Sessions;
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+using StadiumRules = Clubhouse.Core.Clubs.Stadium;
+
+namespace Clubhouse.App;
+
+/// <summary>One facility in the list: its level, condition and whether it can be built on.</summary>
+public sealed partial class FacilityRow(string key, string name, int level, int maxLevel, string levelName, string condition, string status, string statusKind)
+    : ObservableObject
+{
+    public string Key => key;
+    public string Name => name;
+    public int Level => level;
+    public int MaxLevel => maxLevel;
+    /// <summary>"Level 2 of 3", or "None".</summary>
+    public string LevelText => level == 0 ? "None" : $"Level {level} of {maxLevel}";
+    /// <summary>The current level's name, such as "Electronic turnstiles".</summary>
+    public string LevelName => levelName;
+    /// <summary>0..1, for the level bar.</summary>
+    public double LevelShare => maxLevel == 0 ? 0 : (double)level / maxLevel;
+    public string Condition => condition;
+    public string Status => status;
+    public string StatusKind => statusKind;
+    [ObservableProperty] public partial bool IsSelected { get; set; }
+    public IRelayCommand? Pick { get; init; }
+}
+
+/// <summary>A category of facilities and its rows.</summary>
+public sealed record FacilityGroup(string Name, string Summary, IReadOnlyList<FacilityRow> Rows);
+
+/// <summary>A labelled figure about the next level: cost, building time, upkeep, staff, lifespan.</summary>
+public sealed record FactRow(string Label, string Value);
+
+/// <summary>
+/// Facilities: the stadium's facilities in seven categories (pitch, players, media, safety, supporters, corporate and
+/// sustainability), each with its level, condition and what the next level costs, needs and gives. Pick one to build
+/// its next level; facilities build alongside each other and alongside work on the stands.
+/// </summary>
+public sealed partial class FacilitiesViewModel(ShellViewModel shell) : ActionPage(shell)
+{
+    World? _world;
+    string? _key;
+
+    public override string Title => "Facilities";
+    /// <summary>All categories, or one.</summary>
+    public override IReadOnlyList<string> SubTabs => ["All", "Pitch", "Players", "Media", "Safety", "Supporters", "Corporate", "Sustainability"];
+
+    public ObservableCollection<StatTile> Tiles { get; } = [];
+    public ObservableCollection<FacilityGroup> Groups { get; } = [];
+    [ObservableProperty] public partial string? Empty { get; set; }
+
+    // The chosen facility, in the panel.
+    [ObservableProperty] public partial FacilityRow? Selected { get; set; }
+    [ObservableProperty] public partial string About { get; set; } = "";
+    [ObservableProperty] public partial string Now { get; set; } = "";
+    [ObservableProperty] public partial string NowGives { get; set; } = "";
+    [ObservableProperty] public partial string NextTitle { get; set; } = "";
+    public ObservableCollection<FactRow> NextFacts { get; } = [];
+    [ObservableProperty] public partial string NextGives { get; set; } = "";
+    /// <summary>Why the next level can't be built now, or null.</summary>
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(HasNext))] public partial string? NoNext { get; set; }
+    public bool HasNext => NoNext is null && Selected is not null;
+    [ObservableProperty] public partial string Approval { get; set; } = "";
+    [ObservableProperty] public partial string ApprovalKind { get; set; } = "neutral";
+    [ObservableProperty] public partial string BuildLabel { get; set; } = "Build";
+
+    protected override void SubTabChanged(int value)
+    {
+        base.SubTabChanged(value);
+        if (_world is { } w) Refresh(w);
+    }
+
+    partial void OnSelectedChanged(FacilityRow? oldValue, FacilityRow? newValue)
+    {
+        if (oldValue is not null) oldValue.IsSelected = false;
+        if (newValue is not null)
+        {
+            newValue.IsSelected = true;
+            _key = newValue.Key;
+        }
+        OnPropertyChanged(nameof(HasNext));
+        Describe();
+    }
+
+    static string Category(int subTab) => subTab <= 0 ? "" : Catalogue.Categories[subTab - 1].Key;
+
+    public override void Refresh(World world)
+    {
+        _world = world;
+        Tiles.Clear();
+        Groups.Clear();
+        if (world.Career?.Club is not { } id)
+        {
+            Empty = "You are not managing a club.";
+            Selected = null;
+            return;
+        }
+        Empty = null;
+        var club = world.Club(id);
+        var cat = Catalogue.Current;
+        var inv = CultureInfo.InvariantCulture;
+
+        int have = club.Facilities.Count(f => f.Level > 0);
+        var building = world.Projects.Where(p => p.Club == id && p.Status == ProjectStatus.InProgress && p.Work == StadiumWork.Facility).ToList();
+        Tiles.Add(new StatTile("Facilities", $"{have} of {cat.Facilities.Count}", "At level 1 or more"));
+        Tiles.Add(new StatTile("Upkeep a year", Format.Money(StadiumFacilities.UpkeepPerYear(club)), "At today's levels"));
+        Tiles.Add(new StatTile("Staff needed", StadiumFacilities.StaffNeeded(club).ToString("N0", inv), "To run them all"));
+        Tiles.Add(new StatTile("Being built", building.Count == 0 ? "None" : building.Count.ToString(inv),
+            building.Count == 0 ? "Pick a facility to build its next level" : $"Next ready {Format.ShortDate(building.Min(p => p.End))}"));
+
+        string only = Category(SelectedSubTab);
+        FacilityRow? keep = null, first = null;
+        foreach (var (key, name) in Catalogue.Categories)
+        {
+            if (only.Length > 0 && key != only) continue;
+            var rows = new List<FacilityRow>();
+            foreach (var def in cat.Facilities.Where(f => f.Category == key))
+            {
+                int level = StadiumFacilities.LevelOf(club, def.Key);
+                var mine = club.Facilities.FirstOrDefault(f => f.Key == def.Key);
+                var (next, _) = StadiumFacilities.Next(world, id, def.Key);
+                var (status, kind) = StadiumFacilities.Building(world, id, def.Key) is { } p ? ($"Building, ready {Format.ShortDate(p.End)}", "info")
+                    : level >= def.MaxLevel ? ("Top level", "good")
+                    : next is null ? ("Needs others first", "neutral")
+                    : (level == 0 ? "Can be built" : "Can be upgraded", "neutral");
+                string facilityKey = def.Key;
+                var row = new FacilityRow(def.Key, def.Name, level, def.MaxLevel, level == 0 ? "" : def.Level(level).Name,
+                    mine is null ? "" : $"{mine.Condition:0%}", status, kind) { Pick = new RelayCommand(() => Selected = Find(facilityKey)) };
+                rows.Add(row);
+                first ??= row;
+                if (def.Key == _key) keep = row;
+            }
+            int built = rows.Count(r => r.Level > 0);
+            Groups.Add(new FacilityGroup(name, $"{built} of {rows.Count} built", rows));
+        }
+        Selected = keep ?? first;
+        Describe();
+    }
+
+    FacilityRow? Find(string key) => Groups.SelectMany(g => g.Rows).FirstOrDefault(r => r.Key == key);
+
+    /// <summary>Fill the panel for the chosen facility: what it is, what it has now, and what the next level would take.</summary>
+    void Describe()
+    {
+        NextFacts.Clear();
+        if (_world?.Career?.Club is not { } id || Selected is not { } row || Catalogue.Current.Find(row.Key) is not { } def)
+        {
+            About = Now = NowGives = NextTitle = NextGives = Approval = "";
+            NoNext = null;
+            return;
+        }
+        var world = _world;
+        var club = world.Club(id);
+        var inv = CultureInfo.InvariantCulture;
+        About = def.About;
+        int level = row.Level;
+        var mine = club.Facilities.FirstOrDefault(f => f.Key == def.Key);
+        Now = level == 0 ? "The ground doesn't have one yet."
+            : $"Level {level} of {def.MaxLevel}: {def.Level(level).Name}. Condition {mine?.Condition ?? 1:0%}" +
+              (mine?.Built is { } built ? $", finished {Format.ShortDate(built)}." : ".");
+        NowGives = level == 0 ? "" : Gives(def.Level(level), null);
+
+        var (next, why) = StadiumFacilities.Next(world, id, def.Key);
+        NoNext = next is null ? why : null;
+        if (next is null)
+        {
+            NextTitle = NextGives = Approval = "";
+            return;
+        }
+        NextTitle = $"Level {level + 1}: {next.Name}";
+        BuildLabel = level == 0 ? $"Build: {Format.Money(next.Cost)}" : $"Upgrade: {Format.Money(next.Cost)}";
+        NextFacts.Add(new FactRow("Cost", Format.Money(next.Cost)));
+        NextFacts.Add(new FactRow("Building time", $"{next.Days} days, ready by {Format.ShortDate(world.Date.AddDays(next.Days))}"));
+        long upkeepNow = level == 0 ? 0 : def.Level(level).Upkeep;
+        NextFacts.Add(new FactRow("Upkeep a year", level == 0 ? Format.Money(next.Upkeep) : $"{Format.Money(next.Upkeep)} (now {Format.Money(upkeepNow)})"));
+        int staffNow = level == 0 ? 0 : def.Level(level).Staff;
+        NextFacts.Add(new FactRow("Staff", next.Staff == staffNow ? next.Staff.ToString(inv) : $"{next.Staff} (now {staffNow})"));
+        NextFacts.Add(new FactRow("Lasts", $"About {next.Lifespan} years before it needs refurbishing"));
+        if (next.Capacity > 0) NextFacts.Add(new FactRow("Serves", $"{next.Capacity.ToString("N0", inv)} at once"));
+        if (next.Needs.Count > 0)
+            NextFacts.Add(new FactRow("Needs", string.Join(", ", next.Needs.Select(n => $"{Catalogue.Current.Facility(n.Key).Name} level {n.Level}"))));
+        NextGives = Gives(next, level == 0 ? null : def.Level(level));
+
+        long authority = StadiumRules.Authority(world.Tier(id));
+        if (next.Cost > club.Balance)
+        {
+            Approval = $"The club has {Format.Money(club.Balance)}, not enough to pay for it.";
+            ApprovalKind = "bad";
+        }
+        else if (next.Cost <= authority)
+        {
+            Approval = $"Within your authority of {Format.Money(authority)}: you can go ahead.";
+            ApprovalKind = "good";
+        }
+        else
+        {
+            var (ok, reason) = StadiumRules.BoardDecision(world, id, next.Cost);
+            Approval = $"Above your {Format.Money(authority)} authority, so the board decides. {reason}";
+            ApprovalKind = ok ? "warn" : "bad";
+        }
+    }
+
+    /// <summary>"Match-day spending +4, Crowds +0.5", with the current level's figure when there is one.</summary>
+    static string Gives(FacilityLevel level, FacilityLevel? now)
+    {
+        if (level.Gives.Count == 0) return "Needed by the leagues' ground rules rather than for an effect of its own.";
+        string Points(double v) => (v * 100).ToString("+0.#;−0.#", CultureInfo.InvariantCulture);
+        return string.Join(" · ", level.Gives.Select(e =>
+        {
+            string name = Catalogue.Channels.FirstOrDefault(c => c.Key == e.Channel).Name ?? e.Channel;
+            var before = now?.Gives.FirstOrDefault(x => x.Channel == e.Channel);
+            return before is null || now is null ? $"{name} {Points(e.Amount)}" : $"{name} {Points(e.Amount)} (now {Points(before.Amount)})";
+        }));
+    }
+
+    [RelayCommand]
+    async Task Build()
+    {
+        if (Selected is not { } row) return;
+        await Act(new UpgradeFacility(row.Key));
+    }
+}

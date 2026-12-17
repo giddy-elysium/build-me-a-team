@@ -129,6 +129,19 @@ public sealed class GroundFeatures
     public bool HasScreen(StandSide side) => (Screens & (1 << (int)side)) != 0;
 }
 
+/// <summary>
+/// A stadium facility the club has (a catalogue key), at a level from 1 up. Facilities the club doesn't have aren't listed.
+/// </summary>
+public sealed class Facility
+{
+    public required string Key { get; init; }
+    public int Level;
+    /// <summary>0..1, new is 1.</summary>
+    public double Condition = 0.9;
+    /// <summary>When its current level was finished, if since the save began.</summary>
+    public DateOnly? Built;
+}
+
 public sealed class Stand
 {
     public required StandSide Side { get; init; }
@@ -205,6 +218,8 @@ public sealed class Club
     public Tactic Tactic = Tactic.Default;
     public Stand[] Stands = [];
     public GroundFeatures Ground = new();
+    /// <summary>The stadium's facilities above level 0, in catalogue order.</summary>
+    public List<Facility> Facilities = [];
     /// <summary>Key staff by role (index = (int)StaffRole); null is a vacancy.</summary>
     public PersonId?[] StaffByRole = new PersonId?[Domain.Staff.Roles.Length];
     public BoardState Board = new();

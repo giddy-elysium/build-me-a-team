@@ -132,7 +132,11 @@ public sealed record StandRow(string Name, int Capacity, string Status, string S
 }
 
 /// <summary>A building project: in progress, finished or turned down by the board.</summary>
-public sealed record ProjectRow(string Stand, string Seats, string Cost, string Dates, string Status, string StatusKind);
+public sealed record ProjectRow(string Stand, string Seats, string Cost, string Dates, string Status, string StatusKind)
+{
+    /// <summary>A description with a capital letter, for a table cell.</summary>
+    public static string Capital(string text) => text.Length == 0 ? text : char.ToUpperInvariant(text[0]) + text[1..];
+}
 
 /// <summary>
 /// Stadium: the ground plan (four stands and four corners around the pitch), attendances, building work, and a quote
@@ -264,8 +268,9 @@ public sealed partial class StadiumViewModel(ShellViewModel shell) : ActionPage(
                                atmosphere >= 0.6 ? "Gives the team a lift" : null, "good"));
 
         foreach (var p in world.Projects.Where(p => p.Club == id).Reverse())
-            Projects.Add(new ProjectRow(StadiumRules.IsGroundWide(p.Work) ? "The ground" : Names.Stand(p.Stand), p.Work switch
+            Projects.Add(new ProjectRow(p.Work == StadiumWork.Facility ? "Facilities" : StadiumRules.IsGroundWide(p.Work) ? "The ground" : Names.Stand(p.Stand), p.Work switch
             {
+                StadiumWork.Facility => ProjectRow.Capital(Clubhouse.Core.Clubs.StadiumFacilities.Describe(p)!),
                 StadiumWork.Roof => "Roof",
                 StadiumWork.Floodlights => "Floodlights",
                 StadiumWork.Screen => "Video screen",
@@ -278,7 +283,7 @@ public sealed partial class StadiumViewModel(ShellViewModel shell) : ActionPage(
                 p.Status == ProjectStatus.Rejected ? Format.ShortDate(p.Start) : $"{Format.ShortDate(p.Start)} to {Format.ShortDate(p.End)}",
                 p.Status switch { ProjectStatus.InProgress => "Under way", ProjectStatus.Complete => "Finished", _ => "Board said no" },
                 p.Status switch { ProjectStatus.InProgress => "info", ProjectStatus.Complete => "good", _ => "bad" }));
-        var running = world.Projects.FirstOrDefault(p => p.Club == id && p.Status == ProjectStatus.InProgress);
+        var running = world.Projects.FirstOrDefault(p => p.Club == id && p.Status == ProjectStatus.InProgress && StadiumRules.IsGroundProject(p));
         Busy = running is null ? null
             : StadiumRules.IsGroundWide(running.Work) ? $"Work on {StadiumRules.Describe(running.Work, 0)} finishes on {Format.ShortDate(running.End)}. One project at a time."
             : $"The {Names.Stand(running.Stand)} work finishes on {Format.ShortDate(running.End)}. One project at a time.";
@@ -346,7 +351,7 @@ public sealed partial class StadiumViewModel(ShellViewModel shell) : ActionPage(
             case 1:
                 DrawingNote = "Choose some work to see it on the plan.";
                 break;
-            case 2 when _world.Projects.FirstOrDefault(p => p.Club == id && p.Status == ProjectStatus.InProgress) is { } p:
+            case 2 when _world.Projects.FirstOrDefault(p => p.Club == id && p.Status == ProjectStatus.InProgress && StadiumRules.IsGroundProject(p)) is { } p:
                 work = (p.Work, p.Stand, p.AddedSeats, p.Section);
                 DrawingNote = $"Under way: {StadiumRules.Describe(p.Work, p.AddedSeats, p.Section)}, shown outlined, ready on {Format.ShortDate(p.End)}.";
                 break;

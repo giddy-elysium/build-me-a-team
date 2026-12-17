@@ -34,6 +34,7 @@ namespace Clubhouse.Core.Sessions;
 [JsonDerivedType(typeof(DismissStaff), "dismiss")]
 [JsonDerivedType(typeof(ExpandStand), "expand-stand")]
 [JsonDerivedType(typeof(BuildStand), "build-stand")]
+[JsonDerivedType(typeof(UpgradeFacility), "upgrade-facility")]
 [JsonDerivedType(typeof(MarkRead), "mark-read")]
 [JsonDerivedType(typeof(RenewContract), "renew")]
 [JsonDerivedType(typeof(PlayMatch), "play-match")]
@@ -199,6 +200,13 @@ public sealed record BuildStand(StandSide Side, StadiumWork Work) : GameCommand
 {
     internal override CommandResult Run(GameSession s)
         => s.World.Career?.Club is { } club ? Stadium.Build(s.World, club, Side, Work) : NoClub();
+}
+
+/// <summary>Build the next level of a stadium facility (a catalogue key).</summary>
+public sealed record UpgradeFacility(string Key) : GameCommand
+{
+    internal override CommandResult Run(GameSession s)
+        => s.World.Career?.Club is { } club ? StadiumFacilities.Upgrade(s.World, club, Key) : NoClub();
 }
 
 /// <summary>Mark an inbox item read (the read flag is part of the world, so it replays like any other change).</summary>

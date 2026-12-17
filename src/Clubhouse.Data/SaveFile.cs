@@ -95,6 +95,7 @@ public static class SaveFile
                 Sql.Exec(conn, SaveSchema.StandSection, tx);
                 Sql.Exec(conn, SaveSchema.GroundFeature, tx);
                 Sql.Exec(conn, SaveSchema.Heritage, tx);
+                Sql.Exec(conn, SaveSchema.Facility, tx);
                 WriteWorld(conn, tx, world, meta);
                 Sql.Exec(conn, SaveSchema.Indexes, tx);
                 if (timings is not null) { timings.Rows = sw.Elapsed.TotalMilliseconds; sw.Restart(); }
@@ -253,6 +254,7 @@ public static class SaveFile
         using (var stand = T("stand", 7))
         using (var section = T("stand_section", 6))
         using (var ground = T("ground_feature", 4))
+        using (var facility = T("facility", 6))
         using (var board = T("board", 18))
         using (var obj = T("board_objective", 7))
             foreach (var cl in w.Clubs)
@@ -264,6 +266,11 @@ public static class SaveFile
                 for (int r = 0; r < cl.StaffByRole.Length; r++)
                     if (cl.StaffByRole[r] is { } s) staff.Row(cl.Id.Value, r, s.Value);
                 ground.Row(cl.Id.Value, cl.Ground.Floodlights, cl.Ground.Screens, cl.Ground.Exterior);
+                for (int i = 0; i < cl.Facilities.Count; i++)
+                {
+                    var f = cl.Facilities[i];
+                    facility.Row(cl.Id.Value, i, f.Key, f.Level, f.Condition, f.Built);
+                }
                 for (int i = 0; i < cl.Stands.Length; i++)
                 {
                     var s = cl.Stands[i];
@@ -375,9 +382,9 @@ public static class SaveFile
                 var x = w.Heritage[i];
                 t.Row(i, x.Club.Value, x.Year, x.Kind, x.Text, x.BeforeSave);
             }
-        using (var t = T("facility_project", 11))
+        using (var t = T("facility_project", 13))
             foreach (var p in w.Projects)
-                t.Row(p.Id, p.Club.Value, p.Stand, p.Cost, p.AddedSeats, p.ClosedSeats, p.Start, p.End, p.Status, p.Work, p.Section);
+                t.Row(p.Id, p.Club.Value, p.Stand, p.Cost, p.AddedSeats, p.ClosedSeats, p.Start, p.End, p.Status, p.Work, p.Section, p.Facility, p.FacilityLevel);
 
         if (w.Career is { } career) WriteCareer(c, tx, career);
     }
@@ -521,6 +528,14 @@ public static class SaveFile
         foreach (var r in Sql.Rows(c, "SELECT club_id, stand_ord, kind, tier, seats FROM stand_section ORDER BY club_id, stand_ord, ord"))
             stands[r.GetInt32(0)][r.GetInt32(1)].Sections.Add(new StandSection { Kind = r.GetString(2), Tier = r.GetInt32(3), Seats = r.GetInt32(4) });
         for (int i = 0; i < stands.Length; i++) w.Clubs[i].Stands = [.. stands[i]];
+        // Facilities by key; one the catalogue no longer has (and no alias leads on from) is dropped.
+        var catalogue = Clubhouse.Core.Infrastructure.Catalogue.Current;
+        foreach (var r in Sql.Rows(c, "SELECT club_id, key, level, condition, built FROM facility ORDER BY club_id, ord"))
+            if (catalogue.Find(r.GetString(1)) is { } def)
+                w.Clubs[r.GetInt32(0)].Facilities.Add(new Facility
+                {
+                    Key = def.Key, Level = Math.Clamp(r.GetInt32(2), 1, def.MaxLevel), Condition = r.GetDouble(3), Built = r.NDate(4),
+                });
         foreach (var r in Sql.Rows(c, """
             SELECT club_id, ambition, patience, prudence, wealth, squad_rank, expected_ppg, confidence, results, finances,
                    objectives_score, matches_in_charge, ultimatum_matches_left, warning_sent, wage_bill_at_appointment,
@@ -613,13 +628,15 @@ public static class SaveFile
             w.InfraChanges.Add(new InfraChange(r.Date(0), new ClubId(r.GetInt32(1)), (StandSide)r.GetInt32(2), (InfraChangeKind)r.GetInt32(3),
                                                r.GetInt32(4), r.GetInt32(5)));
         foreach (var r in Sql.Rows(c, """
-            SELECT id, club_id, stand, cost, added_seats, closed_seats, start_date, end_date, status, work, section FROM facility_project ORDER BY id
+            SELECT id, club_id, stand, cost, added_seats, closed_seats, start_date, end_date, status, work, section, facility, facility_level
+            FROM facility_project ORDER BY id
             """))
             w.Projects.Add(new FacilityProject
             {
                 Id = Expect(r.GetInt32(0), w.Projects.Count, "project"), Club = new ClubId(r.GetInt32(1)), Stand = (StandSide)r.GetInt32(2),
                 Cost = r.GetInt64(3), AddedSeats = r.GetInt32(4), ClosedSeats = r.GetInt32(5), Start = r.Date(6), End = r.Date(7),
                 Status = (ProjectStatus)r.GetInt32(8), Work = (StadiumWork)r.GetInt32(9), Section = r.GetString(10),
+                Facility = r.IsDBNull(11) ? null : catalogue.Resolve(r.GetString(11)), FacilityLevel = r.GetInt32(12),
             });
 
         foreach (var r in Sql.Rows(c, """

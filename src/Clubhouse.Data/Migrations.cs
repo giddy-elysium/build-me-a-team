@@ -36,7 +36,7 @@ internal abstract class Migration
 internal static class Migrations
 {
     /// <summary>Every step, in order. The last step's From + 1 is <see cref="SaveSchema.Version"/>.</summary>
-    public static readonly Migration[] Steps = [new V1ToV2(), new V2ToV3(), new V3ToV4(), new V4ToV5()];
+    public static readonly Migration[] Steps = [new V1ToV2(), new V2ToV3(), new V3ToV4(), new V4ToV5(), new V5ToV6()];
 
     /// <summary>
     /// Bring an open save up to the current version: copy it into memory, run each missing step in one transaction and
@@ -156,4 +156,56 @@ internal sealed class V4ToV5 : Migration
     public override string Name => "player records and club history";
 
     public override void Apply(SqliteConnection c, SqliteTransaction tx) => Sql.Exec(c, SaveSchema.Heritage, tx);
+}
+
+/// <summary>
+/// v5 to v6, stadium facilities: every ground gets the facilities its division starts with (from the catalogue), in the
+/// average condition of its stands; projects can be facility work.
+/// </summary>
+internal sealed class V5ToV6 : Migration
+{
+    public override int From => 5;
+    public override string Name => "stadium facilities";
+
+    public override void Apply(SqliteConnection c, SqliteTransaction tx)
+    {
+        Sql.Exec(c, SaveSchema.Facility, tx);
+        Sql.Exec(c, """
+            ALTER TABLE facility_project ADD COLUMN facility TEXT;
+            ALTER TABLE facility_project ADD COLUMN facility_level INTEGER NOT NULL DEFAULT 0;
+            """, tx);
+        var clubs = new List<(long Id, int Tier, double Condition)>();
+        using (var cmd = c.CreateCommand())
+        {
+            cmd.Transaction = tx;
+            cmd.CommandText = """
+                SELECT club.id, competition.tier,
+                       coalesce((SELECT avg(condition) FROM stand WHERE stand.club_id = club.id AND stand.status <> 3), 0.9)
+                FROM club JOIN competition ON competition.id = club.competition_id ORDER BY club.id
+                """;
+            using var r = cmd.ExecuteReader();
+            while (r.Read()) clubs.Add((r.GetInt64(0), r.GetInt32(1), Math.Round(r.GetDouble(2), 2)));
+        }
+        using var insert = c.CreateCommand();
+        insert.Transaction = tx;
+        insert.CommandText = "INSERT INTO facility(club_id, ord, key, level, condition, built) VALUES ($club, $ord, $key, $level, $condition, NULL);";
+        var club = insert.Parameters.Add("$club", SqliteType.Integer);
+        var ord = insert.Parameters.Add("$ord", SqliteType.Integer);
+        var key = insert.Parameters.Add("$key", SqliteType.Text);
+        var level = insert.Parameters.Add("$level", SqliteType.Integer);
+        var condition = insert.Parameters.Add("$condition", SqliteType.Real);
+        foreach (var (id, tier, cond) in clubs)
+        {
+            var start = Clubhouse.Core.Clubs.StadiumFacilities.Starting(tier, cond);
+            for (int i = 0; i < start.Count; i++)
+            {
+                club.Value = id;
+                ord.Value = i;
+                key.Value = start[i].Key;
+                level.Value = start[i].Level;
+                condition.Value = cond;
+                insert.ExecuteNonQuery();
+            }
+        }
+    }
 }

@@ -52,7 +52,9 @@ public static class CalendarEvents
         if (club is { } mine)
             foreach (var p in w.Projects)
                 if (p.Club == mine && p.Status == ProjectStatus.InProgress && p.End >= from && p.End <= to)
-                    list.Add(new CalendarEvent(p.End, CalendarKind.Club, $"{p.Stand} Stand expansion finishes", $"{p.AddedSeats:N0} new seats."));
+                    list.Add(Clubhouse.Core.Clubs.StadiumFacilities.Describe(p) is { } facility
+                        ? new CalendarEvent(p.End, CalendarKind.Club, "Facility work finishes", $"{char.ToUpperInvariant(facility[0])}{facility[1..]}.")
+                        : new CalendarEvent(p.End, CalendarKind.Club, $"{p.Stand} Stand expansion finishes", $"{p.AddedSeats:N0} new seats."));
 
         for (var d = from; d <= to; d = d.AddDays(1))
         {

@@ -76,7 +76,7 @@ public static class WorldHash
         foreach (var pr in w.Projects)
         {
             h.Add(pr.Id); h.Add(pr.Club.Value); h.Add((int)pr.Stand); h.Add((int)pr.Work); h.Add(pr.Section); h.Add(pr.Cost); h.Add(pr.AddedSeats); h.Add(pr.ClosedSeats);
-            h.Add(pr.Start.DayNumber); h.Add(pr.End.DayNumber); h.Add((int)pr.Status);
+            h.Add(pr.Start.DayNumber); h.Add(pr.End.DayNumber); h.Add((int)pr.Status); h.Add(pr.Facility ?? ""); h.Add(pr.FacilityLevel);
         }
         h.Add(w.Fixtures.Count);
         foreach (var f in w.Fixtures) Fixture(h, f);
@@ -108,6 +108,8 @@ public static class WorldHash
         h.Add((int)c.Tactic.Formation); h.Add((int)c.Tactic.Pressing); h.Add((int)c.Tactic.Tempo); h.Add((int)c.Tactic.Line);
         h.Add(c.Stands.Length);
         h.Add(c.Ground.Floodlights); h.Add(c.Ground.Screens); h.Add(c.Ground.Exterior);
+        h.Add(c.Facilities.Count);
+        foreach (var f in c.Facilities) { h.Add(f.Key); h.Add(f.Level); h.Add(f.Condition); h.Add(Day(f.Built)); }
         foreach (var s in c.Stands)
         {
             h.Add((int)s.Side); h.Add(s.Condition); h.Add((int)s.Status); h.Add(s.ClosedSeats); h.Add(s.Roof);

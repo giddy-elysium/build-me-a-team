@@ -1,14 +1,20 @@
 namespace Clubhouse.Data;
 
 /// <summary>
-/// Save schema v5 (older saves are brought up to date by <see cref="Migrations"/>). One SQLite file per save slot; <c>PRAGMA user_version</c> holds the version.
+/// Save schema v6 (older saves are brought up to date by <see cref="Migrations"/>). One SQLite file per save slot; <c>PRAGMA user_version</c> holds the version.
 /// Dates are day numbers (<see cref="DateOnly.DayNumber"/>), booleans 0/1, enums their numeric value.
 /// Lists whose order matters carry an <c>ord</c> column. Never change a released version's tables:
 /// add a migration to the next version instead (see the wiki, "Save compatibility").
 /// </summary>
 internal static class SaveSchema
 {
-    public const int Version = 5;
+    public const int Version = 6;
+
+    /// <summary>Stadium facilities (v6): each club's facilities above level 0, in catalogue order.</summary>
+    public const string Facility = """
+        CREATE TABLE facility(club_id INTEGER NOT NULL, ord INTEGER NOT NULL, key TEXT NOT NULL, level INTEGER NOT NULL,
+            condition REAL NOT NULL, built INTEGER, PRIMARY KEY(club_id, ord));
+        """;
 
     /// <summary>Player records by club and season, and each club's history (v5).</summary>
     public const string Heritage = """
@@ -103,7 +109,8 @@ internal static class SaveSchema
             start_date INTEGER NOT NULL, end_date INTEGER NOT NULL, wage_share REAL NOT NULL, active INTEGER NOT NULL);
         CREATE TABLE facility_project(id INTEGER PRIMARY KEY, club_id INTEGER NOT NULL, stand INTEGER NOT NULL, cost INTEGER NOT NULL,
             added_seats INTEGER NOT NULL, closed_seats INTEGER NOT NULL, start_date INTEGER NOT NULL, end_date INTEGER NOT NULL,
-            status INTEGER NOT NULL, work INTEGER NOT NULL DEFAULT 0, section TEXT NOT NULL DEFAULT 'seated');
+            status INTEGER NOT NULL, work INTEGER NOT NULL DEFAULT 0, section TEXT NOT NULL DEFAULT 'seated', facility TEXT,
+            facility_level INTEGER NOT NULL DEFAULT 0);
 
         CREATE TABLE career(id INTEGER PRIMARY KEY CHECK (id = 1), manager_id INTEGER NOT NULL, club_id INTEGER,
             next_inbox_id INTEGER NOT NULL, selected_starters BLOB, selected_bench BLOB);

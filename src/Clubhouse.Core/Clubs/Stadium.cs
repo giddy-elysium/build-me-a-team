@@ -21,6 +21,9 @@ public static class Stadium
     /// <summary>Whether a kind of work is on the whole ground (floodlights, the exterior) rather than one part of it.</summary>
     public static bool IsGroundWide(StadiumWork work) => work is StadiumWork.Floodlights or StadiumWork.Exterior;
 
+    /// <summary>Whether a project is work on the stands or the ground (one at a time) rather than on a facility.</summary>
+    public static bool IsGroundProject(FacilityProject p) => p.Work != StadiumWork.Facility;
+
     /// <summary>Whether a kind of work changes a stand's seating or roof, closing it while it's built.</summary>
     static bool IsStandWork(StadiumWork work) => work is StadiumWork.Expand or StadiumWork.Tier or StadiumWork.Roof or StadiumWork.Corner;
 
@@ -123,6 +126,8 @@ public static class Stadium
                     long cost = Math.Max(5_000, club.Stands.Sum(s => s.Capacity)) * perSeat * (level + 1) / 25;
                     return (new(StandSide.West, 0, cost, 120, 0, work), null);
                 }
+            case StadiumWork.Facility:
+                return (null, "Facilities are built from the Facilities page.");
             default:
                 if (stand.IsCorner) return (null, "A corner is filled in, not expanded.");
                 return (Price(world, clubId, side, 0), null);
@@ -272,7 +277,7 @@ public static class Stadium
     static CommandResult Commission(World world, Club club, Quote q)
     {
         var clubId = club.Id;
-        if (world.Projects.Any(p => p.Club == clubId && p.Status == ProjectStatus.InProgress))
+        if (world.Projects.Any(p => p.Club == clubId && p.Status == ProjectStatus.InProgress && IsGroundProject(p)))
             return CommandResult.Fail("A building project is already under way.");
         if (q.Cost > club.Balance) return CommandResult.Fail($"The project costs £{q.Cost:N0}; the club has £{club.Balance:N0}.");
         string approval = "";
@@ -303,6 +308,7 @@ public static class Stadium
         StadiumWork.Floodlights => "a new set of floodlights",
         StadiumWork.Screen => "a video screen",
         StadiumWork.Exterior => "a new exterior",
+        StadiumWork.Facility => "work on a facility",
         _ when section != "seated" => $"{seats:N0} more seats ({Catalogue.Current.Section(section).Name.ToLowerInvariant()})",
         _ => $"{seats:N0} more seats",
     };
@@ -340,6 +346,7 @@ public static class Stadium
             case StadiumWork.Floodlights: club.Ground.Floodlights = Math.Min(MaxFloodlights, club.Ground.Floodlights + 1); return;
             case StadiumWork.Exterior: club.Ground.Exterior = Math.Min(MaxExterior, club.Ground.Exterior + 1); return;
             case StadiumWork.Screen: club.Ground.Screens |= 1 << (int)side; return;
+            case StadiumWork.Facility: return;
         }
         var stand = StandOf(club, side);
         stand.Add(section, work == StadiumWork.Tier ? stand.Tiers + 1 : stand.Tiers, seats);
@@ -379,6 +386,11 @@ public static class Stadium
         foreach (var p in world.Projects)
         {
             if (p.Status != ProjectStatus.InProgress || p.End > world.Date) continue;
+            if (p.Work == StadiumWork.Facility)
+            {
+                StadiumFacilities.Finish(world, p);
+                continue;
+            }
             var club = world.Club(p.Club);
             var stand = StandOf(club, p.Stand);
             world.InfraChanges.Add(new InfraChange(world.Date, club.Id, p.Stand, p.Work switch
@@ -441,7 +453,7 @@ public static class Stadium
         {
             if (world.Career?.Club == club.Id || club.Stands.Length == 0) continue;
             if (!home.TryGetValue(club.Id.Value, out var a) || a.N == 0 || a.Full * 4 < a.N * 3) continue; // sold out at least 3 games in 4
-            if (world.Projects.Any(p => p.Club == club.Id && p.Status == ProjectStatus.InProgress)) continue;
+            if (world.Projects.Any(p => p.Club == club.Id && p.Status == ProjectStatus.InProgress && IsGroundProject(p))) continue;
             var comp = world.Competition(club.Competition);
             int demand = (int)(comp.Economics.BaseDemand * Math.Pow(Math.Max(200, club.Reputation) / (double)(comp.Economics.ReputationFloor + 1000), 0.8));
             int seats = Math.Clamp((demand - club.TotalOpenCapacity) / 500 * 500, 0, 10_000);

@@ -158,6 +158,10 @@ public static class WorldGenerator
             3 => new GroundFeatures { Floodlights = 1, Exterior = 1 },
             _ => new GroundFeatures { Floodlights = 1 },
         };
+        // Facilities by division, in the condition of the stands.
+        var built = club.Stands.Where(s => s.IsBuilt).ToList();
+        double condition = built.Count == 0 ? 0.9 : Math.Round(built.Average(s => s.Condition), 2);
+        club.Facilities = StadiumFacilities.Starting(tier, condition);
     }
 
     /// <summary>

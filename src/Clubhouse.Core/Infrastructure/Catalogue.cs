@@ -12,6 +12,42 @@ namespace Clubhouse.Core.Infrastructure;
 public sealed record StandSectionDef(string Key, string Name, double CostFactor, double Atmosphere, double PriceFactor, int UpkeepPerSeat,
                                      string Market = "general");
 
+/// <summary>Something a facility level needs first: another facility at a level.</summary>
+public sealed record FacilityNeed(string Key, int Level);
+
+/// <summary>What a facility level adds to one of the game's modifier channels (see <see cref="Catalogue.Channels"/>).</summary>
+public sealed record FacilityEffect(string Channel, double Amount);
+
+/// <summary>
+/// One level of a facility: what building it costs and takes, what running it costs a year and in staff, how long it
+/// lasts before it needs refurbishing, what it needs first, and what it gives.
+/// </summary>
+/// <param name="Cost">Building cost in pounds, from the level below.</param>
+/// <param name="Days">Building time in days.</param>
+/// <param name="Upkeep">Maintenance and running cost a year, in pounds.</param>
+/// <param name="Staff">People needed to run it.</param>
+/// <param name="Lifespan">Years of use before it needs refurbishing.</param>
+/// <param name="Capacity">People it serves at once, where that applies (0 otherwise).</param>
+public sealed record FacilityLevel(string Name, long Cost, int Days, long Upkeep, int Staff, int Lifespan, int Capacity = 0,
+                                   IReadOnlyList<FacilityNeed>? Requires = null, IReadOnlyList<FacilityEffect>? Effects = null)
+{
+    public IReadOnlyList<FacilityNeed> Needs => Requires ?? [];
+    public IReadOnlyList<FacilityEffect> Gives => Effects ?? [];
+}
+
+/// <summary>
+/// A stadium facility that can be built and upgraded level by level, in one of the <see cref="Catalogue.Categories"/>.
+/// </summary>
+/// <param name="Start">The level a ground starts with in each division, top division first (the last entry serves any lower).</param>
+public sealed record FacilityDef(string Key, string Name, string Category, string About, IReadOnlyList<int> Start, IReadOnlyList<FacilityLevel> Levels)
+{
+    public int MaxLevel => Levels.Count;
+    /// <summary>The level a ground in a division (1 = top) starts with.</summary>
+    public int StartLevel(int tier) => Start.Count == 0 ? 0 : Start[Math.Clamp(tier, 1, Start.Count) - 1];
+    /// <summary>Level 1 and up; level 0 is "none".</summary>
+    public FacilityLevel Level(int level) => Levels[level - 1];
+}
+
 /// <summary>
 /// The infrastructure catalogue: what can be built, as data shipped with the game (Content/infrastructure.json).
 /// Saves refer to entries by key; <see cref="Aliases"/> maps keys from older catalogues to their replacements.
@@ -21,6 +57,29 @@ public sealed class Catalogue
     public required int Version { get; init; }
     public required IReadOnlyDictionary<string, string> Aliases { get; init; }
     public required IReadOnlyList<StandSectionDef> StandSections { get; init; }
+    public required IReadOnlyList<FacilityDef> Facilities { get; init; }
+
+    /// <summary>The stadium facility categories, in the order the game lists them: key and name.</summary>
+    public static readonly IReadOnlyList<(string Key, string Name)> Categories =
+    [
+        ("pitch", "Pitch and groundskeeping"), ("players", "Player facilities"), ("media", "Media"),
+        ("safety", "Security and safety"), ("supporters", "Supporter facilities"), ("corporate", "Corporate and commercial"),
+        ("sustainability", "Sustainability"),
+    ];
+
+    /// <summary>
+    /// The modifier channels facilities feed, and what each means in words. Each system reads its own channel; ten of a
+    /// thing don't give ten times one.
+    /// </summary>
+    public static readonly IReadOnlyList<(string Key, string Name)> Channels =
+    [
+        ("pitch.quality", "Pitch quality"), ("training.development", "Player development"), ("training.injury", "Injuries"),
+        ("medical.recovery", "Recovery from injury"), ("youth.intake.quality", "Youth intake quality"), ("youth.intake.reach", "Youth recruitment reach"),
+        ("youth.retention", "Keeping young players"), ("attendance.demand", "Crowds"), ("attendance.atmosphere", "Atmosphere"),
+        ("home.edge", "Home advantage"), ("commercial.matchday", "Match-day spending"), ("commercial.retail", "Retail"),
+        ("commercial.hospitality", "Hospitality"), ("commercial.nonmatchday", "Income on other days"), ("costs.operating", "Running costs"),
+        ("community.engagement", "Community"), ("media.income", "Media income"),
+    ];
 
     static readonly Lazy<Catalogue> Shipped = new(LoadShipped);
 
@@ -31,6 +90,17 @@ public sealed class Catalogue
     public StandSectionDef Section(string key)
         => StandSections.FirstOrDefault(s => s.Key == Resolve(key))
            ?? throw new KeyNotFoundException($"The catalogue has no stand section '{key}'.");
+
+    /// <summary>A facility by key (or by an old key, through the aliases).</summary>
+    public FacilityDef Facility(string key)
+        => Find(key) ?? throw new KeyNotFoundException($"The catalogue has no facility '{key}'.");
+
+    /// <summary>A facility by key (or old key), or null if the catalogue no longer has it.</summary>
+    public FacilityDef? Find(string key)
+    {
+        string k = Resolve(key);
+        return Facilities.FirstOrDefault(f => f.Key == k);
+    }
 
     /// <summary>Follow aliases from an old key to the one in use now.</summary>
     public string Resolve(string key)
@@ -46,7 +116,7 @@ public sealed class Catalogue
         UnmappedMemberHandling = JsonUnmappedMemberHandling.Disallow,
     };
 
-    sealed record Dto(int Version, Dictionary<string, string>? Aliases, List<StandSectionDef>? StandSections);
+    sealed record Dto(int Version, Dictionary<string, string>? Aliases, List<StandSectionDef>? StandSections, List<FacilityDef>? Facilities);
 
     /// <summary>Read and check a catalogue. Throws <see cref="FormatException"/> naming every problem found.</summary>
     public static Catalogue Parse(string json)
@@ -65,6 +135,7 @@ public sealed class Catalogue
             Version = dto.Version,
             Aliases = dto.Aliases ?? [],
             StandSections = dto.StandSections ?? [],
+            Facilities = dto.Facilities ?? [],
         };
         var problems = cat.Check();
         if (problems.Count > 0) throw new FormatException("The catalogue has problems: " + string.Join(" ", problems));
@@ -87,13 +158,57 @@ public sealed class Catalogue
             if (s.Atmosphere is < 0 or > 1) problems.Add($"Stand section '{s.Key}' has an atmosphere outside 0 to 1.");
             if (s.Market is not ("general" or "corporate")) problems.Add($"Stand section '{s.Key}' has market '{s.Market}'; it must be general or corporate.");
         }
-        var keys = StandSections.Select(s => s.Key).ToHashSet();
+        CheckFacilities(problems);
+        var keys = StandSections.Select(s => s.Key).Concat(Facilities.Select(f => f.Key)).ToHashSet();
         foreach (var (from, to) in Aliases)
         {
             if (keys.Contains(from)) problems.Add($"Alias '{from}' hides an entry with the same key.");
             if (!keys.Contains(Resolve(to))) problems.Add($"Alias '{from}' leads to '{to}', which isn't in the catalogue.");
         }
         return problems;
+    }
+
+    void CheckFacilities(List<string> problems)
+    {
+        var categories = Categories.Select(c => c.Key).ToHashSet();
+        var channels = Channels.Select(c => c.Key).ToHashSet();
+        var byKey = Facilities.GroupBy(f => f.Key).ToDictionary(g => g.Key, g => g.First());
+        foreach (var dup in Facilities.GroupBy(f => f.Key).Where(g => g.Count() > 1))
+            problems.Add($"Facility '{dup.Key}' is listed {dup.Count()} times.");
+        foreach (var key in StandSections.Select(s => s.Key).Where(byKey.ContainsKey))
+            problems.Add($"'{key}' is both a stand section and a facility.");
+        foreach (var f in Facilities)
+        {
+            if (string.IsNullOrWhiteSpace(f.Key) || string.IsNullOrWhiteSpace(f.Name) || string.IsNullOrWhiteSpace(f.About))
+                problems.Add("A facility has no key, name or description.");
+            if (!categories.Contains(f.Category)) problems.Add($"Facility '{f.Key}' is in category '{f.Category}', which isn't one of the seven.");
+            if (f.Levels is null || f.Levels.Count == 0) { problems.Add($"Facility '{f.Key}' has no levels."); continue; }
+            if (f.Start is null || f.Start.Count == 0) problems.Add($"Facility '{f.Key}' has no starting levels.");
+            else if (f.Start.Any(l => l < 0 || l > f.Levels.Count)) problems.Add($"Facility '{f.Key}' starts at a level it doesn't have.");
+            for (int i = 0; i < f.Levels.Count; i++)
+            {
+                var l = f.Levels[i];
+                string at = $"Facility '{f.Key}' level {i + 1}";
+                if (string.IsNullOrWhiteSpace(l.Name)) problems.Add($"{at} has no name.");
+                if (l.Cost <= 0 || l.Days <= 0 || l.Lifespan <= 0) problems.Add($"{at} needs a cost, a building time and a lifespan above zero.");
+                if (l.Upkeep < 0 || l.Staff < 0 || l.Capacity < 0) problems.Add($"{at} has upkeep, staff or capacity below zero.");
+                foreach (var e in l.Gives)
+                    if (!channels.Contains(e.Channel)) problems.Add($"{at} feeds '{e.Channel}', which isn't a channel.");
+                foreach (var n in l.Needs)
+                {
+                    if (!byKey.TryGetValue(n.Key, out var need)) problems.Add($"{at} needs '{n.Key}', which isn't a facility.");
+                    else if (n.Level < 1 || n.Level > need.Levels.Count) problems.Add($"{at} needs '{n.Key}' at level {n.Level}, which it doesn't have.");
+                    if (n.Key == f.Key) problems.Add($"{at} needs itself.");
+                }
+            }
+        }
+        // Every division's starting ground must meet its own prerequisites.
+        for (int tier = 1; tier <= Facilities.Select(f => f.Start?.Count ?? 0).DefaultIfEmpty(0).Max(); tier++)
+            foreach (var f in Facilities.Where(f => f.Levels is { Count: > 0 } && f.Start is { Count: > 0 }))
+                for (int level = 1; level <= f.StartLevel(tier); level++)
+                    foreach (var n in f.Level(level).Needs)
+                        if (byKey.TryGetValue(n.Key, out var need) && need.Start is { Count: > 0 } && need.StartLevel(tier) < n.Level)
+                            problems.Add($"In division {tier}, '{f.Key}' starts at level {f.StartLevel(tier)} but '{n.Key}' starts below level {n.Level}.");
     }
 
     static Catalogue LoadShipped()

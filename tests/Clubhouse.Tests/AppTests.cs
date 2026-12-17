@@ -250,7 +250,7 @@ public class AppTests
         using var _ = shell;
 
         Assert.Equal(["Today", "Team", "Club", "Infrastructure", "Competition", "You"], shell.Groups.Select(g => g.Title));
-        Assert.Equal(18, shell.Items.Count);
+        Assert.Equal(19, shell.Items.Count);
         Assert.Equal(Enumerable.Range(1, 9), shell.Items.Take(9).Select(i => i.Shortcut!.Value));
         Assert.All(shell.Items.Skip(9), i => Assert.Null(i.Shortcut));
         Assert.Same(shell.Home, shell.SelectedPage);
