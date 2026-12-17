@@ -28,7 +28,7 @@ public sealed class FacilityTests
         return change(reader.ReadToEnd());
     }
 
-    [Fact(DisplayName = "2a The catalogue has facilities in all seven categories, each level with a cost, time, upkeep, staff and lifespan")]
+    [Fact(DisplayName = "2a The catalogue has facilities in all seven categories, ten levels each, with a cost, time, upkeep, staff and lifespan")]
     public void Catalogue_facilities()
     {
         var cat = Catalogue.Current;
@@ -38,10 +38,17 @@ public sealed class FacilityTests
         Assert.All(Catalogue.Categories, c => Assert.True(cat.Facilities.Count(f => f.Category == c.Key) >= 3, c.Name));
         Assert.All(cat.Facilities, f =>
         {
-            Assert.InRange(f.MaxLevel, 1, 3);
+            Assert.Equal(10, f.MaxLevel);
             Assert.All(f.Levels, l => Assert.True(l.Cost > 0 && l.Days > 0 && l.Upkeep > 0 && l.Lifespan > 0, f.Key));
             // a higher level costs more to build and to run
             for (int i = 1; i < f.Levels.Count; i++) Assert.True(f.Levels[i].Cost > f.Levels[i - 1].Cost && f.Levels[i].Upkeep >= f.Levels[i - 1].Upkeep, f.Key);
+            // early levels are cheap and give most of the effect: a small club gets something for little money
+            Assert.True(f.Level(1).Cost <= 60_000, f.Key);
+            foreach (var e in f.Level(10).Gives)
+            {
+                double early = f.Level(3).Gives.Single(x => x.Channel == e.Channel).Amount;
+                Assert.InRange(early / e.Amount, 0.45, 0.65);
+            }
         });
         Assert.Equal("Undersoil heating", cat.Facility("undersoil-heating").Name);
         Assert.Null(cat.Find("moat"));
@@ -81,6 +88,7 @@ public sealed class FacilityTests
     public void Build_and_finish()
     {
         var (w, sim, club) = Rich();
+        club.Facilities.RemoveAll(f => f.Key == "solar");
         Assert.Equal(0, StadiumFacilities.LevelOf(club, "solar"));
         var level1 = Catalogue.Current.Facility("solar").Level(1);
         long before = club.Balance;
@@ -90,7 +98,7 @@ public sealed class FacilityTests
         Assert.Equal(before - level1.Cost, club.Balance);
         var p = Assert.Single(w.Projects, x => x.Work == StadiumWork.Facility);
         Assert.Equal(("solar", 1, ProjectStatus.InProgress, w.Date.AddDays(level1.Days)), (p.Facility, p.FacilityLevel, p.Status, p.End));
-        Assert.Equal("panels on one roof (solar panels, level 1)", StadiumFacilities.Describe(p));
+        Assert.Equal("one panel array (solar panels, level 1)", StadiumFacilities.Describe(p));
 
         // one level at a time for each facility
         var again = StadiumFacilities.Upgrade(w, club.Id, "solar");
@@ -109,7 +117,8 @@ public sealed class FacilityTests
         Assert.True(StadiumFacilities.Upgrade(w, club.Id, "solar").Ok);
         sim.AdvanceDays(Catalogue.Current.Facility("solar").Level(2).Days);
         Assert.Equal(2, StadiumFacilities.LevelOf(club, "solar"));
-        Assert.Equal("Already at the top level: panels on every roof.", StadiumFacilities.Next(w, club.Id, "solar").Why);
+        club.Facilities.Single(f => f.Key == "solar").Level = 10;
+        Assert.Equal("Already at the top level: energy-positive ground.", StadiumFacilities.Next(w, club.Id, "solar").Why);
     }
 
     [Fact(DisplayName = "2a A facility level waits for what it needs; money and the board are checked as for the stands")]
@@ -119,7 +128,7 @@ public sealed class FacilityTests
         club.Facilities.RemoveAll(f => f.Key is "undersoil-heating" or "grow-lights");
         var (next, why) = StadiumFacilities.Next(w, club.Id, "grow-lights");
         Assert.Null(next);
-        Assert.Equal("Needs undersoil heating at level 1 (hot-water pipes) first.", why);
+        Assert.Equal("Needs undersoil heating at level 3 (partial heating) first.", why);
         Assert.False(StadiumFacilities.Upgrade(w, club.Id, "grow-lights").Ok);
         Assert.False(StadiumFacilities.Upgrade(w, club.Id, "moat").Ok);
 
@@ -131,14 +140,14 @@ public sealed class FacilityTests
         // above the manager's authority, an unhappy board says no, and the refusal is recorded
         club.Balance = 200_000_000;
         club.Board.Confidence = 20;
-        club.Facilities.RemoveAll(f => f.Key is "conference" or "restaurant");
-        club.Facilities.Add(new Facility { Key = "conference", Level = 2 });
-        club.Facilities.Add(new Facility { Key = "restaurant", Level = 1 });
-        Assert.True(Catalogue.Current.Facility("conference").Level(3).Cost > Stadium.Authority(w.Tier(club.Id)));
-        var no = StadiumFacilities.Upgrade(w, club.Id, "conference");
+        club.Facilities.RemoveAll(f => f.Key is "vip-lounge" or "hospitality-suites");
+        club.Facilities.Add(new Facility { Key = "vip-lounge", Level = 10 });
+        club.Facilities.Add(new Facility { Key = "hospitality-suites", Level = 9 });
+        Assert.True(Catalogue.Current.Facility("hospitality-suites").Level(10).Cost > Stadium.Authority(w.Tier(club.Id)));
+        var no = StadiumFacilities.Upgrade(w, club.Id, "hospitality-suites");
         Assert.False(no.Ok);
-        Assert.Contains(w.Projects, p => p.Facility == "conference" && p.Status == ProjectStatus.Rejected);
-        Assert.Equal(2, StadiumFacilities.LevelOf(club, "conference"));
+        Assert.Contains(w.Projects, p => p.Facility == "hospitality-suites" && p.Status == ProjectStatus.Rejected);
+        Assert.Equal(9, StadiumFacilities.LevelOf(club, "hospitality-suites"));
     }
 
     [Fact(DisplayName = "2a Facilities build alongside each other and alongside work on the stands")]
@@ -168,7 +177,7 @@ public sealed class FacilityTests
         Assert.Equal(meta.WorldHash, back.ComputeHash());
         Assert.Null(WorldComparer.FirstDifference(w, back));
         var p = Assert.Single(back.Projects, x => x.Work == StadiumWork.Facility);
-        Assert.Equal(("solar", 1), (p.Facility, p.FacilityLevel));
+        Assert.Equal(("solar", 2), (p.Facility, p.FacilityLevel));
 
         string json = System.Text.Json.JsonSerializer.Serialize<GameCommand>(new UpgradeFacility("solar"));
         Assert.Contains("upgrade-facility", json);
@@ -220,7 +229,7 @@ public sealed class FacilityTests
         Assert.Same(solar, page.Selected);
         Assert.True(solar.IsSelected);
         Assert.True(page.HasNext);
-        Assert.Equal("Level 1: Panels on one roof", page.NextTitle);
+        Assert.Equal("Level 2: Panels on the club shop", page.NextTitle);
         Assert.Contains(page.NextFacts, f => f.Label == "Upkeep a year");
         Assert.Contains("Running costs", page.NextGives);
 

@@ -60,51 +60,149 @@
       "category": "pitch",
       "about": "The ground staff's sheds, mowers, rollers and line markers. Better kit keeps the pitch true through a hard winter.",
       "start": [
-        3,
+        6,
+        4,
         2,
-        1,
         1
       ],
       "levels": [
         {
-          "name": "Basic equipment",
-          "cost": 60000,
-          "days": 30,
-          "upkeep": 8000,
+          "name": "Volunteer with a mower",
+          "cost": 15000,
+          "days": 20,
+          "upkeep": 1000,
+          "staff": 1,
+          "lifespan": 15,
+          "effects": [
+            {
+              "channel": "pitch.quality",
+              "amount": 0.0337
+            }
+          ]
+        },
+        {
+          "name": "Part-time groundsman",
+          "cost": 23000,
+          "days": 25,
+          "upkeep": 2500,
           "staff": 2,
           "lifespan": 15,
           "effects": [
             {
               "channel": "pitch.quality",
-              "amount": 0.04
+              "amount": 0.06
             }
           ]
         },
         {
-          "name": "Full maintenance kit",
-          "cost": 200000,
-          "days": 45,
-          "upkeep": 22000,
-          "staff": 4,
+          "name": "Full-time groundsman",
+          "cost": 36000,
+          "days": 30,
+          "upkeep": 5000,
+          "staff": 3,
           "lifespan": 15,
           "effects": [
             {
               "channel": "pitch.quality",
-              "amount": 0.08
+              "amount": 0.0805
             }
           ]
         },
         {
-          "name": "Professional ground team",
-          "cost": 500000,
-          "days": 60,
-          "upkeep": 55000,
+          "name": "Ride-on mowers and rollers",
+          "cost": 56000,
+          "days": 35,
+          "upkeep": 9000,
+          "staff": 5,
+          "lifespan": 15,
+          "effects": [
+            {
+              "channel": "pitch.quality",
+              "amount": 0.0964
+            }
+          ]
+        },
+        {
+          "name": "Ground team of four",
+          "cost": 87000,
+          "days": 40,
+          "upkeep": 15000,
+          "staff": 6,
+          "lifespan": 15,
+          "effects": [
+            {
+              "channel": "pitch.quality",
+              "amount": 0.1088
+            }
+          ]
+        },
+        {
+          "name": "Maintenance shed and workshop",
+          "cost": 135000,
+          "days": 45,
+          "upkeep": 24500,
+          "staff": 7,
+          "lifespan": 15,
+          "effects": [
+            {
+              "channel": "pitch.quality",
+              "amount": 0.1185
+            }
+          ]
+        },
+        {
+          "name": "Specialist turf equipment",
+          "cost": 210000,
+          "days": 50,
+          "upkeep": 39500,
           "staff": 8,
           "lifespan": 15,
           "effects": [
             {
               "channel": "pitch.quality",
-              "amount": 0.12
+              "amount": 0.126
+            }
+          ]
+        },
+        {
+          "name": "Head groundsman's department",
+          "cost": 320000,
+          "days": 55,
+          "upkeep": 61500,
+          "staff": 10,
+          "lifespan": 15,
+          "effects": [
+            {
+              "channel": "pitch.quality",
+              "amount": 0.1319
+            }
+          ]
+        },
+        {
+          "name": "Agronomy and soil lab",
+          "cost": 500000,
+          "days": 60,
+          "upkeep": 96500,
+          "staff": 11,
+          "lifespan": 15,
+          "effects": [
+            {
+              "channel": "pitch.quality",
+              "amount": 0.1364
+            }
+          ]
+        },
+        {
+          "name": "Award-winning ground team",
+          "cost": 775000,
+          "days": 65,
+          "upkeep": 151000,
+          "staff": 12,
+          "lifespan": 15,
+          "effects": [
+            {
+              "channel": "pitch.quality",
+              "amount": 0.14
             }
           ]
         }
@@ -116,37 +214,149 @@
       "category": "pitch",
       "about": "Pipes and sand slits under the pitch, so heavy rain doesn't leave it waterlogged.",
       "start": [
+        6,
+        4,
         2,
-        2,
-        1,
-        0
+        1
       ],
       "levels": [
         {
-          "name": "Pipe drains",
-          "cost": 150000,
-          "days": 45,
-          "upkeep": 6000,
+          "name": "Ditch at the low end",
+          "cost": 25000,
+          "days": 30,
+          "upkeep": 2000,
           "staff": 0,
           "lifespan": 30,
           "effects": [
             {
               "channel": "pitch.quality",
-              "amount": 0.05
+              "amount": 0.0289
             }
           ]
         },
         {
-          "name": "Sand-slit system",
-          "cost": 450000,
-          "days": 75,
+          "name": "Herringbone pipe drains",
+          "cost": 39000,
+          "days": 38,
+          "upkeep": 4500,
+          "staff": 0,
+          "lifespan": 30,
+          "effects": [
+            {
+              "channel": "pitch.quality",
+              "amount": 0.0514
+            }
+          ]
+        },
+        {
+          "name": "Full pipe drainage",
+          "cost": 60000,
+          "days": 45,
+          "upkeep": 8500,
+          "staff": 0,
+          "lifespan": 30,
+          "effects": [
+            {
+              "channel": "pitch.quality",
+              "amount": 0.069
+            }
+          ]
+        },
+        {
+          "name": "Gravel band drainage",
+          "cost": 93000,
+          "days": 52,
           "upkeep": 15000,
           "staff": 0,
           "lifespan": 30,
           "effects": [
             {
               "channel": "pitch.quality",
-              "amount": 0.09
+              "amount": 0.0826
+            }
+          ]
+        },
+        {
+          "name": "Sand-slit system",
+          "cost": 145000,
+          "days": 60,
+          "upkeep": 25500,
+          "staff": 0,
+          "lifespan": 30,
+          "effects": [
+            {
+              "channel": "pitch.quality",
+              "amount": 0.0933
+            }
+          ]
+        },
+        {
+          "name": "Sand-capped pitch",
+          "cost": 225000,
+          "days": 68,
+          "upkeep": 41000,
+          "staff": 1,
+          "lifespan": 30,
+          "effects": [
+            {
+              "channel": "pitch.quality",
+              "amount": 0.1016
+            }
+          ]
+        },
+        {
+          "name": "Rebuilt rootzone",
+          "cost": 345000,
+          "days": 75,
+          "upkeep": 65000,
+          "staff": 1,
+          "lifespan": 30,
+          "effects": [
+            {
+              "channel": "pitch.quality",
+              "amount": 0.108
+            }
+          ]
+        },
+        {
+          "name": "Vacuum-assisted drainage",
+          "cost": 535000,
+          "days": 82,
+          "upkeep": 102500,
+          "staff": 1,
+          "lifespan": 30,
+          "effects": [
+            {
+              "channel": "pitch.quality",
+              "amount": 0.113
+            }
+          ]
+        },
+        {
+          "name": "Sub-air system",
+          "cost": 835000,
+          "days": 90,
+          "upkeep": 161000,
+          "staff": 1,
+          "lifespan": 30,
+          "effects": [
+            {
+              "channel": "pitch.quality",
+              "amount": 0.117
+            }
+          ]
+        },
+        {
+          "name": "All-weather pitch build",
+          "cost": 1300000,
+          "days": 98,
+          "upkeep": 252000,
+          "staff": 1,
+          "lifespan": 30,
+          "effects": [
+            {
+              "channel": "pitch.quality",
+              "amount": 0.12
             }
           ]
         }
@@ -158,15 +368,43 @@
       "category": "pitch",
       "about": "Pop-up sprinklers that water the whole pitch evenly before kick-off and through dry spells.",
       "start": [
-        2,
+        6,
+        3,
         1,
-        0,
         0
       ],
       "levels": [
         {
-          "name": "Pop-up sprinklers",
-          "cost": 80000,
+          "name": "Hoses and a standpipe",
+          "cost": 15000,
+          "days": 20,
+          "upkeep": 1000,
+          "staff": 0,
+          "lifespan": 20,
+          "effects": [
+            {
+              "channel": "pitch.quality",
+              "amount": 0.0193
+            }
+          ]
+        },
+        {
+          "name": "Travelling sprinkler",
+          "cost": 23000,
+          "days": 25,
+          "upkeep": 2500,
+          "staff": 0,
+          "lifespan": 20,
+          "effects": [
+            {
+              "channel": "pitch.quality",
+              "amount": 0.0343
+            }
+          ]
+        },
+        {
+          "name": "Fixed sprinklers",
+          "cost": 36000,
           "days": 30,
           "upkeep": 5000,
           "staff": 0,
@@ -174,27 +412,111 @@
           "effects": [
             {
               "channel": "pitch.quality",
-              "amount": 0.03
+              "amount": 0.046
             }
           ]
         },
         {
-          "name": "Automatic system",
-          "cost": 250000,
-          "days": 45,
-          "upkeep": 12000,
+          "name": "Pop-up sprinklers",
+          "cost": 56000,
+          "days": 35,
+          "upkeep": 9000,
           "staff": 0,
           "lifespan": 20,
           "requires": [
             {
               "key": "drainage",
-              "level": 1
+              "level": 2
             }
           ],
           "effects": [
             {
               "channel": "pitch.quality",
-              "amount": 0.06
+              "amount": 0.0551
+            }
+          ]
+        },
+        {
+          "name": "Automatic timers",
+          "cost": 87000,
+          "days": 40,
+          "upkeep": 15000,
+          "staff": 0,
+          "lifespan": 20,
+          "effects": [
+            {
+              "channel": "pitch.quality",
+              "amount": 0.0622
+            }
+          ]
+        },
+        {
+          "name": "Zoned system",
+          "cost": 135000,
+          "days": 45,
+          "upkeep": 24500,
+          "staff": 1,
+          "lifespan": 20,
+          "effects": [
+            {
+              "channel": "pitch.quality",
+              "amount": 0.0677
+            }
+          ]
+        },
+        {
+          "name": "Moisture sensors",
+          "cost": 210000,
+          "days": 50,
+          "upkeep": 39500,
+          "staff": 1,
+          "lifespan": 20,
+          "effects": [
+            {
+              "channel": "pitch.quality",
+              "amount": 0.072
+            }
+          ]
+        },
+        {
+          "name": "Weather-led control",
+          "cost": 320000,
+          "days": 55,
+          "upkeep": 61500,
+          "staff": 1,
+          "lifespan": 20,
+          "effects": [
+            {
+              "channel": "pitch.quality",
+              "amount": 0.0754
+            }
+          ]
+        },
+        {
+          "name": "Recycled-water system",
+          "cost": 500000,
+          "days": 60,
+          "upkeep": 96500,
+          "staff": 1,
+          "lifespan": 20,
+          "effects": [
+            {
+              "channel": "pitch.quality",
+              "amount": 0.078
+            }
+          ]
+        },
+        {
+          "name": "Precision irrigation",
+          "cost": 775000,
+          "days": 65,
+          "upkeep": 151000,
+          "staff": 1,
+          "lifespan": 20,
+          "effects": [
+            {
+              "channel": "pitch.quality",
+              "amount": 0.08
             }
           ]
         }
@@ -206,43 +528,155 @@
       "category": "pitch",
       "about": "Hot-water pipes under the turf keep the pitch playable when it freezes.",
       "start": [
-        2,
+        6,
+        4,
         1,
-        0,
         0
       ],
       "levels": [
         {
-          "name": "Hot-water pipes",
-          "cost": 400000,
+          "name": "Frost covers",
+          "cost": 40000,
+          "days": 40,
+          "upkeep": 3000,
+          "staff": 0,
+          "lifespan": 25,
+          "effects": [
+            {
+              "channel": "pitch.quality",
+              "amount": 0.0241
+            }
+          ]
+        },
+        {
+          "name": "Hot-air blowers",
+          "cost": 62000,
+          "days": 50,
+          "upkeep": 7000,
+          "staff": 0,
+          "lifespan": 25,
+          "effects": [
+            {
+              "channel": "pitch.quality",
+              "amount": 0.0429
+            }
+          ]
+        },
+        {
+          "name": "Partial heating",
+          "cost": 96000,
           "days": 60,
-          "upkeep": 40000,
+          "upkeep": 14000,
+          "staff": 0,
+          "lifespan": 25,
+          "effects": [
+            {
+              "channel": "pitch.quality",
+              "amount": 0.0575
+            }
+          ]
+        },
+        {
+          "name": "Hot-water pipes",
+          "cost": 150000,
+          "days": 70,
+          "upkeep": 24500,
           "staff": 1,
           "lifespan": 25,
           "requires": [
             {
               "key": "drainage",
-              "level": 1
+              "level": 3
             }
           ],
           "effects": [
             {
               "channel": "pitch.quality",
-              "amount": 0.05
+              "amount": 0.0689
             }
           ]
         },
         {
-          "name": "Zoned, automatic heating",
-          "cost": 900000,
-          "days": 75,
-          "upkeep": 70000,
+          "name": "Full-pitch heating",
+          "cost": 230000,
+          "days": 80,
+          "upkeep": 40500,
           "staff": 1,
           "lifespan": 25,
           "effects": [
             {
               "channel": "pitch.quality",
-              "amount": 0.08
+              "amount": 0.0777
+            }
+          ]
+        },
+        {
+          "name": "Zoned heating",
+          "cost": 360000,
+          "days": 90,
+          "upkeep": 65500,
+          "staff": 1,
+          "lifespan": 25,
+          "effects": [
+            {
+              "channel": "pitch.quality",
+              "amount": 0.0846
+            }
+          ]
+        },
+        {
+          "name": "Automatic control",
+          "cost": 555000,
+          "days": 100,
+          "upkeep": 104500,
+          "staff": 1,
+          "lifespan": 25,
+          "effects": [
+            {
+              "channel": "pitch.quality",
+              "amount": 0.09
+            }
+          ]
+        },
+        {
+          "name": "Heat-pump powered",
+          "cost": 860000,
+          "days": 110,
+          "upkeep": 164500,
+          "staff": 2,
+          "lifespan": 25,
+          "effects": [
+            {
+              "channel": "pitch.quality",
+              "amount": 0.0942
+            }
+          ]
+        },
+        {
+          "name": "Sensor-led heating",
+          "cost": 1350000,
+          "days": 120,
+          "upkeep": 259000,
+          "staff": 2,
+          "lifespan": 25,
+          "effects": [
+            {
+              "channel": "pitch.quality",
+              "amount": 0.0975
+            }
+          ]
+        },
+        {
+          "name": "Year-round root warming",
+          "cost": 2050000,
+          "days": 130,
+          "upkeep": 402500,
+          "staff": 2,
+          "lifespan": 25,
+          "effects": [
+            {
+              "channel": "pitch.quality",
+              "amount": 0.1
             }
           ]
         }
@@ -254,29 +688,155 @@
       "category": "pitch",
       "about": "Rigs of lamps wheeled over the shaded parts of the pitch so the grass keeps growing in winter.",
       "start": [
-        1,
-        0,
+        6,
+        2,
         0,
         0
       ],
       "levels": [
         {
-          "name": "Lighting rigs",
-          "cost": 600000,
-          "days": 30,
-          "upkeep": 60000,
+          "name": "One lighting rig",
+          "cost": 60000,
+          "days": 20,
+          "upkeep": 4000,
           "staff": 1,
           "lifespan": 12,
           "requires": [
             {
               "key": "undersoil-heating",
-              "level": 1
+              "level": 3
             }
           ],
           "effects": [
             {
               "channel": "pitch.quality",
-              "amount": 0.06
+              "amount": 0.0193
+            }
+          ]
+        },
+        {
+          "name": "Two rigs",
+          "cost": 93000,
+          "days": 25,
+          "upkeep": 10500,
+          "staff": 1,
+          "lifespan": 12,
+          "effects": [
+            {
+              "channel": "pitch.quality",
+              "amount": 0.0343
+            }
+          ]
+        },
+        {
+          "name": "Rigs for the shaded end",
+          "cost": 145000,
+          "days": 30,
+          "upkeep": 21000,
+          "staff": 1,
+          "lifespan": 12,
+          "effects": [
+            {
+              "channel": "pitch.quality",
+              "amount": 0.046
+            }
+          ]
+        },
+        {
+          "name": "Four rigs",
+          "cost": 225000,
+          "days": 35,
+          "upkeep": 36500,
+          "staff": 2,
+          "lifespan": 12,
+          "effects": [
+            {
+              "channel": "pitch.quality",
+              "amount": 0.0551
+            }
+          ]
+        },
+        {
+          "name": "Rigs for half the pitch",
+          "cost": 345000,
+          "days": 40,
+          "upkeep": 61000,
+          "staff": 2,
+          "lifespan": 12,
+          "effects": [
+            {
+              "channel": "pitch.quality",
+              "amount": 0.0622
+            }
+          ]
+        },
+        {
+          "name": "Rigs for the whole pitch",
+          "cost": 535000,
+          "days": 45,
+          "upkeep": 98000,
+          "staff": 2,
+          "lifespan": 12,
+          "effects": [
+            {
+              "channel": "pitch.quality",
+              "amount": 0.0677
+            }
+          ]
+        },
+        {
+          "name": "LED rigs",
+          "cost": 830000,
+          "days": 50,
+          "upkeep": 156500,
+          "staff": 2,
+          "lifespan": 12,
+          "effects": [
+            {
+              "channel": "pitch.quality",
+              "amount": 0.072
+            }
+          ]
+        },
+        {
+          "name": "Automated LED rigs",
+          "cost": 1300000,
+          "days": 55,
+          "upkeep": 247500,
+          "staff": 3,
+          "lifespan": 12,
+          "effects": [
+            {
+              "channel": "pitch.quality",
+              "amount": 0.0754
+            }
+          ]
+        },
+        {
+          "name": "Full winter growing",
+          "cost": 2000000,
+          "days": 60,
+          "upkeep": 387500,
+          "staff": 3,
+          "lifespan": 12,
+          "effects": [
+            {
+              "channel": "pitch.quality",
+              "amount": 0.078
+            }
+          ]
+        },
+        {
+          "name": "Year-round light",
+          "cost": 3100000,
+          "days": 65,
+          "upkeep": 604500,
+          "staff": 3,
+          "lifespan": 12,
+          "effects": [
+            {
+              "channel": "pitch.quality",
+              "amount": 0.08
             }
           ]
         }
@@ -288,51 +848,149 @@
       "category": "players",
       "about": "Where your players change, prepare and hear the team talk.",
       "start": [
+        7,
+        5,
         3,
-        2,
-        1,
-        1
+        2
       ],
       "levels": [
         {
-          "name": "Basic",
-          "cost": 100000,
-          "days": 30,
-          "upkeep": 6000,
+          "name": "Changing hut",
+          "cost": 20000,
+          "days": 25,
+          "upkeep": 1500,
           "staff": 0,
           "lifespan": 30,
           "effects": [
             {
               "channel": "home.edge",
-              "amount": 0.002
+              "amount": 0.0022
             }
           ]
         },
         {
-          "name": "Modern",
-          "cost": 400000,
-          "days": 60,
-          "upkeep": 18000,
+          "name": "Basic dressing room",
+          "cost": 31000,
+          "days": 31,
+          "upkeep": 3500,
+          "staff": 0,
+          "lifespan": 30,
+          "effects": [
+            {
+              "channel": "home.edge",
+              "amount": 0.0039
+            }
+          ]
+        },
+        {
+          "name": "Refurbished dressing room",
+          "cost": 48000,
+          "days": 38,
+          "upkeep": 7000,
           "staff": 1,
           "lifespan": 30,
           "effects": [
             {
               "channel": "home.edge",
-              "amount": 0.004
+              "amount": 0.0052
             }
           ]
         },
         {
-          "name": "Elite, with its own warm-up room",
-          "cost": 1200000,
-          "days": 90,
-          "upkeep": 45000,
+          "name": "Modern dressing room",
+          "cost": 74000,
+          "days": 44,
+          "upkeep": 12000,
+          "staff": 1,
+          "lifespan": 30,
+          "effects": [
+            {
+              "channel": "home.edge",
+              "amount": 0.0062
+            }
+          ]
+        },
+        {
+          "name": "With a tactics room",
+          "cost": 115000,
+          "days": 50,
+          "upkeep": 20000,
+          "staff": 1,
+          "lifespan": 30,
+          "effects": [
+            {
+              "channel": "home.edge",
+              "amount": 0.007
+            }
+          ]
+        },
+        {
+          "name": "With a massage area",
+          "cost": 180000,
+          "days": 56,
+          "upkeep": 33000,
           "staff": 2,
           "lifespan": 30,
           "effects": [
             {
               "channel": "home.edge",
-              "amount": 0.006
+              "amount": 0.0076
+            }
+          ]
+        },
+        {
+          "name": "With a warm-up room",
+          "cost": 275000,
+          "days": 62,
+          "upkeep": 52000,
+          "staff": 2,
+          "lifespan": 30,
+          "effects": [
+            {
+              "channel": "home.edge",
+              "amount": 0.0081
+            }
+          ]
+        },
+        {
+          "name": "Bespoke dressing room",
+          "cost": 430000,
+          "days": 69,
+          "upkeep": 82000,
+          "staff": 2,
+          "lifespan": 30,
+          "effects": [
+            {
+              "channel": "home.edge",
+              "amount": 0.0085
+            }
+          ]
+        },
+        {
+          "name": "Elite dressing suite",
+          "cost": 665000,
+          "days": 75,
+          "upkeep": 128500,
+          "staff": 3,
+          "lifespan": 30,
+          "effects": [
+            {
+              "channel": "home.edge",
+              "amount": 0.0088
+            }
+          ]
+        },
+        {
+          "name": "World-class player zone",
+          "cost": 1050000,
+          "days": 81,
+          "upkeep": 202000,
+          "staff": 3,
+          "lifespan": 30,
+          "effects": [
+            {
+              "channel": "home.edge",
+              "amount": 0.009
             }
           ]
         }
@@ -344,27 +1002,151 @@
       "category": "players",
       "about": "Dressing rooms for the visiting team and the match officials, which the leagues inspect.",
       "start": [
-        2,
-        2,
-        1,
-        1
+        7,
+        5,
+        3,
+        2
       ],
       "levels": [
         {
-          "name": "Basic",
-          "cost": 80000,
-          "days": 30,
-          "upkeep": 4000,
+          "name": "Shared hut",
+          "cost": 15000,
+          "days": 25,
+          "upkeep": 1000,
           "staff": 0,
-          "lifespan": 30
+          "lifespan": 30,
+          "effects": [
+            {
+              "channel": "commercial.nonmatchday",
+              "amount": 0.0024
+            }
+          ]
+        },
+        {
+          "name": "Separate away room",
+          "cost": 23000,
+          "days": 31,
+          "upkeep": 2500,
+          "staff": 0,
+          "lifespan": 30,
+          "effects": [
+            {
+              "channel": "commercial.nonmatchday",
+              "amount": 0.0043
+            }
+          ]
+        },
+        {
+          "name": "Away and officials' rooms",
+          "cost": 36000,
+          "days": 38,
+          "upkeep": 5000,
+          "staff": 0,
+          "lifespan": 30,
+          "effects": [
+            {
+              "channel": "commercial.nonmatchday",
+              "amount": 0.0057
+            }
+          ]
         },
         {
           "name": "To league standard",
-          "cost": 250000,
-          "days": 45,
-          "upkeep": 10000,
+          "cost": 56000,
+          "days": 44,
+          "upkeep": 9000,
           "staff": 0,
-          "lifespan": 30
+          "lifespan": 30,
+          "effects": [
+            {
+              "channel": "commercial.nonmatchday",
+              "amount": 0.0069
+            }
+          ]
+        },
+        {
+          "name": "Refurbished",
+          "cost": 87000,
+          "days": 50,
+          "upkeep": 15000,
+          "staff": 0,
+          "lifespan": 30,
+          "effects": [
+            {
+              "channel": "commercial.nonmatchday",
+              "amount": 0.0078
+            }
+          ]
+        },
+        {
+          "name": "Modern",
+          "cost": 135000,
+          "days": 56,
+          "upkeep": 24500,
+          "staff": 1,
+          "lifespan": 30,
+          "effects": [
+            {
+              "channel": "commercial.nonmatchday",
+              "amount": 0.0085
+            }
+          ]
+        },
+        {
+          "name": "With a warm-up space",
+          "cost": 210000,
+          "days": 62,
+          "upkeep": 39500,
+          "staff": 1,
+          "lifespan": 30,
+          "effects": [
+            {
+              "channel": "commercial.nonmatchday",
+              "amount": 0.009
+            }
+          ]
+        },
+        {
+          "name": "Matched to the home room",
+          "cost": 320000,
+          "days": 69,
+          "upkeep": 61500,
+          "staff": 1,
+          "lifespan": 30,
+          "effects": [
+            {
+              "channel": "commercial.nonmatchday",
+              "amount": 0.0094
+            }
+          ]
+        },
+        {
+          "name": "To international standard",
+          "cost": 500000,
+          "days": 75,
+          "upkeep": 96500,
+          "staff": 1,
+          "lifespan": 30,
+          "effects": [
+            {
+              "channel": "commercial.nonmatchday",
+              "amount": 0.0097
+            }
+          ]
+        },
+        {
+          "name": "To cup-final standard",
+          "cost": 775000,
+          "days": 81,
+          "upkeep": 151000,
+          "staff": 1,
+          "lifespan": 30,
+          "effects": [
+            {
+              "channel": "commercial.nonmatchday",
+              "amount": 0.01
+            }
+          ]
         }
       ]
     },
@@ -374,23 +1156,149 @@
       "category": "players",
       "about": "A covered space to warm up and keep substitutes loose, out of the weather.",
       "start": [
+        6,
+        4,
         1,
-        1,
-        0,
         0
       ],
       "levels": [
         {
-          "name": "Indoor warm-up area",
-          "cost": 250000,
-          "days": 45,
-          "upkeep": 12000,
+          "name": "Corridor space",
+          "cost": 30000,
+          "days": 30,
+          "upkeep": 2000,
           "staff": 0,
           "lifespan": 25,
           "effects": [
             {
               "channel": "training.injury",
-              "amount": -0.02
+              "amount": -0.0072
+            }
+          ]
+        },
+        {
+          "name": "Gym corner",
+          "cost": 46000,
+          "days": 38,
+          "upkeep": 5500,
+          "staff": 0,
+          "lifespan": 25,
+          "effects": [
+            {
+              "channel": "training.injury",
+              "amount": -0.0129
+            }
+          ]
+        },
+        {
+          "name": "Indoor warm-up room",
+          "cost": 72000,
+          "days": 45,
+          "upkeep": 10500,
+          "staff": 0,
+          "lifespan": 25,
+          "effects": [
+            {
+              "channel": "training.injury",
+              "amount": -0.0172
+            }
+          ]
+        },
+        {
+          "name": "Sprint track",
+          "cost": 110000,
+          "days": 52,
+          "upkeep": 18000,
+          "staff": 1,
+          "lifespan": 25,
+          "effects": [
+            {
+              "channel": "training.injury",
+              "amount": -0.0207
+            }
+          ]
+        },
+        {
+          "name": "Artificial warm-up pitch",
+          "cost": 175000,
+          "days": 60,
+          "upkeep": 30500,
+          "staff": 1,
+          "lifespan": 25,
+          "effects": [
+            {
+              "channel": "training.injury",
+              "amount": -0.0233
+            }
+          ]
+        },
+        {
+          "name": "Indoor warm-up hall",
+          "cost": 270000,
+          "days": 68,
+          "upkeep": 49000,
+          "staff": 1,
+          "lifespan": 25,
+          "effects": [
+            {
+              "channel": "training.injury",
+              "amount": -0.0254
+            }
+          ]
+        },
+        {
+          "name": "With activation kit",
+          "cost": 415000,
+          "days": 75,
+          "upkeep": 78500,
+          "staff": 1,
+          "lifespan": 25,
+          "effects": [
+            {
+              "channel": "training.injury",
+              "amount": -0.027
+            }
+          ]
+        },
+        {
+          "name": "With a recovery corner",
+          "cost": 645000,
+          "days": 82,
+          "upkeep": 123500,
+          "staff": 2,
+          "lifespan": 25,
+          "effects": [
+            {
+              "channel": "training.injury",
+              "amount": -0.0283
+            }
+          ]
+        },
+        {
+          "name": "Sports-science warm-up",
+          "cost": 1000000,
+          "days": 90,
+          "upkeep": 193500,
+          "staff": 2,
+          "lifespan": 25,
+          "effects": [
+            {
+              "channel": "training.injury",
+              "amount": -0.0292
+            }
+          ]
+        },
+        {
+          "name": "Elite activation centre",
+          "cost": 1550000,
+          "days": 98,
+          "upkeep": 302000,
+          "staff": 2,
+          "lifespan": 25,
+          "effects": [
+            {
+              "channel": "training.injury",
+              "amount": -0.03
             }
           ]
         }
@@ -402,41 +1310,189 @@
       "category": "players",
       "about": "Treatment tables at the ground, then ice baths, hydrotherapy and recovery pods.",
       "start": [
+        7,
+        5,
         2,
-        1,
-        1,
-        0
+        1
       ],
       "levels": [
         {
-          "name": "Treatment room",
-          "cost": 150000,
-          "days": 30,
-          "upkeep": 10000,
+          "name": "First-aid box",
+          "cost": 25000,
+          "days": 25,
+          "upkeep": 2000,
           "staff": 1,
           "lifespan": 20,
           "effects": [
             {
               "channel": "medical.recovery",
-              "amount": 0.03
+              "amount": 0.0217
+            },
+            {
+              "channel": "training.injury",
+              "amount": -0.0072
             }
           ]
         },
         {
-          "name": "Recovery suite",
-          "cost": 600000,
-          "days": 60,
-          "upkeep": 35000,
+          "name": "Treatment table",
+          "cost": 39000,
+          "days": 31,
+          "upkeep": 4500,
           "staff": 2,
           "lifespan": 20,
           "effects": [
             {
               "channel": "medical.recovery",
-              "amount": 0.06
+              "amount": 0.0386
             },
             {
               "channel": "training.injury",
-              "amount": -0.02
+              "amount": -0.0129
+            }
+          ]
+        },
+        {
+          "name": "Treatment room",
+          "cost": 60000,
+          "days": 38,
+          "upkeep": 8500,
+          "staff": 2,
+          "lifespan": 20,
+          "effects": [
+            {
+              "channel": "medical.recovery",
+              "amount": 0.0517
+            },
+            {
+              "channel": "training.injury",
+              "amount": -0.0172
+            }
+          ]
+        },
+        {
+          "name": "Physio room",
+          "cost": 93000,
+          "days": 44,
+          "upkeep": 15000,
+          "staff": 3,
+          "lifespan": 20,
+          "effects": [
+            {
+              "channel": "medical.recovery",
+              "amount": 0.062
+            },
+            {
+              "channel": "training.injury",
+              "amount": -0.0207
+            }
+          ]
+        },
+        {
+          "name": "Ice baths",
+          "cost": 145000,
+          "days": 50,
+          "upkeep": 25500,
+          "staff": 3,
+          "lifespan": 20,
+          "effects": [
+            {
+              "channel": "medical.recovery",
+              "amount": 0.07
+            },
+            {
+              "channel": "training.injury",
+              "amount": -0.0233
+            }
+          ]
+        },
+        {
+          "name": "Hydrotherapy pool",
+          "cost": 225000,
+          "days": 56,
+          "upkeep": 41000,
+          "staff": 4,
+          "lifespan": 20,
+          "effects": [
+            {
+              "channel": "medical.recovery",
+              "amount": 0.0762
+            },
+            {
+              "channel": "training.injury",
+              "amount": -0.0254
+            }
+          ]
+        },
+        {
+          "name": "Recovery suite",
+          "cost": 345000,
+          "days": 62,
+          "upkeep": 65000,
+          "staff": 4,
+          "lifespan": 20,
+          "effects": [
+            {
+              "channel": "medical.recovery",
+              "amount": 0.081
+            },
+            {
+              "channel": "training.injury",
+              "amount": -0.027
+            }
+          ]
+        },
+        {
+          "name": "Cryotherapy",
+          "cost": 535000,
+          "days": 69,
+          "upkeep": 102500,
+          "staff": 5,
+          "lifespan": 20,
+          "effects": [
+            {
+              "channel": "medical.recovery",
+              "amount": 0.0848
+            },
+            {
+              "channel": "training.injury",
+              "amount": -0.0283
+            }
+          ]
+        },
+        {
+          "name": "Medical centre",
+          "cost": 835000,
+          "days": 75,
+          "upkeep": 161000,
+          "staff": 5,
+          "lifespan": 20,
+          "effects": [
+            {
+              "channel": "medical.recovery",
+              "amount": 0.0877
+            },
+            {
+              "channel": "training.injury",
+              "amount": -0.0292
+            }
+          ]
+        },
+        {
+          "name": "Elite medical and recovery",
+          "cost": 1300000,
+          "days": 81,
+          "upkeep": 252000,
+          "staff": 6,
+          "lifespan": 20,
+          "effects": [
+            {
+              "channel": "medical.recovery",
+              "amount": 0.09
+            },
+            {
+              "channel": "training.injury",
+              "amount": -0.03
             }
           ]
         }
@@ -448,27 +1504,189 @@
       "category": "players",
       "about": "Somewhere for players and their families before and after games.",
       "start": [
-        1,
-        1,
-        0,
-        0
+        6,
+        4,
+        2,
+        1
       ],
       "levels": [
         {
-          "name": "Players' and families' lounge",
-          "cost": 120000,
+          "name": "Tea urn",
+          "cost": 15000,
+          "days": 20,
+          "upkeep": 1000,
+          "staff": 0,
+          "lifespan": 25,
+          "effects": [
+            {
+              "channel": "home.edge",
+              "amount": 0.0005
+            },
+            {
+              "channel": "youth.retention",
+              "amount": 0.0048
+            }
+          ]
+        },
+        {
+          "name": "Players' room",
+          "cost": 23000,
+          "days": 25,
+          "upkeep": 2500,
+          "staff": 0,
+          "lifespan": 25,
+          "effects": [
+            {
+              "channel": "home.edge",
+              "amount": 0.0009
+            },
+            {
+              "channel": "youth.retention",
+              "amount": 0.0086
+            }
+          ]
+        },
+        {
+          "name": "Players' lounge",
+          "cost": 36000,
           "days": 30,
-          "upkeep": 8000,
+          "upkeep": 5000,
           "staff": 1,
           "lifespan": 25,
           "effects": [
             {
               "channel": "home.edge",
-              "amount": 0.001
+              "amount": 0.0011
             },
             {
               "channel": "youth.retention",
-              "amount": 0.01
+              "amount": 0.0115
+            }
+          ]
+        },
+        {
+          "name": "Families' room",
+          "cost": 56000,
+          "days": 35,
+          "upkeep": 9000,
+          "staff": 1,
+          "lifespan": 25,
+          "effects": [
+            {
+              "channel": "home.edge",
+              "amount": 0.0014
+            },
+            {
+              "channel": "youth.retention",
+              "amount": 0.0138
+            }
+          ]
+        },
+        {
+          "name": "Players' and families' lounge",
+          "cost": 87000,
+          "days": 40,
+          "upkeep": 15000,
+          "staff": 1,
+          "lifespan": 25,
+          "effects": [
+            {
+              "channel": "home.edge",
+              "amount": 0.0016
+            },
+            {
+              "channel": "youth.retention",
+              "amount": 0.0155
+            }
+          ]
+        },
+        {
+          "name": "Lounge with a crèche",
+          "cost": 135000,
+          "days": 45,
+          "upkeep": 24500,
+          "staff": 2,
+          "lifespan": 25,
+          "effects": [
+            {
+              "channel": "home.edge",
+              "amount": 0.0017
+            },
+            {
+              "channel": "youth.retention",
+              "amount": 0.0169
+            }
+          ]
+        },
+        {
+          "name": "Players' restaurant",
+          "cost": 210000,
+          "days": 50,
+          "upkeep": 39500,
+          "staff": 2,
+          "lifespan": 25,
+          "effects": [
+            {
+              "channel": "home.edge",
+              "amount": 0.0018
+            },
+            {
+              "channel": "youth.retention",
+              "amount": 0.018
+            }
+          ]
+        },
+        {
+          "name": "Private lounge and terrace",
+          "cost": 320000,
+          "days": 55,
+          "upkeep": 61500,
+          "staff": 2,
+          "lifespan": 25,
+          "effects": [
+            {
+              "channel": "home.edge",
+              "amount": 0.0019
+            },
+            {
+              "channel": "youth.retention",
+              "amount": 0.0188
+            }
+          ]
+        },
+        {
+          "name": "Hospitality-grade lounge",
+          "cost": 500000,
+          "days": 60,
+          "upkeep": 96500,
+          "staff": 3,
+          "lifespan": 25,
+          "effects": [
+            {
+              "channel": "home.edge",
+              "amount": 0.0019
+            },
+            {
+              "channel": "youth.retention",
+              "amount": 0.0195
+            }
+          ]
+        },
+        {
+          "name": "Players' club",
+          "cost": 775000,
+          "days": 65,
+          "upkeep": 151000,
+          "staff": 3,
+          "lifespan": 25,
+          "effects": [
+            {
+              "channel": "home.edge",
+              "amount": 0.002
+            },
+            {
+              "channel": "youth.retention",
+              "amount": 0.02
             }
           ]
         }
@@ -480,37 +1698,149 @@
       "category": "media",
       "about": "Where the manager meets the press after the game.",
       "start": [
-        2,
-        1,
-        1,
-        0
+        7,
+        5,
+        3,
+        2
       ],
       "levels": [
         {
-          "name": "Press room",
-          "cost": 80000,
-          "days": 30,
-          "upkeep": 5000,
+          "name": "Corner of the bar",
+          "cost": 10000,
+          "days": 20,
+          "upkeep": 500,
           "staff": 0,
           "lifespan": 25,
           "effects": [
             {
               "channel": "media.income",
-              "amount": 0.01
+              "amount": 0.0072
             }
           ]
         },
         {
-          "name": "Press theatre",
-          "cost": 300000,
-          "days": 45,
-          "upkeep": 15000,
+          "name": "Interview room",
+          "cost": 16000,
+          "days": 25,
+          "upkeep": 2000,
+          "staff": 0,
+          "lifespan": 25,
+          "effects": [
+            {
+              "channel": "media.income",
+              "amount": 0.0129
+            }
+          ]
+        },
+        {
+          "name": "Press room",
+          "cost": 24000,
+          "days": 30,
+          "upkeep": 3500,
+          "staff": 0,
+          "lifespan": 25,
+          "effects": [
+            {
+              "channel": "media.income",
+              "amount": 0.0172
+            }
+          ]
+        },
+        {
+          "name": "Press room with backdrop",
+          "cost": 37000,
+          "days": 35,
+          "upkeep": 6000,
           "staff": 1,
           "lifespan": 25,
           "effects": [
             {
               "channel": "media.income",
-              "amount": 0.02
+              "amount": 0.0207
+            }
+          ]
+        },
+        {
+          "name": "Press conference room",
+          "cost": 58000,
+          "days": 40,
+          "upkeep": 10000,
+          "staff": 1,
+          "lifespan": 25,
+          "effects": [
+            {
+              "channel": "media.income",
+              "amount": 0.0233
+            }
+          ]
+        },
+        {
+          "name": "Tiered press room",
+          "cost": 89000,
+          "days": 45,
+          "upkeep": 16500,
+          "staff": 1,
+          "lifespan": 25,
+          "effects": [
+            {
+              "channel": "media.income",
+              "amount": 0.0254
+            }
+          ]
+        },
+        {
+          "name": "Press theatre",
+          "cost": 140000,
+          "days": 50,
+          "upkeep": 26000,
+          "staff": 1,
+          "lifespan": 25,
+          "effects": [
+            {
+              "channel": "media.income",
+              "amount": 0.027
+            }
+          ]
+        },
+        {
+          "name": "Press theatre with booths",
+          "cost": 215000,
+          "days": 55,
+          "upkeep": 41000,
+          "staff": 2,
+          "lifespan": 25,
+          "effects": [
+            {
+              "channel": "media.income",
+              "amount": 0.0283
+            }
+          ]
+        },
+        {
+          "name": "Broadcast press theatre",
+          "cost": 335000,
+          "days": 60,
+          "upkeep": 64500,
+          "staff": 2,
+          "lifespan": 25,
+          "effects": [
+            {
+              "channel": "media.income",
+              "amount": 0.0292
+            }
+          ]
+        },
+        {
+          "name": "International press centre",
+          "cost": 515000,
+          "days": 65,
+          "upkeep": 100500,
+          "staff": 2,
+          "lifespan": 25,
+          "effects": [
+            {
+              "channel": "media.income",
+              "amount": 0.03
             }
           ]
         }
@@ -522,43 +1852,155 @@
       "category": "media",
       "about": "Working space for journalists, and the mixed zone where they talk to players.",
       "start": [
+        7,
+        4,
         2,
-        1,
-        0,
-        0
+        1
       ],
       "levels": [
         {
-          "name": "Media working area",
-          "cost": 150000,
+          "name": "Desks in the stand",
+          "cost": 20000,
+          "days": 30,
+          "upkeep": 1500,
+          "staff": 0,
+          "lifespan": 25,
+          "effects": [
+            {
+              "channel": "media.income",
+              "amount": 0.0072
+            }
+          ]
+        },
+        {
+          "name": "Press box",
+          "cost": 31000,
+          "days": 38,
+          "upkeep": 3500,
+          "staff": 0,
+          "lifespan": 25,
+          "effects": [
+            {
+              "channel": "media.income",
+              "amount": 0.0129
+            }
+          ]
+        },
+        {
+          "name": "Media working room",
+          "cost": 48000,
           "days": 45,
-          "upkeep": 10000,
+          "upkeep": 7000,
           "staff": 1,
           "lifespan": 25,
           "effects": [
             {
               "channel": "media.income",
-              "amount": 0.01
+              "amount": 0.0172
             }
           ]
         },
         {
-          "name": "Media centre with mixed zone",
-          "cost": 500000,
+          "name": "Media room with Wi-Fi",
+          "cost": 74000,
+          "days": 52,
+          "upkeep": 12000,
+          "staff": 1,
+          "lifespan": 25,
+          "effects": [
+            {
+              "channel": "media.income",
+              "amount": 0.0207
+            }
+          ]
+        },
+        {
+          "name": "Mixed zone",
+          "cost": 115000,
           "days": 60,
-          "upkeep": 25000,
+          "upkeep": 20000,
           "staff": 2,
           "lifespan": 25,
           "requires": [
             {
               "key": "press-room",
-              "level": 1
+              "level": 3
             }
           ],
           "effects": [
             {
               "channel": "media.income",
-              "amount": 0.02
+              "amount": 0.0233
+            }
+          ]
+        },
+        {
+          "name": "Media centre",
+          "cost": 180000,
+          "days": 68,
+          "upkeep": 33000,
+          "staff": 2,
+          "lifespan": 25,
+          "effects": [
+            {
+              "channel": "media.income",
+              "amount": 0.0254
+            }
+          ]
+        },
+        {
+          "name": "Media centre and lounge",
+          "cost": 275000,
+          "days": 75,
+          "upkeep": 52000,
+          "staff": 3,
+          "lifespan": 25,
+          "effects": [
+            {
+              "channel": "media.income",
+              "amount": 0.027
+            }
+          ]
+        },
+        {
+          "name": "Media centre with studios",
+          "cost": 430000,
+          "days": 82,
+          "upkeep": 82000,
+          "staff": 3,
+          "lifespan": 25,
+          "effects": [
+            {
+              "channel": "media.income",
+              "amount": 0.0283
+            }
+          ]
+        },
+        {
+          "name": "Media hub",
+          "cost": 665000,
+          "days": 90,
+          "upkeep": 128500,
+          "staff": 4,
+          "lifespan": 25,
+          "effects": [
+            {
+              "channel": "media.income",
+              "amount": 0.0292
+            }
+          ]
+        },
+        {
+          "name": "Tournament media centre",
+          "cost": 1050000,
+          "days": 98,
+          "upkeep": 202000,
+          "staff": 4,
+          "lifespan": 25,
+          "effects": [
+            {
+              "channel": "media.income",
+              "amount": 0.03
             }
           ]
         }
@@ -570,37 +2012,149 @@
       "category": "media",
       "about": "Commentary boxes along the main stand and gantries for the cameras.",
       "start": [
-        2,
-        1,
-        1,
-        0
+        7,
+        5,
+        3,
+        1
       ],
       "levels": [
         {
-          "name": "Commentary boxes",
-          "cost": 200000,
-          "days": 45,
-          "upkeep": 8000,
+          "name": "One commentary seat",
+          "cost": 20000,
+          "days": 30,
+          "upkeep": 1500,
           "staff": 0,
           "lifespan": 30,
           "effects": [
             {
               "channel": "media.income",
-              "amount": 0.02
+              "amount": 0.012
             }
           ]
         },
         {
-          "name": "Full camera gantry",
-          "cost": 800000,
-          "days": 75,
+          "name": "Two commentary positions",
+          "cost": 31000,
+          "days": 38,
+          "upkeep": 3500,
+          "staff": 0,
+          "lifespan": 30,
+          "effects": [
+            {
+              "channel": "media.income",
+              "amount": 0.0214
+            }
+          ]
+        },
+        {
+          "name": "Commentary boxes",
+          "cost": 48000,
+          "days": 45,
+          "upkeep": 7000,
+          "staff": 0,
+          "lifespan": 30,
+          "effects": [
+            {
+              "channel": "media.income",
+              "amount": 0.0287
+            }
+          ]
+        },
+        {
+          "name": "Camera platform",
+          "cost": 74000,
+          "days": 52,
+          "upkeep": 12000,
+          "staff": 1,
+          "lifespan": 30,
+          "effects": [
+            {
+              "channel": "media.income",
+              "amount": 0.0344
+            }
+          ]
+        },
+        {
+          "name": "Camera gantry",
+          "cost": 115000,
+          "days": 60,
           "upkeep": 20000,
           "staff": 1,
           "lifespan": 30,
           "effects": [
             {
               "channel": "media.income",
-              "amount": 0.04
+              "amount": 0.0389
+            }
+          ]
+        },
+        {
+          "name": "Full camera gantry",
+          "cost": 180000,
+          "days": 68,
+          "upkeep": 33000,
+          "staff": 1,
+          "lifespan": 30,
+          "effects": [
+            {
+              "channel": "media.income",
+              "amount": 0.0423
+            }
+          ]
+        },
+        {
+          "name": "Cable-cam rig",
+          "cost": 275000,
+          "days": 75,
+          "upkeep": 52000,
+          "staff": 1,
+          "lifespan": 30,
+          "effects": [
+            {
+              "channel": "media.income",
+              "amount": 0.045
+            }
+          ]
+        },
+        {
+          "name": "Spider-cam",
+          "cost": 430000,
+          "days": 82,
+          "upkeep": 82000,
+          "staff": 2,
+          "lifespan": 30,
+          "effects": [
+            {
+              "channel": "media.income",
+              "amount": 0.0471
+            }
+          ]
+        },
+        {
+          "name": "Multi-camera production",
+          "cost": 665000,
+          "days": 90,
+          "upkeep": 128500,
+          "staff": 2,
+          "lifespan": 30,
+          "effects": [
+            {
+              "channel": "media.income",
+              "amount": 0.0487
+            }
+          ]
+        },
+        {
+          "name": "Tournament broadcast positions",
+          "cost": 1050000,
+          "days": 98,
+          "upkeep": 202000,
+          "staff": 2,
+          "lifespan": 30,
+          "effects": [
+            {
+              "channel": "media.income",
+              "amount": 0.05
             }
           ]
         }
@@ -612,43 +2166,155 @@
       "category": "media",
       "about": "Cabling, power and a compound for outside-broadcast trucks.",
       "start": [
+        6,
+        4,
         1,
-        1,
-        0,
         0
       ],
       "levels": [
         {
-          "name": "Broadcast compound",
-          "cost": 300000,
-          "days": 45,
-          "upkeep": 15000,
+          "name": "Power for the trucks",
+          "cost": 40000,
+          "days": 30,
+          "upkeep": 3000,
           "staff": 0,
           "lifespan": 25,
           "requires": [
             {
               "key": "commentary",
-              "level": 1
+              "level": 2
             }
           ],
           "effects": [
             {
               "channel": "media.income",
-              "amount": 0.03
+              "amount": 0.0145
             }
           ]
         },
         {
-          "name": "Fibre to every position",
-          "cost": 1000000,
-          "days": 75,
-          "upkeep": 30000,
+          "name": "Broadcast compound",
+          "cost": 62000,
+          "days": 38,
+          "upkeep": 7000,
+          "staff": 0,
+          "lifespan": 25,
+          "effects": [
+            {
+              "channel": "media.income",
+              "amount": 0.0257
+            }
+          ]
+        },
+        {
+          "name": "Cabled positions",
+          "cost": 96000,
+          "days": 45,
+          "upkeep": 14000,
           "staff": 1,
           "lifespan": 25,
           "effects": [
             {
               "channel": "media.income",
-              "amount": 0.05
+              "amount": 0.0345
+            }
+          ]
+        },
+        {
+          "name": "Fibre link",
+          "cost": 150000,
+          "days": 52,
+          "upkeep": 24500,
+          "staff": 1,
+          "lifespan": 25,
+          "effects": [
+            {
+              "channel": "media.income",
+              "amount": 0.0413
+            }
+          ]
+        },
+        {
+          "name": "Fibre to every position",
+          "cost": 230000,
+          "days": 60,
+          "upkeep": 40500,
+          "staff": 1,
+          "lifespan": 25,
+          "effects": [
+            {
+              "channel": "media.income",
+              "amount": 0.0466
+            }
+          ]
+        },
+        {
+          "name": "Remote production room",
+          "cost": 360000,
+          "days": 68,
+          "upkeep": 65500,
+          "staff": 2,
+          "lifespan": 25,
+          "effects": [
+            {
+              "channel": "media.income",
+              "amount": 0.0508
+            }
+          ]
+        },
+        {
+          "name": "Data centre",
+          "cost": 555000,
+          "days": 75,
+          "upkeep": 104500,
+          "staff": 2,
+          "lifespan": 25,
+          "effects": [
+            {
+              "channel": "media.income",
+              "amount": 0.054
+            }
+          ]
+        },
+        {
+          "name": "5G broadcast network",
+          "cost": 860000,
+          "days": 82,
+          "upkeep": 164500,
+          "staff": 2,
+          "lifespan": 25,
+          "effects": [
+            {
+              "channel": "media.income",
+              "amount": 0.0565
+            }
+          ]
+        },
+        {
+          "name": "Virtual production",
+          "cost": 1350000,
+          "days": 90,
+          "upkeep": 259000,
+          "staff": 3,
+          "lifespan": 25,
+          "effects": [
+            {
+              "channel": "media.income",
+              "amount": 0.0585
+            }
+          ]
+        },
+        {
+          "name": "Global broadcast hub",
+          "cost": 2050000,
+          "days": 98,
+          "upkeep": 402500,
+          "staff": 3,
+          "lifespan": 25,
+          "effects": [
+            {
+              "channel": "media.income",
+              "amount": 0.06
             }
           ]
         }
@@ -660,37 +2326,201 @@
       "category": "media",
       "about": "A studio with a view of the pitch for pre-match and half-time shows.",
       "start": [
-        1,
-        0,
+        5,
+        2,
         0,
         0
       ],
       "levels": [
         {
-          "name": "Pitch-side studio",
-          "cost": 1500000,
-          "days": 90,
-          "upkeep": 60000,
-          "staff": 2,
+          "name": "Pitch-side interview spot",
+          "cost": 50000,
+          "days": 40,
+          "upkeep": 3500,
+          "staff": 1,
           "lifespan": 25,
           "requires": [
             {
               "key": "commentary",
-              "level": 2
-            },
-            {
-              "key": "broadcast",
-              "level": 1
+              "level": 3
             }
           ],
           "effects": [
             {
               "channel": "media.income",
-              "amount": 0.05
+              "amount": 0.0145
             },
             {
               "channel": "commercial.nonmatchday",
-              "amount": 0.01
+              "amount": 0.0036
+            }
+          ]
+        },
+        {
+          "name": "Flash interview position",
+          "cost": 78000,
+          "days": 50,
+          "upkeep": 9000,
+          "staff": 1,
+          "lifespan": 25,
+          "effects": [
+            {
+              "channel": "media.income",
+              "amount": 0.0257
+            },
+            {
+              "channel": "commercial.nonmatchday",
+              "amount": 0.0064
+            }
+          ]
+        },
+        {
+          "name": "Pitch-side booth",
+          "cost": 120000,
+          "days": 60,
+          "upkeep": 17500,
+          "staff": 2,
+          "lifespan": 25,
+          "effects": [
+            {
+              "channel": "media.income",
+              "amount": 0.0345
+            },
+            {
+              "channel": "commercial.nonmatchday",
+              "amount": 0.0086
+            }
+          ]
+        },
+        {
+          "name": "Small studio",
+          "cost": 185000,
+          "days": 70,
+          "upkeep": 30500,
+          "staff": 2,
+          "lifespan": 25,
+          "effects": [
+            {
+              "channel": "media.income",
+              "amount": 0.0413
+            },
+            {
+              "channel": "commercial.nonmatchday",
+              "amount": 0.0103
+            }
+          ]
+        },
+        {
+          "name": "Pitch-side studio",
+          "cost": 290000,
+          "days": 80,
+          "upkeep": 50500,
+          "staff": 2,
+          "lifespan": 25,
+          "requires": [
+            {
+              "key": "broadcast",
+              "level": 3
+            }
+          ],
+          "effects": [
+            {
+              "channel": "media.income",
+              "amount": 0.0466
+            },
+            {
+              "channel": "commercial.nonmatchday",
+              "amount": 0.0117
+            }
+          ]
+        },
+        {
+          "name": "Studio with a pitch view",
+          "cost": 445000,
+          "days": 90,
+          "upkeep": 82000,
+          "staff": 3,
+          "lifespan": 25,
+          "effects": [
+            {
+              "channel": "media.income",
+              "amount": 0.0508
+            },
+            {
+              "channel": "commercial.nonmatchday",
+              "amount": 0.0127
+            }
+          ]
+        },
+        {
+          "name": "Two-studio set-up",
+          "cost": 695000,
+          "days": 100,
+          "upkeep": 130500,
+          "staff": 3,
+          "lifespan": 25,
+          "effects": [
+            {
+              "channel": "media.income",
+              "amount": 0.054
+            },
+            {
+              "channel": "commercial.nonmatchday",
+              "amount": 0.0135
+            }
+          ]
+        },
+        {
+          "name": "Club TV channel studio",
+          "cost": 1050000,
+          "days": 110,
+          "upkeep": 204000,
+          "staff": 3,
+          "lifespan": 25,
+          "effects": [
+            {
+              "channel": "media.income",
+              "amount": 0.0565
+            },
+            {
+              "channel": "commercial.nonmatchday",
+              "amount": 0.0141
+            }
+          ]
+        },
+        {
+          "name": "Broadcast studio complex",
+          "cost": 1650000,
+          "days": 120,
+          "upkeep": 319500,
+          "staff": 4,
+          "lifespan": 25,
+          "effects": [
+            {
+              "channel": "media.income",
+              "amount": 0.0585
+            },
+            {
+              "channel": "commercial.nonmatchday",
+              "amount": 0.0146
+            }
+          ]
+        },
+        {
+          "name": "Flagship studio",
+          "cost": 2600000,
+          "days": 130,
+          "upkeep": 501500,
+          "staff": 4,
+          "lifespan": 25,
+          "effects": [
+            {
+              "channel": "media.income",
+              "amount": 0.06
+            },
+            {
+              "channel": "commercial.nonmatchday",
+              "amount": 0.015
             }
           ]
         }
@@ -702,59 +2532,189 @@
       "category": "safety",
       "about": "How supporters get in. Faster, smarter entry needs fewer staff and lets more in before kick-off.",
       "start": [
+        7,
+        5,
         3,
-        2,
-        1,
-        1
+        2
       ],
       "levels": [
         {
-          "name": "Mechanical turnstiles",
-          "cost": 100000,
-          "days": 30,
-          "upkeep": 6000,
+          "name": "Gate and cash box",
+          "cost": 20000,
+          "days": 25,
+          "upkeep": 1500,
           "staff": 4,
-          "lifespan": 25,
+          "lifespan": 20,
           "effects": [
             {
               "channel": "costs.operating",
-              "amount": -0.005
+              "amount": -0.0048
+            },
+            {
+              "channel": "commercial.matchday",
+              "amount": 0.0029
             }
           ]
         },
         {
-          "name": "Electronic turnstiles",
-          "cost": 350000,
-          "days": 45,
-          "upkeep": 14000,
+          "name": "Old turnstiles",
+          "cost": 31000,
+          "days": 31,
+          "upkeep": 3500,
+          "staff": 4,
+          "lifespan": 20,
+          "effects": [
+            {
+              "channel": "costs.operating",
+              "amount": -0.0086
+            },
+            {
+              "channel": "commercial.matchday",
+              "amount": 0.0051
+            }
+          ]
+        },
+        {
+          "name": "Mechanical turnstiles",
+          "cost": 48000,
+          "days": 38,
+          "upkeep": 7000,
+          "staff": 4,
+          "lifespan": 20,
+          "effects": [
+            {
+              "channel": "costs.operating",
+              "amount": -0.0115
+            },
+            {
+              "channel": "commercial.matchday",
+              "amount": 0.0069
+            }
+          ]
+        },
+        {
+          "name": "Refurbished turnstiles",
+          "cost": 74000,
+          "days": 44,
+          "upkeep": 12000,
           "staff": 3,
           "lifespan": 20,
           "effects": [
             {
               "channel": "costs.operating",
-              "amount": -0.01
+              "amount": -0.0138
             },
             {
               "channel": "commercial.matchday",
-              "amount": 0.005
+              "amount": 0.0083
+            }
+          ]
+        },
+        {
+          "name": "Electronic turnstiles",
+          "cost": 115000,
+          "days": 50,
+          "upkeep": 20000,
+          "staff": 3,
+          "lifespan": 20,
+          "effects": [
+            {
+              "channel": "costs.operating",
+              "amount": -0.0155
+            },
+            {
+              "channel": "commercial.matchday",
+              "amount": 0.0093
+            }
+          ]
+        },
+        {
+          "name": "Barcode readers",
+          "cost": 180000,
+          "days": 56,
+          "upkeep": 33000,
+          "staff": 3,
+          "lifespan": 20,
+          "effects": [
+            {
+              "channel": "costs.operating",
+              "amount": -0.0169
+            },
+            {
+              "channel": "commercial.matchday",
+              "amount": 0.0102
             }
           ]
         },
         {
           "name": "Smart-card entry",
-          "cost": 900000,
-          "days": 60,
-          "upkeep": 30000,
-          "staff": 2,
-          "lifespan": 15,
+          "cost": 275000,
+          "days": 62,
+          "upkeep": 52000,
+          "staff": 3,
+          "lifespan": 20,
           "effects": [
             {
               "channel": "costs.operating",
-              "amount": -0.015
+              "amount": -0.018
             },
             {
               "channel": "commercial.matchday",
-              "amount": 0.01
+              "amount": 0.0108
+            }
+          ]
+        },
+        {
+          "name": "Mobile ticket gates",
+          "cost": 430000,
+          "days": 69,
+          "upkeep": 82000,
+          "staff": 2,
+          "lifespan": 20,
+          "effects": [
+            {
+              "channel": "costs.operating",
+              "amount": -0.0188
+            },
+            {
+              "channel": "commercial.matchday",
+              "amount": 0.0113
+            }
+          ]
+        },
+        {
+          "name": "Fast-lane entry",
+          "cost": 665000,
+          "days": 75,
+          "upkeep": 128500,
+          "staff": 2,
+          "lifespan": 20,
+          "effects": [
+            {
+              "channel": "costs.operating",
+              "amount": -0.0195
+            },
+            {
+              "channel": "commercial.matchday",
+              "amount": 0.0117
+            }
+          ]
+        },
+        {
+          "name": "Seamless entry",
+          "cost": 1050000,
+          "days": 81,
+          "upkeep": 202000,
+          "staff": 2,
+          "lifespan": 20,
+          "effects": [
+            {
+              "channel": "costs.operating",
+              "amount": -0.02
+            },
+            {
+              "channel": "commercial.matchday",
+              "amount": 0.012
             }
           ]
         }
@@ -766,37 +2726,149 @@
       "category": "safety",
       "about": "Cameras covering every stand, the concourses and the approaches.",
       "start": [
-        2,
-        2,
-        1,
-        0
+        7,
+        5,
+        3,
+        1
       ],
       "levels": [
         {
-          "name": "Stand cameras",
-          "cost": 120000,
-          "days": 30,
-          "upkeep": 10000,
+          "name": "One camera",
+          "cost": 15000,
+          "days": 20,
+          "upkeep": 1000,
           "staff": 1,
           "lifespan": 12,
           "effects": [
             {
               "channel": "attendance.demand",
-              "amount": 0.005
+              "amount": 0.0029
             }
           ]
         },
         {
-          "name": "Full coverage",
-          "cost": 400000,
-          "days": 45,
-          "upkeep": 25000,
+          "name": "Entrance cameras",
+          "cost": 23000,
+          "days": 25,
+          "upkeep": 2500,
+          "staff": 1,
+          "lifespan": 12,
+          "effects": [
+            {
+              "channel": "attendance.demand",
+              "amount": 0.0051
+            }
+          ]
+        },
+        {
+          "name": "Stand cameras",
+          "cost": 36000,
+          "days": 30,
+          "upkeep": 5000,
+          "staff": 1,
+          "lifespan": 12,
+          "effects": [
+            {
+              "channel": "attendance.demand",
+              "amount": 0.0069
+            }
+          ]
+        },
+        {
+          "name": "Concourse cameras",
+          "cost": 56000,
+          "days": 35,
+          "upkeep": 9000,
           "staff": 2,
           "lifespan": 12,
           "effects": [
             {
               "channel": "attendance.demand",
-              "amount": 0.01
+              "amount": 0.0083
+            }
+          ]
+        },
+        {
+          "name": "Full coverage",
+          "cost": 87000,
+          "days": 40,
+          "upkeep": 15000,
+          "staff": 2,
+          "lifespan": 12,
+          "effects": [
+            {
+              "channel": "attendance.demand",
+              "amount": 0.0093
+            }
+          ]
+        },
+        {
+          "name": "High-definition cameras",
+          "cost": 135000,
+          "days": 45,
+          "upkeep": 24500,
+          "staff": 2,
+          "lifespan": 12,
+          "effects": [
+            {
+              "channel": "attendance.demand",
+              "amount": 0.0102
+            }
+          ]
+        },
+        {
+          "name": "Approach cameras",
+          "cost": 210000,
+          "days": 50,
+          "upkeep": 39500,
+          "staff": 2,
+          "lifespan": 12,
+          "effects": [
+            {
+              "channel": "attendance.demand",
+              "amount": 0.0108
+            }
+          ]
+        },
+        {
+          "name": "Face-search cameras",
+          "cost": 320000,
+          "days": 55,
+          "upkeep": 61500,
+          "staff": 3,
+          "lifespan": 12,
+          "effects": [
+            {
+              "channel": "attendance.demand",
+              "amount": 0.0113
+            }
+          ]
+        },
+        {
+          "name": "Integrated network",
+          "cost": 500000,
+          "days": 60,
+          "upkeep": 96500,
+          "staff": 3,
+          "lifespan": 12,
+          "effects": [
+            {
+              "channel": "attendance.demand",
+              "amount": 0.0117
+            }
+          ]
+        },
+        {
+          "name": "Smart surveillance",
+          "cost": 775000,
+          "days": 65,
+          "upkeep": 151000,
+          "staff": 3,
+          "lifespan": 12,
+          "effects": [
+            {
+              "channel": "attendance.demand",
+              "amount": 0.012
             }
           ]
         }
@@ -808,18 +2880,18 @@
       "category": "safety",
       "about": "Where the safety officer and the police run the match day.",
       "start": [
+        7,
+        5,
         2,
-        1,
-        1,
-        0
+        1
       ],
       "levels": [
         {
-          "name": "Control room",
-          "cost": 200000,
-          "days": 45,
-          "upkeep": 12000,
-          "staff": 2,
+          "name": "Steward's hut",
+          "cost": 25000,
+          "days": 30,
+          "upkeep": 2000,
+          "staff": 1,
           "lifespan": 25,
           "requires": [
             {
@@ -830,31 +2902,179 @@
           "effects": [
             {
               "channel": "attendance.demand",
-              "amount": 0.005
+              "amount": 0.0029
+            },
+            {
+              "channel": "costs.operating",
+              "amount": -0.0019
             }
           ]
         },
         {
-          "name": "Integrated control centre",
-          "cost": 600000,
+          "name": "Safety office",
+          "cost": 39000,
+          "days": 38,
+          "upkeep": 4500,
+          "staff": 1,
+          "lifespan": 25,
+          "effects": [
+            {
+              "channel": "attendance.demand",
+              "amount": 0.0051
+            },
+            {
+              "channel": "costs.operating",
+              "amount": -0.0034
+            }
+          ]
+        },
+        {
+          "name": "Control room",
+          "cost": 60000,
+          "days": 45,
+          "upkeep": 8500,
+          "staff": 2,
+          "lifespan": 25,
+          "effects": [
+            {
+              "channel": "attendance.demand",
+              "amount": 0.0069
+            },
+            {
+              "channel": "costs.operating",
+              "amount": -0.0046
+            }
+          ]
+        },
+        {
+          "name": "Control room with screens",
+          "cost": 93000,
+          "days": 52,
+          "upkeep": 15000,
+          "staff": 2,
+          "lifespan": 25,
+          "effects": [
+            {
+              "channel": "attendance.demand",
+              "amount": 0.0083
+            },
+            {
+              "channel": "costs.operating",
+              "amount": -0.0055
+            }
+          ]
+        },
+        {
+          "name": "Safety control room",
+          "cost": 145000,
           "days": 60,
-          "upkeep": 30000,
-          "staff": 3,
+          "upkeep": 25500,
+          "staff": 2,
           "lifespan": 25,
           "requires": [
             {
               "key": "cctv",
-              "level": 2
+              "level": 4
             }
           ],
           "effects": [
             {
               "channel": "attendance.demand",
-              "amount": 0.01
+              "amount": 0.0093
             },
             {
               "channel": "costs.operating",
-              "amount": -0.005
+              "amount": -0.0062
+            }
+          ]
+        },
+        {
+          "name": "Police and safety suite",
+          "cost": 225000,
+          "days": 68,
+          "upkeep": 41000,
+          "staff": 3,
+          "lifespan": 25,
+          "effects": [
+            {
+              "channel": "attendance.demand",
+              "amount": 0.0102
+            },
+            {
+              "channel": "costs.operating",
+              "amount": -0.0068
+            }
+          ]
+        },
+        {
+          "name": "Integrated control centre",
+          "cost": 345000,
+          "days": 75,
+          "upkeep": 65000,
+          "staff": 3,
+          "lifespan": 25,
+          "effects": [
+            {
+              "channel": "attendance.demand",
+              "amount": 0.0108
+            },
+            {
+              "channel": "costs.operating",
+              "amount": -0.0072
+            }
+          ]
+        },
+        {
+          "name": "Crowd-flow monitoring",
+          "cost": 535000,
+          "days": 82,
+          "upkeep": 102500,
+          "staff": 3,
+          "lifespan": 25,
+          "effects": [
+            {
+              "channel": "attendance.demand",
+              "amount": 0.0113
+            },
+            {
+              "channel": "costs.operating",
+              "amount": -0.0075
+            }
+          ]
+        },
+        {
+          "name": "Command centre",
+          "cost": 835000,
+          "days": 90,
+          "upkeep": 161000,
+          "staff": 4,
+          "lifespan": 25,
+          "effects": [
+            {
+              "channel": "attendance.demand",
+              "amount": 0.0117
+            },
+            {
+              "channel": "costs.operating",
+              "amount": -0.0078
+            }
+          ]
+        },
+        {
+          "name": "Smart stadium control",
+          "cost": 1300000,
+          "days": 98,
+          "upkeep": 252000,
+          "staff": 4,
+          "lifespan": 25,
+          "effects": [
+            {
+              "channel": "attendance.demand",
+              "amount": 0.012
+            },
+            {
+              "channel": "costs.operating",
+              "amount": -0.008
             }
           ]
         }
@@ -866,31 +3086,189 @@
       "category": "safety",
       "about": "Briefing rooms, kit stores and posts for the stewards.",
       "start": [
-        2,
-        2,
-        1,
-        1
+        7,
+        5,
+        3,
+        2
       ],
       "levels": [
         {
-          "name": "Steward rooms",
-          "cost": 50000,
-          "days": 30,
-          "upkeep": 4000,
+          "name": "Hi-vis vests",
+          "cost": 8000,
+          "days": 20,
+          "upkeep": 500,
           "staff": 0,
-          "lifespan": 25
+          "lifespan": 25,
+          "effects": [
+            {
+              "channel": "costs.operating",
+              "amount": -0.0019
+            },
+            {
+              "channel": "attendance.demand",
+              "amount": 0.001
+            }
+          ]
         },
         {
-          "name": "Steward base",
-          "cost": 150000,
-          "days": 45,
-          "upkeep": 10000,
+          "name": "Steward room",
+          "cost": 12000,
+          "days": 25,
+          "upkeep": 1500,
+          "staff": 0,
+          "lifespan": 25,
+          "effects": [
+            {
+              "channel": "costs.operating",
+              "amount": -0.0034
+            },
+            {
+              "channel": "attendance.demand",
+              "amount": 0.0017
+            }
+          ]
+        },
+        {
+          "name": "Briefing room",
+          "cost": 19000,
+          "days": 30,
+          "upkeep": 2500,
+          "staff": 0,
+          "lifespan": 25,
+          "effects": [
+            {
+              "channel": "costs.operating",
+              "amount": -0.0046
+            },
+            {
+              "channel": "attendance.demand",
+              "amount": 0.0023
+            }
+          ]
+        },
+        {
+          "name": "Kit store and briefing",
+          "cost": 30000,
+          "days": 35,
+          "upkeep": 5000,
           "staff": 1,
           "lifespan": 25,
           "effects": [
             {
               "channel": "costs.operating",
-              "amount": -0.005
+              "amount": -0.0055
+            },
+            {
+              "channel": "attendance.demand",
+              "amount": 0.0028
+            }
+          ]
+        },
+        {
+          "name": "Steward base",
+          "cost": 46000,
+          "days": 40,
+          "upkeep": 8000,
+          "staff": 1,
+          "lifespan": 25,
+          "effects": [
+            {
+              "channel": "costs.operating",
+              "amount": -0.0062
+            },
+            {
+              "channel": "attendance.demand",
+              "amount": 0.0031
+            }
+          ]
+        },
+        {
+          "name": "Steward posts in every stand",
+          "cost": 72000,
+          "days": 45,
+          "upkeep": 13000,
+          "staff": 1,
+          "lifespan": 25,
+          "effects": [
+            {
+              "channel": "costs.operating",
+              "amount": -0.0068
+            },
+            {
+              "channel": "attendance.demand",
+              "amount": 0.0034
+            }
+          ]
+        },
+        {
+          "name": "Training room",
+          "cost": 110000,
+          "days": 50,
+          "upkeep": 21000,
+          "staff": 1,
+          "lifespan": 25,
+          "effects": [
+            {
+              "channel": "costs.operating",
+              "amount": -0.0072
+            },
+            {
+              "channel": "attendance.demand",
+              "amount": 0.0036
+            }
+          ]
+        },
+        {
+          "name": "Steward hub",
+          "cost": 170000,
+          "days": 55,
+          "upkeep": 32500,
+          "staff": 2,
+          "lifespan": 25,
+          "effects": [
+            {
+              "channel": "costs.operating",
+              "amount": -0.0075
+            },
+            {
+              "channel": "attendance.demand",
+              "amount": 0.0038
+            }
+          ]
+        },
+        {
+          "name": "Radio network",
+          "cost": 265000,
+          "days": 60,
+          "upkeep": 51000,
+          "staff": 2,
+          "lifespan": 25,
+          "effects": [
+            {
+              "channel": "costs.operating",
+              "amount": -0.0078
+            },
+            {
+              "channel": "attendance.demand",
+              "amount": 0.0039
+            }
+          ]
+        },
+        {
+          "name": "Professional event-safety base",
+          "cost": 415000,
+          "days": 65,
+          "upkeep": 80500,
+          "staff": 2,
+          "lifespan": 25,
+          "effects": [
+            {
+              "channel": "costs.operating",
+              "amount": -0.008
+            },
+            {
+              "channel": "attendance.demand",
+              "amount": 0.004
             }
           ]
         }
@@ -902,31 +3280,149 @@
       "category": "safety",
       "about": "Treatment rooms for supporters, staffed on match days.",
       "start": [
-        2,
-        1,
-        1,
-        1
+        7,
+        5,
+        3,
+        2
       ],
       "levels": [
         {
-          "name": "First-aid room",
-          "cost": 40000,
-          "days": 20,
-          "upkeep": 6000,
+          "name": "First-aid box",
+          "cost": 8000,
+          "days": 15,
+          "upkeep": 500,
           "staff": 1,
-          "lifespan": 25
+          "lifespan": 25,
+          "effects": [
+            {
+              "channel": "attendance.demand",
+              "amount": 0.0019
+            }
+          ]
         },
         {
-          "name": "Medical centre",
-          "cost": 120000,
-          "days": 30,
-          "upkeep": 15000,
+          "name": "First-aid point",
+          "cost": 12000,
+          "days": 19,
+          "upkeep": 1500,
+          "staff": 1,
+          "lifespan": 25,
+          "effects": [
+            {
+              "channel": "attendance.demand",
+              "amount": 0.0034
+            }
+          ]
+        },
+        {
+          "name": "First-aid room",
+          "cost": 19000,
+          "days": 22,
+          "upkeep": 2500,
           "staff": 2,
           "lifespan": 25,
           "effects": [
             {
               "channel": "attendance.demand",
-              "amount": 0.005
+              "amount": 0.0046
+            }
+          ]
+        },
+        {
+          "name": "Two first-aid rooms",
+          "cost": 30000,
+          "days": 26,
+          "upkeep": 5000,
+          "staff": 2,
+          "lifespan": 25,
+          "effects": [
+            {
+              "channel": "attendance.demand",
+              "amount": 0.0055
+            }
+          ]
+        },
+        {
+          "name": "First aid in every stand",
+          "cost": 46000,
+          "days": 30,
+          "upkeep": 8000,
+          "staff": 2,
+          "lifespan": 25,
+          "effects": [
+            {
+              "channel": "attendance.demand",
+              "amount": 0.0062
+            }
+          ]
+        },
+        {
+          "name": "Medical room",
+          "cost": 72000,
+          "days": 34,
+          "upkeep": 13000,
+          "staff": 3,
+          "lifespan": 25,
+          "effects": [
+            {
+              "channel": "attendance.demand",
+              "amount": 0.0068
+            }
+          ]
+        },
+        {
+          "name": "Medical centre",
+          "cost": 110000,
+          "days": 38,
+          "upkeep": 21000,
+          "staff": 3,
+          "lifespan": 25,
+          "effects": [
+            {
+              "channel": "attendance.demand",
+              "amount": 0.0072
+            }
+          ]
+        },
+        {
+          "name": "Ambulance bay",
+          "cost": 170000,
+          "days": 41,
+          "upkeep": 32500,
+          "staff": 3,
+          "lifespan": 25,
+          "effects": [
+            {
+              "channel": "attendance.demand",
+              "amount": 0.0075
+            }
+          ]
+        },
+        {
+          "name": "Emergency treatment centre",
+          "cost": 265000,
+          "days": 45,
+          "upkeep": 51000,
+          "staff": 4,
+          "lifespan": 25,
+          "effects": [
+            {
+              "channel": "attendance.demand",
+              "amount": 0.0078
+            }
+          ]
+        },
+        {
+          "name": "Stadium hospital unit",
+          "cost": 415000,
+          "days": 49,
+          "upkeep": 80500,
+          "staff": 4,
+          "lifespan": 25,
+          "effects": [
+            {
+              "channel": "attendance.demand",
+              "amount": 0.008
             }
           ]
         }
@@ -938,31 +3434,149 @@
       "category": "safety",
       "about": "Alarms, sprinklers, exit routes and an emergency address system.",
       "start": [
-        2,
-        2,
-        1,
-        1
+        7,
+        5,
+        3,
+        2
       ],
       "levels": [
         {
-          "name": "To code",
-          "cost": 150000,
-          "days": 45,
-          "upkeep": 8000,
-          "staff": 0,
-          "lifespan": 20
-        },
-        {
-          "name": "Modern systems",
-          "cost": 450000,
-          "days": 60,
-          "upkeep": 18000,
+          "name": "Extinguishers",
+          "cost": 20000,
+          "days": 30,
+          "upkeep": 1500,
           "staff": 0,
           "lifespan": 20,
           "effects": [
             {
               "channel": "attendance.demand",
-              "amount": 0.005
+              "amount": 0.0019
+            }
+          ]
+        },
+        {
+          "name": "Fire alarms",
+          "cost": 31000,
+          "days": 38,
+          "upkeep": 3500,
+          "staff": 0,
+          "lifespan": 20,
+          "effects": [
+            {
+              "channel": "attendance.demand",
+              "amount": 0.0034
+            }
+          ]
+        },
+        {
+          "name": "Marked exits",
+          "cost": 48000,
+          "days": 45,
+          "upkeep": 7000,
+          "staff": 0,
+          "lifespan": 20,
+          "effects": [
+            {
+              "channel": "attendance.demand",
+              "amount": 0.0046
+            }
+          ]
+        },
+        {
+          "name": "To code",
+          "cost": 74000,
+          "days": 52,
+          "upkeep": 12000,
+          "staff": 0,
+          "lifespan": 20,
+          "effects": [
+            {
+              "channel": "attendance.demand",
+              "amount": 0.0055
+            }
+          ]
+        },
+        {
+          "name": "Wider exits",
+          "cost": 115000,
+          "days": 60,
+          "upkeep": 20000,
+          "staff": 0,
+          "lifespan": 20,
+          "effects": [
+            {
+              "channel": "attendance.demand",
+              "amount": 0.0062
+            }
+          ]
+        },
+        {
+          "name": "Sprinklers",
+          "cost": 180000,
+          "days": 68,
+          "upkeep": 33000,
+          "staff": 1,
+          "lifespan": 20,
+          "effects": [
+            {
+              "channel": "attendance.demand",
+              "amount": 0.0068
+            }
+          ]
+        },
+        {
+          "name": "Modern systems",
+          "cost": 275000,
+          "days": 75,
+          "upkeep": 52000,
+          "staff": 1,
+          "lifespan": 20,
+          "effects": [
+            {
+              "channel": "attendance.demand",
+              "amount": 0.0072
+            }
+          ]
+        },
+        {
+          "name": "Emergency voice system",
+          "cost": 430000,
+          "days": 82,
+          "upkeep": 82000,
+          "staff": 1,
+          "lifespan": 20,
+          "effects": [
+            {
+              "channel": "attendance.demand",
+              "amount": 0.0075
+            }
+          ]
+        },
+        {
+          "name": "Smart evacuation",
+          "cost": 665000,
+          "days": 90,
+          "upkeep": 128500,
+          "staff": 1,
+          "lifespan": 20,
+          "effects": [
+            {
+              "channel": "attendance.demand",
+              "amount": 0.0078
+            }
+          ]
+        },
+        {
+          "name": "Best-in-class fire safety",
+          "cost": 1050000,
+          "days": 98,
+          "upkeep": 202000,
+          "staff": 1,
+          "lifespan": 20,
+          "effects": [
+            {
+              "channel": "attendance.demand",
+              "amount": 0.008
             }
           ]
         }
@@ -974,31 +3588,149 @@
       "category": "safety",
       "about": "Fences, gates and separate entrances to keep home and away supporters apart.",
       "start": [
-        2,
-        2,
-        1,
-        0
+        7,
+        5,
+        3,
+        1
       ],
       "levels": [
         {
+          "name": "Rope line",
+          "cost": 15000,
+          "days": 20,
+          "upkeep": 1000,
+          "staff": 0,
+          "lifespan": 25,
+          "effects": [
+            {
+              "channel": "attendance.demand",
+              "amount": 0.0019
+            }
+          ]
+        },
+        {
+          "name": "Fenced away pen",
+          "cost": 23000,
+          "days": 25,
+          "upkeep": 2500,
+          "staff": 0,
+          "lifespan": 25,
+          "effects": [
+            {
+              "channel": "attendance.demand",
+              "amount": 0.0034
+            }
+          ]
+        },
+        {
           "name": "Away section",
-          "cost": 100000,
+          "cost": 36000,
           "days": 30,
           "upkeep": 5000,
           "staff": 0,
-          "lifespan": 25
+          "lifespan": 25,
+          "effects": [
+            {
+              "channel": "attendance.demand",
+              "amount": 0.0046
+            }
+          ]
         },
         {
-          "name": "Separate entrances and concourse",
-          "cost": 300000,
-          "days": 45,
-          "upkeep": 12000,
+          "name": "Away turnstiles",
+          "cost": 56000,
+          "days": 35,
+          "upkeep": 9000,
           "staff": 1,
           "lifespan": 25,
           "effects": [
             {
               "channel": "attendance.demand",
-              "amount": 0.005
+              "amount": 0.0055
+            }
+          ]
+        },
+        {
+          "name": "Separate entrances",
+          "cost": 87000,
+          "days": 40,
+          "upkeep": 15000,
+          "staff": 1,
+          "lifespan": 25,
+          "effects": [
+            {
+              "channel": "attendance.demand",
+              "amount": 0.0062
+            }
+          ]
+        },
+        {
+          "name": "Separate concourse",
+          "cost": 135000,
+          "days": 45,
+          "upkeep": 24500,
+          "staff": 1,
+          "lifespan": 25,
+          "effects": [
+            {
+              "channel": "attendance.demand",
+              "amount": 0.0068
+            }
+          ]
+        },
+        {
+          "name": "Sterile zones",
+          "cost": 210000,
+          "days": 50,
+          "upkeep": 39500,
+          "staff": 1,
+          "lifespan": 25,
+          "effects": [
+            {
+              "channel": "attendance.demand",
+              "amount": 0.0072
+            }
+          ]
+        },
+        {
+          "name": "Managed approach routes",
+          "cost": 320000,
+          "days": 55,
+          "upkeep": 61500,
+          "staff": 2,
+          "lifespan": 25,
+          "effects": [
+            {
+              "channel": "attendance.demand",
+              "amount": 0.0075
+            }
+          ]
+        },
+        {
+          "name": "Fully segregated away end",
+          "cost": 500000,
+          "days": 60,
+          "upkeep": 96500,
+          "staff": 2,
+          "lifespan": 25,
+          "effects": [
+            {
+              "channel": "attendance.demand",
+              "amount": 0.0078
+            }
+          ]
+        },
+        {
+          "name": "Dynamic segregation",
+          "cost": 775000,
+          "days": 65,
+          "upkeep": 151000,
+          "staff": 2,
+          "lifespan": 25,
+          "effects": [
+            {
+              "channel": "attendance.demand",
+              "amount": 0.008
             }
           ]
         }
@@ -1010,51 +3742,149 @@
       "category": "supporters",
       "about": "Enough of them, and clean, so nobody misses the second half queueing.",
       "start": [
+        7,
+        5,
         3,
-        2,
-        1,
-        1
+        2
       ],
       "levels": [
         {
-          "name": "Basic blocks",
-          "cost": 100000,
-          "days": 30,
-          "upkeep": 10000,
+          "name": "Portable toilets",
+          "cost": 15000,
+          "days": 20,
+          "upkeep": 1000,
           "staff": 1,
           "lifespan": 25,
           "effects": [
             {
               "channel": "attendance.demand",
-              "amount": 0.005
+              "amount": 0.006
             }
           ]
         },
         {
-          "name": "Modern facilities",
-          "cost": 400000,
-          "days": 45,
-          "upkeep": 25000,
+          "name": "Basic blocks",
+          "cost": 23000,
+          "days": 25,
+          "upkeep": 2500,
           "staff": 2,
           "lifespan": 25,
           "effects": [
             {
               "channel": "attendance.demand",
-              "amount": 0.01
+              "amount": 0.0107
             }
           ]
         },
         {
-          "name": "Plentiful, every concourse",
-          "cost": 1000000,
-          "days": 60,
-          "upkeep": 50000,
+          "name": "Blocks in each stand",
+          "cost": 36000,
+          "days": 30,
+          "upkeep": 5000,
+          "staff": 2,
+          "lifespan": 25,
+          "effects": [
+            {
+              "channel": "attendance.demand",
+              "amount": 0.0144
+            }
+          ]
+        },
+        {
+          "name": "Refurbished toilets",
+          "cost": 56000,
+          "days": 35,
+          "upkeep": 9000,
+          "staff": 3,
+          "lifespan": 25,
+          "effects": [
+            {
+              "channel": "attendance.demand",
+              "amount": 0.0172
+            }
+          ]
+        },
+        {
+          "name": "Modern toilets",
+          "cost": 87000,
+          "days": 40,
+          "upkeep": 15000,
+          "staff": 3,
+          "lifespan": 25,
+          "effects": [
+            {
+              "channel": "attendance.demand",
+              "amount": 0.0194
+            }
+          ]
+        },
+        {
+          "name": "More toilets for women",
+          "cost": 135000,
+          "days": 45,
+          "upkeep": 24500,
           "staff": 4,
           "lifespan": 25,
           "effects": [
             {
               "channel": "attendance.demand",
-              "amount": 0.02
+              "amount": 0.0212
+            }
+          ]
+        },
+        {
+          "name": "Toilets on every concourse",
+          "cost": 210000,
+          "days": 50,
+          "upkeep": 39500,
+          "staff": 4,
+          "lifespan": 25,
+          "effects": [
+            {
+              "channel": "attendance.demand",
+              "amount": 0.0225
+            }
+          ]
+        },
+        {
+          "name": "Plentiful and clean",
+          "cost": 320000,
+          "days": 55,
+          "upkeep": 61500,
+          "staff": 5,
+          "lifespan": 25,
+          "effects": [
+            {
+              "channel": "attendance.demand",
+              "amount": 0.0235
+            }
+          ]
+        },
+        {
+          "name": "Smart-queue toilets",
+          "cost": 500000,
+          "days": 60,
+          "upkeep": 96500,
+          "staff": 5,
+          "lifespan": 25,
+          "effects": [
+            {
+              "channel": "attendance.demand",
+              "amount": 0.0244
+            }
+          ]
+        },
+        {
+          "name": "Hotel-standard toilets",
+          "cost": 775000,
+          "days": 65,
+          "upkeep": 151000,
+          "staff": 6,
+          "lifespan": 25,
+          "effects": [
+            {
+              "channel": "attendance.demand",
+              "amount": 0.025
             }
           ]
         }
@@ -1066,46 +3896,90 @@
       "category": "supporters",
       "about": "Kiosks and bars on the concourses: the biggest match-day spend after tickets.",
       "start": [
+        7,
+        5,
         3,
-        2,
-        1,
-        1
+        2
       ],
       "levels": [
         {
-          "name": "Kiosks",
-          "cost": 150000,
-          "days": 30,
-          "upkeep": 15000,
-          "staff": 6,
+          "name": "Burger van",
+          "cost": 20000,
+          "days": 20,
+          "upkeep": 1500,
+          "staff": 4,
           "lifespan": 15,
           "effects": [
             {
               "channel": "commercial.matchday",
-              "amount": 0.02
+              "amount": 0.0217
+            },
+            {
+              "channel": "attendance.demand",
+              "amount": 0.0014
             }
           ]
         },
         {
-          "name": "Concourse bars",
-          "cost": 500000,
-          "days": 45,
-          "upkeep": 35000,
+          "name": "Tea bar",
+          "cost": 31000,
+          "days": 25,
+          "upkeep": 3500,
+          "staff": 8,
+          "lifespan": 15,
+          "effects": [
+            {
+              "channel": "commercial.matchday",
+              "amount": 0.0386
+            },
+            {
+              "channel": "attendance.demand",
+              "amount": 0.0026
+            }
+          ]
+        },
+        {
+          "name": "Kiosks",
+          "cost": 48000,
+          "days": 30,
+          "upkeep": 7000,
           "staff": 12,
           "lifespan": 15,
           "effects": [
             {
               "channel": "commercial.matchday",
-              "amount": 0.04
+              "amount": 0.0517
+            },
+            {
+              "channel": "attendance.demand",
+              "amount": 0.0034
             }
           ]
         },
         {
-          "name": "Food halls",
-          "cost": 1500000,
-          "days": 75,
-          "upkeep": 80000,
-          "staff": 25,
+          "name": "Kiosks in every stand",
+          "cost": 74000,
+          "days": 35,
+          "upkeep": 12000,
+          "staff": 16,
+          "lifespan": 15,
+          "effects": [
+            {
+              "channel": "commercial.matchday",
+              "amount": 0.062
+            },
+            {
+              "channel": "attendance.demand",
+              "amount": 0.0041
+            }
+          ]
+        },
+        {
+          "name": "Concourse bars",
+          "cost": 115000,
+          "days": 40,
+          "upkeep": 20000,
+          "staff": 20,
           "lifespan": 15,
           "effects": [
             {
@@ -1114,7 +3988,97 @@
             },
             {
               "channel": "attendance.demand",
-              "amount": 0.005
+              "amount": 0.0047
+            }
+          ]
+        },
+        {
+          "name": "Branded outlets",
+          "cost": 180000,
+          "days": 45,
+          "upkeep": 33000,
+          "staff": 24,
+          "lifespan": 15,
+          "effects": [
+            {
+              "channel": "commercial.matchday",
+              "amount": 0.0762
+            },
+            {
+              "channel": "attendance.demand",
+              "amount": 0.0051
+            }
+          ]
+        },
+        {
+          "name": "Food court",
+          "cost": 275000,
+          "days": 50,
+          "upkeep": 52000,
+          "staff": 28,
+          "lifespan": 15,
+          "effects": [
+            {
+              "channel": "commercial.matchday",
+              "amount": 0.081
+            },
+            {
+              "channel": "attendance.demand",
+              "amount": 0.0054
+            }
+          ]
+        },
+        {
+          "name": "Food halls",
+          "cost": 430000,
+          "days": 55,
+          "upkeep": 82000,
+          "staff": 32,
+          "lifespan": 15,
+          "effects": [
+            {
+              "channel": "commercial.matchday",
+              "amount": 0.0848
+            },
+            {
+              "channel": "attendance.demand",
+              "amount": 0.0057
+            }
+          ]
+        },
+        {
+          "name": "Local food market",
+          "cost": 665000,
+          "days": 60,
+          "upkeep": 128500,
+          "staff": 36,
+          "lifespan": 15,
+          "effects": [
+            {
+              "channel": "commercial.matchday",
+              "amount": 0.0877
+            },
+            {
+              "channel": "attendance.demand",
+              "amount": 0.0058
+            }
+          ]
+        },
+        {
+          "name": "Destination food and drink",
+          "cost": 1050000,
+          "days": 65,
+          "upkeep": 202000,
+          "staff": 40,
+          "lifespan": 15,
+          "effects": [
+            {
+              "channel": "commercial.matchday",
+              "amount": 0.09
+            },
+            {
+              "channel": "attendance.demand",
+              "amount": 0.006
             }
           ]
         }
@@ -1126,27 +4090,189 @@
       "category": "supporters",
       "about": "A section with family tickets, activities and its own entrance.",
       "start": [
-        1,
-        1,
-        1,
-        0
+        6,
+        4,
+        2,
+        1
       ],
       "levels": [
         {
-          "name": "Family stand section",
-          "cost": 120000,
+          "name": "Kids' corner",
+          "cost": 10000,
+          "days": 20,
+          "upkeep": 500,
+          "staff": 1,
+          "lifespan": 20,
+          "effects": [
+            {
+              "channel": "attendance.demand",
+              "amount": 0.0036
+            },
+            {
+              "channel": "community.engagement",
+              "amount": 0.0072
+            }
+          ]
+        },
+        {
+          "name": "Family enclosure",
+          "cost": 16000,
+          "days": 25,
+          "upkeep": 2000,
+          "staff": 1,
+          "lifespan": 20,
+          "effects": [
+            {
+              "channel": "attendance.demand",
+              "amount": 0.0064
+            },
+            {
+              "channel": "community.engagement",
+              "amount": 0.0129
+            }
+          ]
+        },
+        {
+          "name": "Family section",
+          "cost": 24000,
           "days": 30,
-          "upkeep": 8000,
+          "upkeep": 3500,
           "staff": 2,
           "lifespan": 20,
           "effects": [
             {
               "channel": "attendance.demand",
-              "amount": 0.01
+              "amount": 0.0086
             },
             {
               "channel": "community.engagement",
-              "amount": 0.02
+              "amount": 0.0172
+            }
+          ]
+        },
+        {
+          "name": "Family stand section",
+          "cost": 37000,
+          "days": 35,
+          "upkeep": 6000,
+          "staff": 2,
+          "lifespan": 20,
+          "effects": [
+            {
+              "channel": "attendance.demand",
+              "amount": 0.0103
+            },
+            {
+              "channel": "community.engagement",
+              "amount": 0.0207
+            }
+          ]
+        },
+        {
+          "name": "Family zone with games",
+          "cost": 58000,
+          "days": 40,
+          "upkeep": 10000,
+          "staff": 3,
+          "lifespan": 20,
+          "effects": [
+            {
+              "channel": "attendance.demand",
+              "amount": 0.0117
+            },
+            {
+              "channel": "community.engagement",
+              "amount": 0.0233
+            }
+          ]
+        },
+        {
+          "name": "Family entrance",
+          "cost": 89000,
+          "days": 45,
+          "upkeep": 16500,
+          "staff": 3,
+          "lifespan": 20,
+          "effects": [
+            {
+              "channel": "attendance.demand",
+              "amount": 0.0127
+            },
+            {
+              "channel": "community.engagement",
+              "amount": 0.0254
+            }
+          ]
+        },
+        {
+          "name": "Family stand",
+          "cost": 140000,
+          "days": 50,
+          "upkeep": 26000,
+          "staff": 4,
+          "lifespan": 20,
+          "effects": [
+            {
+              "channel": "attendance.demand",
+              "amount": 0.0135
+            },
+            {
+              "channel": "community.engagement",
+              "amount": 0.027
+            }
+          ]
+        },
+        {
+          "name": "Family fan park",
+          "cost": 215000,
+          "days": 55,
+          "upkeep": 41000,
+          "staff": 4,
+          "lifespan": 20,
+          "effects": [
+            {
+              "channel": "attendance.demand",
+              "amount": 0.0141
+            },
+            {
+              "channel": "community.engagement",
+              "amount": 0.0283
+            }
+          ]
+        },
+        {
+          "name": "Family club and crèche",
+          "cost": 335000,
+          "days": 60,
+          "upkeep": 64500,
+          "staff": 5,
+          "lifespan": 20,
+          "effects": [
+            {
+              "channel": "attendance.demand",
+              "amount": 0.0146
+            },
+            {
+              "channel": "community.engagement",
+              "amount": 0.0292
+            }
+          ]
+        },
+        {
+          "name": "Family destination",
+          "cost": 515000,
+          "days": 65,
+          "upkeep": 100500,
+          "staff": 5,
+          "lifespan": 20,
+          "effects": [
+            {
+              "channel": "attendance.demand",
+              "amount": 0.015
+            },
+            {
+              "channel": "community.engagement",
+              "amount": 0.03
             }
           ]
         }
@@ -1158,29 +4284,87 @@
       "category": "supporters",
       "about": "Ramps, lifts, accessible toilets and a Changing Places room.",
       "start": [
-        2,
-        1,
-        1,
-        0
+        7,
+        5,
+        3,
+        1
       ],
       "levels": [
         {
-          "name": "Ramps and accessible toilets",
-          "cost": 150000,
-          "days": 45,
-          "upkeep": 6000,
+          "name": "Wheelchair spaces",
+          "cost": 15000,
+          "days": 30,
+          "upkeep": 1000,
           "staff": 0,
           "lifespan": 25,
           "effects": [
             {
               "channel": "attendance.demand",
-              "amount": 0.005
+              "amount": 0.0029
+            },
+            {
+              "channel": "community.engagement",
+              "amount": 0.0036
             }
           ]
         },
         {
-          "name": "Lifts and Changing Places",
-          "cost": 500000,
+          "name": "Ramps",
+          "cost": 23000,
+          "days": 38,
+          "upkeep": 2500,
+          "staff": 0,
+          "lifespan": 25,
+          "effects": [
+            {
+              "channel": "attendance.demand",
+              "amount": 0.0051
+            },
+            {
+              "channel": "community.engagement",
+              "amount": 0.0064
+            }
+          ]
+        },
+        {
+          "name": "Accessible toilets",
+          "cost": 36000,
+          "days": 45,
+          "upkeep": 5000,
+          "staff": 0,
+          "lifespan": 25,
+          "effects": [
+            {
+              "channel": "attendance.demand",
+              "amount": 0.0069
+            },
+            {
+              "channel": "community.engagement",
+              "amount": 0.0086
+            }
+          ]
+        },
+        {
+          "name": "Accessible platforms",
+          "cost": 56000,
+          "days": 52,
+          "upkeep": 9000,
+          "staff": 1,
+          "lifespan": 25,
+          "effects": [
+            {
+              "channel": "attendance.demand",
+              "amount": 0.0083
+            },
+            {
+              "channel": "community.engagement",
+              "amount": 0.0103
+            }
+          ]
+        },
+        {
+          "name": "Lifts",
+          "cost": 87000,
           "days": 60,
           "upkeep": 15000,
           "staff": 1,
@@ -1188,11 +4372,101 @@
           "effects": [
             {
               "channel": "attendance.demand",
-              "amount": 0.01
+              "amount": 0.0093
             },
             {
               "channel": "community.engagement",
-              "amount": 0.01
+              "amount": 0.0117
+            }
+          ]
+        },
+        {
+          "name": "Audio commentary",
+          "cost": 135000,
+          "days": 68,
+          "upkeep": 24500,
+          "staff": 1,
+          "lifespan": 25,
+          "effects": [
+            {
+              "channel": "attendance.demand",
+              "amount": 0.0102
+            },
+            {
+              "channel": "community.engagement",
+              "amount": 0.0127
+            }
+          ]
+        },
+        {
+          "name": "Changing Places",
+          "cost": 210000,
+          "days": 75,
+          "upkeep": 39500,
+          "staff": 1,
+          "lifespan": 25,
+          "effects": [
+            {
+              "channel": "attendance.demand",
+              "amount": 0.0108
+            },
+            {
+              "channel": "community.engagement",
+              "amount": 0.0135
+            }
+          ]
+        },
+        {
+          "name": "Sensory room",
+          "cost": 320000,
+          "days": 82,
+          "upkeep": 61500,
+          "staff": 2,
+          "lifespan": 25,
+          "effects": [
+            {
+              "channel": "attendance.demand",
+              "amount": 0.0113
+            },
+            {
+              "channel": "community.engagement",
+              "amount": 0.0141
+            }
+          ]
+        },
+        {
+          "name": "Accessible throughout",
+          "cost": 500000,
+          "days": 90,
+          "upkeep": 96500,
+          "staff": 2,
+          "lifespan": 25,
+          "effects": [
+            {
+              "channel": "attendance.demand",
+              "amount": 0.0117
+            },
+            {
+              "channel": "community.engagement",
+              "amount": 0.0146
+            }
+          ]
+        },
+        {
+          "name": "Beacon of accessibility",
+          "cost": 775000,
+          "days": 98,
+          "upkeep": 151000,
+          "staff": 2,
+          "lifespan": 25,
+          "effects": [
+            {
+              "channel": "attendance.demand",
+              "amount": 0.012
+            },
+            {
+              "channel": "community.engagement",
+              "amount": 0.015
             }
           ]
         }
@@ -1204,36 +4478,180 @@
       "category": "supporters",
       "about": "A bar for members before and after the game.",
       "start": [
-        1,
-        1,
-        1,
+        6,
+        4,
+        2,
         1
       ],
       "levels": [
         {
+          "name": "Room behind the stand",
+          "cost": 25000,
+          "days": 30,
+          "upkeep": 2000,
+          "staff": 2,
+          "lifespan": 25,
+          "effects": [
+            {
+              "channel": "commercial.matchday",
+              "amount": 0.0048
+            },
+            {
+              "channel": "attendance.atmosphere",
+              "amount": 0.006
+            }
+          ]
+        },
+        {
           "name": "Supporters' bar",
-          "cost": 250000,
+          "cost": 39000,
+          "days": 38,
+          "upkeep": 4500,
+          "staff": 3,
+          "lifespan": 25,
+          "effects": [
+            {
+              "channel": "commercial.matchday",
+              "amount": 0.0086
+            },
+            {
+              "channel": "attendance.atmosphere",
+              "amount": 0.0107
+            }
+          ]
+        },
+        {
+          "name": "Members' bar",
+          "cost": 60000,
           "days": 45,
-          "upkeep": 20000,
+          "upkeep": 8500,
           "staff": 4,
           "lifespan": 25,
           "effects": [
             {
               "channel": "commercial.matchday",
-              "amount": 0.01
+              "amount": 0.0115
             },
             {
               "channel": "attendance.atmosphere",
-              "amount": 0.01
+              "amount": 0.0144
             }
           ]
         },
         {
           "name": "Supporters' lounge",
-          "cost": 800000,
+          "cost": 93000,
+          "days": 52,
+          "upkeep": 15000,
+          "staff": 5,
+          "lifespan": 25,
+          "effects": [
+            {
+              "channel": "commercial.matchday",
+              "amount": 0.0138
+            },
+            {
+              "channel": "attendance.atmosphere",
+              "amount": 0.0172
+            }
+          ]
+        },
+        {
+          "name": "Bar with a big screen",
+          "cost": 145000,
           "days": 60,
-          "upkeep": 45000,
+          "upkeep": 25500,
+          "staff": 6,
+          "lifespan": 25,
+          "effects": [
+            {
+              "channel": "commercial.matchday",
+              "amount": 0.0155
+            },
+            {
+              "channel": "attendance.atmosphere",
+              "amount": 0.0194
+            }
+          ]
+        },
+        {
+          "name": "Supporters' club",
+          "cost": 225000,
+          "days": 68,
+          "upkeep": 41000,
           "staff": 8,
+          "lifespan": 25,
+          "effects": [
+            {
+              "channel": "commercial.matchday",
+              "amount": 0.0169
+            },
+            {
+              "channel": "attendance.atmosphere",
+              "amount": 0.0212
+            }
+          ]
+        },
+        {
+          "name": "Fan bar and stage",
+          "cost": 345000,
+          "days": 75,
+          "upkeep": 65000,
+          "staff": 9,
+          "lifespan": 25,
+          "effects": [
+            {
+              "channel": "commercial.matchday",
+              "amount": 0.018
+            },
+            {
+              "channel": "attendance.atmosphere",
+              "amount": 0.0225
+            }
+          ]
+        },
+        {
+          "name": "Fan zone",
+          "cost": 535000,
+          "days": 82,
+          "upkeep": 102500,
+          "staff": 10,
+          "lifespan": 25,
+          "effects": [
+            {
+              "channel": "commercial.matchday",
+              "amount": 0.0188
+            },
+            {
+              "channel": "attendance.atmosphere",
+              "amount": 0.0235
+            }
+          ]
+        },
+        {
+          "name": "Fan village bar",
+          "cost": 835000,
+          "days": 90,
+          "upkeep": 161000,
+          "staff": 11,
+          "lifespan": 25,
+          "effects": [
+            {
+              "channel": "commercial.matchday",
+              "amount": 0.0195
+            },
+            {
+              "channel": "attendance.atmosphere",
+              "amount": 0.0244
+            }
+          ]
+        },
+        {
+          "name": "Supporters' hall",
+          "cost": 1300000,
+          "days": 98,
+          "upkeep": 252000,
+          "staff": 12,
           "lifespan": 25,
           "effects": [
             {
@@ -1242,7 +4660,7 @@
             },
             {
               "channel": "attendance.atmosphere",
-              "amount": 0.02
+              "amount": 0.025
             }
           ]
         }
@@ -1254,33 +4672,195 @@
       "category": "supporters",
       "about": "Tickets on phones, with a ticket office for everyone else.",
       "start": [
-        1,
-        1,
-        0,
-        0
+        7,
+        5,
+        3,
+        1
       ],
       "levels": [
         {
-          "name": "Online and mobile tickets",
-          "cost": 120000,
-          "days": 30,
-          "upkeep": 20000,
+          "name": "Cash on the gate",
+          "cost": 10000,
+          "days": 20,
+          "upkeep": 500,
           "staff": 1,
+          "lifespan": 8,
+          "effects": [
+            {
+              "channel": "commercial.matchday",
+              "amount": 0.0036
+            },
+            {
+              "channel": "attendance.demand",
+              "amount": 0.0019
+            }
+          ]
+        },
+        {
+          "name": "Ticket office",
+          "cost": 16000,
+          "days": 25,
+          "upkeep": 2000,
+          "staff": 1,
+          "lifespan": 8,
+          "effects": [
+            {
+              "channel": "commercial.matchday",
+              "amount": 0.0064
+            },
+            {
+              "channel": "attendance.demand",
+              "amount": 0.0034
+            }
+          ]
+        },
+        {
+          "name": "Phone booking",
+          "cost": 24000,
+          "days": 30,
+          "upkeep": 3500,
+          "staff": 2,
+          "lifespan": 8,
+          "effects": [
+            {
+              "channel": "commercial.matchday",
+              "amount": 0.0086
+            },
+            {
+              "channel": "attendance.demand",
+              "amount": 0.0046
+            }
+          ]
+        },
+        {
+          "name": "Online booking",
+          "cost": 37000,
+          "days": 35,
+          "upkeep": 6000,
+          "staff": 2,
+          "lifespan": 8,
+          "effects": [
+            {
+              "channel": "commercial.matchday",
+              "amount": 0.0103
+            },
+            {
+              "channel": "attendance.demand",
+              "amount": 0.0055
+            }
+          ]
+        },
+        {
+          "name": "Print-at-home tickets",
+          "cost": 58000,
+          "days": 40,
+          "upkeep": 10000,
+          "staff": 2,
+          "lifespan": 8,
+          "effects": [
+            {
+              "channel": "commercial.matchday",
+              "amount": 0.0117
+            },
+            {
+              "channel": "attendance.demand",
+              "amount": 0.0062
+            }
+          ]
+        },
+        {
+          "name": "Mobile tickets",
+          "cost": 89000,
+          "days": 45,
+          "upkeep": 16500,
+          "staff": 3,
           "lifespan": 8,
           "requires": [
             {
               "key": "turnstiles",
-              "level": 2
+              "level": 4
             }
           ],
           "effects": [
             {
               "channel": "commercial.matchday",
-              "amount": 0.01
+              "amount": 0.0127
             },
             {
               "channel": "attendance.demand",
-              "amount": 0.005
+              "amount": 0.0068
+            }
+          ]
+        },
+        {
+          "name": "Season cards on phones",
+          "cost": 140000,
+          "days": 50,
+          "upkeep": 26000,
+          "staff": 3,
+          "lifespan": 8,
+          "effects": [
+            {
+              "channel": "commercial.matchday",
+              "amount": 0.0135
+            },
+            {
+              "channel": "attendance.demand",
+              "amount": 0.0072
+            }
+          ]
+        },
+        {
+          "name": "Dynamic pricing",
+          "cost": 215000,
+          "days": 55,
+          "upkeep": 41000,
+          "staff": 3,
+          "lifespan": 8,
+          "effects": [
+            {
+              "channel": "commercial.matchday",
+              "amount": 0.0141
+            },
+            {
+              "channel": "attendance.demand",
+              "amount": 0.0075
+            }
+          ]
+        },
+        {
+          "name": "Resale exchange",
+          "cost": 335000,
+          "days": 60,
+          "upkeep": 64500,
+          "staff": 4,
+          "lifespan": 8,
+          "effects": [
+            {
+              "channel": "commercial.matchday",
+              "amount": 0.0146
+            },
+            {
+              "channel": "attendance.demand",
+              "amount": 0.0078
+            }
+          ]
+        },
+        {
+          "name": "Seamless ticketing",
+          "cost": 515000,
+          "days": 65,
+          "upkeep": 100500,
+          "staff": 4,
+          "lifespan": 8,
+          "effects": [
+            {
+              "channel": "commercial.matchday",
+              "amount": 0.015
+            },
+            {
+              "channel": "attendance.demand",
+              "amount": 0.008
             }
           ]
         }
@@ -1292,41 +4872,189 @@
       "category": "supporters",
       "about": "Free Wi-Fi in every stand, and the app that goes with it.",
       "start": [
+        6,
+        3,
         1,
-        0,
-        0,
         0
       ],
       "levels": [
         {
-          "name": "Concourse Wi-Fi",
-          "cost": 300000,
+          "name": "Office Wi-Fi",
+          "cost": 20000,
+          "days": 20,
+          "upkeep": 1500,
+          "staff": 0,
+          "lifespan": 8,
+          "effects": [
+            {
+              "channel": "commercial.matchday",
+              "amount": 0.006
+            },
+            {
+              "channel": "attendance.demand",
+              "amount": 0.0014
+            }
+          ]
+        },
+        {
+          "name": "Press-box Wi-Fi",
+          "cost": 31000,
+          "days": 25,
+          "upkeep": 3500,
+          "staff": 0,
+          "lifespan": 8,
+          "effects": [
+            {
+              "channel": "commercial.matchday",
+              "amount": 0.0107
+            },
+            {
+              "channel": "attendance.demand",
+              "amount": 0.0026
+            }
+          ]
+        },
+        {
+          "name": "Bar Wi-Fi",
+          "cost": 48000,
           "days": 30,
-          "upkeep": 30000,
+          "upkeep": 7000,
           "staff": 1,
           "lifespan": 8,
           "effects": [
             {
               "channel": "commercial.matchday",
-              "amount": 0.01
+              "amount": 0.0144
+            },
+            {
+              "channel": "attendance.demand",
+              "amount": 0.0034
             }
           ]
         },
         {
-          "name": "Every seat",
-          "cost": 1000000,
+          "name": "Concourse Wi-Fi",
+          "cost": 74000,
+          "days": 35,
+          "upkeep": 12000,
+          "staff": 1,
+          "lifespan": 8,
+          "effects": [
+            {
+              "channel": "commercial.matchday",
+              "amount": 0.0172
+            },
+            {
+              "channel": "attendance.demand",
+              "amount": 0.0041
+            }
+          ]
+        },
+        {
+          "name": "Wi-Fi in two stands",
+          "cost": 115000,
+          "days": 40,
+          "upkeep": 20000,
+          "staff": 1,
+          "lifespan": 8,
+          "effects": [
+            {
+              "channel": "commercial.matchday",
+              "amount": 0.0194
+            },
+            {
+              "channel": "attendance.demand",
+              "amount": 0.0047
+            }
+          ]
+        },
+        {
+          "name": "Wi-Fi in every stand",
+          "cost": 180000,
           "days": 45,
-          "upkeep": 70000,
+          "upkeep": 33000,
           "staff": 2,
           "lifespan": 8,
           "effects": [
             {
               "channel": "commercial.matchday",
-              "amount": 0.02
+              "amount": 0.0212
             },
             {
               "channel": "attendance.demand",
-              "amount": 0.005
+              "amount": 0.0051
+            }
+          ]
+        },
+        {
+          "name": "Every seat",
+          "cost": 275000,
+          "days": 50,
+          "upkeep": 52000,
+          "staff": 2,
+          "lifespan": 8,
+          "effects": [
+            {
+              "channel": "commercial.matchday",
+              "amount": 0.0225
+            },
+            {
+              "channel": "attendance.demand",
+              "amount": 0.0054
+            }
+          ]
+        },
+        {
+          "name": "Club app",
+          "cost": 430000,
+          "days": 55,
+          "upkeep": 82000,
+          "staff": 2,
+          "lifespan": 8,
+          "effects": [
+            {
+              "channel": "commercial.matchday",
+              "amount": 0.0235
+            },
+            {
+              "channel": "attendance.demand",
+              "amount": 0.0057
+            }
+          ]
+        },
+        {
+          "name": "In-seat ordering",
+          "cost": 665000,
+          "days": 60,
+          "upkeep": 128500,
+          "staff": 3,
+          "lifespan": 8,
+          "effects": [
+            {
+              "channel": "commercial.matchday",
+              "amount": 0.0244
+            },
+            {
+              "channel": "attendance.demand",
+              "amount": 0.0058
+            }
+          ]
+        },
+        {
+          "name": "Connected stadium",
+          "cost": 1050000,
+          "days": 65,
+          "upkeep": 202000,
+          "staff": 3,
+          "lifespan": 8,
+          "effects": [
+            {
+              "channel": "commercial.matchday",
+              "amount": 0.025
+            },
+            {
+              "channel": "attendance.demand",
+              "amount": 0.006
             }
           ]
         }
@@ -1338,37 +5066,149 @@
       "category": "supporters",
       "about": "The announcer, the music, and the score for everyone to see.",
       "start": [
-        2,
-        2,
-        1,
-        1
+        7,
+        5,
+        3,
+        2
       ],
       "levels": [
         {
-          "name": "Tannoy and scoreboard",
-          "cost": 60000,
-          "days": 20,
-          "upkeep": 4000,
+          "name": "Loudhailer",
+          "cost": 8000,
+          "days": 15,
+          "upkeep": 500,
           "staff": 1,
           "lifespan": 20,
           "effects": [
             {
               "channel": "attendance.atmosphere",
-              "amount": 0.01
+              "amount": 0.0072
+            }
+          ]
+        },
+        {
+          "name": "Tannoy",
+          "cost": 12000,
+          "days": 19,
+          "upkeep": 1500,
+          "staff": 1,
+          "lifespan": 20,
+          "effects": [
+            {
+              "channel": "attendance.atmosphere",
+              "amount": 0.0129
+            }
+          ]
+        },
+        {
+          "name": "Tannoy and scoreboard",
+          "cost": 19000,
+          "days": 22,
+          "upkeep": 2500,
+          "staff": 1,
+          "lifespan": 20,
+          "effects": [
+            {
+              "channel": "attendance.atmosphere",
+              "amount": 0.0172
+            }
+          ]
+        },
+        {
+          "name": "Electronic scoreboard",
+          "cost": 30000,
+          "days": 26,
+          "upkeep": 5000,
+          "staff": 2,
+          "lifespan": 20,
+          "effects": [
+            {
+              "channel": "attendance.atmosphere",
+              "amount": 0.0207
+            }
+          ]
+        },
+        {
+          "name": "Sound system",
+          "cost": 46000,
+          "days": 30,
+          "upkeep": 8000,
+          "staff": 2,
+          "lifespan": 20,
+          "effects": [
+            {
+              "channel": "attendance.atmosphere",
+              "amount": 0.0233
             }
           ]
         },
         {
           "name": "Stadium sound system",
-          "cost": 250000,
-          "days": 30,
-          "upkeep": 10000,
-          "staff": 1,
+          "cost": 72000,
+          "days": 34,
+          "upkeep": 13000,
+          "staff": 2,
           "lifespan": 20,
           "effects": [
             {
               "channel": "attendance.atmosphere",
-              "amount": 0.02
+              "amount": 0.0254
+            }
+          ]
+        },
+        {
+          "name": "Scoreboard with replays",
+          "cost": 110000,
+          "days": 38,
+          "upkeep": 21000,
+          "staff": 2,
+          "lifespan": 20,
+          "effects": [
+            {
+              "channel": "attendance.atmosphere",
+              "amount": 0.027
+            }
+          ]
+        },
+        {
+          "name": "Light show",
+          "cost": 170000,
+          "days": 41,
+          "upkeep": 32500,
+          "staff": 3,
+          "lifespan": 20,
+          "effects": [
+            {
+              "channel": "attendance.atmosphere",
+              "amount": 0.0283
+            }
+          ]
+        },
+        {
+          "name": "Immersive sound and light",
+          "cost": 265000,
+          "days": 45,
+          "upkeep": 51000,
+          "staff": 3,
+          "lifespan": 20,
+          "effects": [
+            {
+              "channel": "attendance.atmosphere",
+              "amount": 0.0292
+            }
+          ]
+        },
+        {
+          "name": "Show-stopping presentation",
+          "cost": 415000,
+          "days": 49,
+          "upkeep": 80500,
+          "staff": 3,
+          "lifespan": 20,
+          "effects": [
+            {
+              "channel": "attendance.atmosphere",
+              "amount": 0.03
             }
           ]
         }
@@ -1380,51 +5220,149 @@
       "category": "corporate",
       "about": "Where directors, sponsors and guests are looked after on match days.",
       "start": [
+        7,
+        5,
         3,
-        2,
-        1,
-        0
+        1
       ],
       "levels": [
         {
-          "name": "Directors' lounge",
-          "cost": 300000,
-          "days": 45,
-          "upkeep": 20000,
-          "staff": 3,
+          "name": "Boardroom",
+          "cost": 40000,
+          "days": 30,
+          "upkeep": 3000,
+          "staff": 2,
           "lifespan": 25,
           "effects": [
             {
               "channel": "commercial.hospitality",
-              "amount": 0.03
+              "amount": 0.0289
+            }
+          ]
+        },
+        {
+          "name": "Directors' lounge",
+          "cost": 62000,
+          "days": 38,
+          "upkeep": 7000,
+          "staff": 4,
+          "lifespan": 25,
+          "effects": [
+            {
+              "channel": "commercial.hospitality",
+              "amount": 0.0514
+            }
+          ]
+        },
+        {
+          "name": "Directors' and guests' lounge",
+          "cost": 96000,
+          "days": 45,
+          "upkeep": 14000,
+          "staff": 5,
+          "lifespan": 25,
+          "effects": [
+            {
+              "channel": "commercial.hospitality",
+              "amount": 0.069
+            }
+          ]
+        },
+        {
+          "name": "VIP room",
+          "cost": 150000,
+          "days": 52,
+          "upkeep": 24500,
+          "staff": 7,
+          "lifespan": 25,
+          "effects": [
+            {
+              "channel": "commercial.hospitality",
+              "amount": 0.0826
             }
           ]
         },
         {
           "name": "VIP lounge",
-          "cost": 1000000,
+          "cost": 230000,
           "days": 60,
-          "upkeep": 50000,
-          "staff": 6,
+          "upkeep": 40500,
+          "staff": 8,
           "lifespan": 25,
           "effects": [
             {
               "channel": "commercial.hospitality",
-              "amount": 0.06
+              "amount": 0.0933
+            }
+          ]
+        },
+        {
+          "name": "VIP lounge with bar",
+          "cost": 360000,
+          "days": 68,
+          "upkeep": 65500,
+          "staff": 10,
+          "lifespan": 25,
+          "effects": [
+            {
+              "channel": "commercial.hospitality",
+              "amount": 0.1016
+            }
+          ]
+        },
+        {
+          "name": "VIP lounge and dining",
+          "cost": 555000,
+          "days": 75,
+          "upkeep": 104500,
+          "staff": 11,
+          "lifespan": 25,
+          "effects": [
+            {
+              "channel": "commercial.hospitality",
+              "amount": 0.108
+            }
+          ]
+        },
+        {
+          "name": "Premium lounge",
+          "cost": 860000,
+          "days": 82,
+          "upkeep": 164500,
+          "staff": 13,
+          "lifespan": 25,
+          "effects": [
+            {
+              "channel": "commercial.hospitality",
+              "amount": 0.113
             }
           ]
         },
         {
           "name": "Premium club",
-          "cost": 3000000,
-          "days": 120,
-          "upkeep": 120000,
-          "staff": 12,
+          "cost": 1350000,
+          "days": 90,
+          "upkeep": 259000,
+          "staff": 14,
           "lifespan": 25,
           "effects": [
             {
               "channel": "commercial.hospitality",
-              "amount": 0.1
+              "amount": 0.117
+            }
+          ]
+        },
+        {
+          "name": "Platinum club",
+          "cost": 2050000,
+          "days": 98,
+          "upkeep": 402500,
+          "staff": 16,
+          "lifespan": 25,
+          "effects": [
+            {
+              "channel": "commercial.hospitality",
+              "amount": 0.12
             }
           ]
         }
@@ -1436,38 +5374,18 @@
       "category": "corporate",
       "about": "Suites to sell by the match or the season, with food and the best views.",
       "start": [
-        2,
+        6,
+        3,
         1,
-        0,
         0
       ],
       "levels": [
         {
-          "name": "Suites",
-          "cost": 600000,
-          "days": 60,
-          "upkeep": 35000,
-          "staff": 6,
-          "lifespan": 25,
-          "requires": [
-            {
-              "key": "vip-lounge",
-              "level": 1
-            }
-          ],
-          "effects": [
-            {
-              "channel": "commercial.hospitality",
-              "amount": 0.04
-            }
-          ]
-        },
-        {
-          "name": "Suite level",
-          "cost": 2000000,
-          "days": 120,
-          "upkeep": 90000,
-          "staff": 12,
+          "name": "One suite",
+          "cost": 60000,
+          "days": 40,
+          "upkeep": 4000,
+          "staff": 2,
           "lifespan": 25,
           "requires": [
             {
@@ -1478,7 +5396,139 @@
           "effects": [
             {
               "channel": "commercial.hospitality",
-              "amount": 0.08
+              "amount": 0.0241
+            }
+          ]
+        },
+        {
+          "name": "Two suites",
+          "cost": 93000,
+          "days": 50,
+          "upkeep": 10500,
+          "staff": 4,
+          "lifespan": 25,
+          "effects": [
+            {
+              "channel": "commercial.hospitality",
+              "amount": 0.0429
+            }
+          ]
+        },
+        {
+          "name": "A row of suites",
+          "cost": 145000,
+          "days": 60,
+          "upkeep": 21000,
+          "staff": 5,
+          "lifespan": 25,
+          "effects": [
+            {
+              "channel": "commercial.hospitality",
+              "amount": 0.0575
+            }
+          ]
+        },
+        {
+          "name": "Suites with views",
+          "cost": 225000,
+          "days": 70,
+          "upkeep": 36500,
+          "staff": 7,
+          "lifespan": 25,
+          "effects": [
+            {
+              "channel": "commercial.hospitality",
+              "amount": 0.0689
+            }
+          ]
+        },
+        {
+          "name": "Match-day suites",
+          "cost": 345000,
+          "days": 80,
+          "upkeep": 61000,
+          "staff": 8,
+          "lifespan": 25,
+          "effects": [
+            {
+              "channel": "commercial.hospitality",
+              "amount": 0.0777
+            }
+          ]
+        },
+        {
+          "name": "Suite level",
+          "cost": 535000,
+          "days": 90,
+          "upkeep": 98000,
+          "staff": 10,
+          "lifespan": 25,
+          "requires": [
+            {
+              "key": "vip-lounge",
+              "level": 5
+            }
+          ],
+          "effects": [
+            {
+              "channel": "commercial.hospitality",
+              "amount": 0.0846
+            }
+          ]
+        },
+        {
+          "name": "Suite level with dining",
+          "cost": 830000,
+          "days": 100,
+          "upkeep": 156500,
+          "staff": 11,
+          "lifespan": 25,
+          "effects": [
+            {
+              "channel": "commercial.hospitality",
+              "amount": 0.09
+            }
+          ]
+        },
+        {
+          "name": "Exclusive suites",
+          "cost": 1300000,
+          "days": 110,
+          "upkeep": 247500,
+          "staff": 13,
+          "lifespan": 25,
+          "effects": [
+            {
+              "channel": "commercial.hospitality",
+              "amount": 0.0942
+            }
+          ]
+        },
+        {
+          "name": "Pitch-side suites",
+          "cost": 2000000,
+          "days": 120,
+          "upkeep": 387500,
+          "staff": 14,
+          "lifespan": 25,
+          "effects": [
+            {
+              "channel": "commercial.hospitality",
+              "amount": 0.0975
+            }
+          ]
+        },
+        {
+          "name": "Signature suites",
+          "cost": 3100000,
+          "days": 130,
+          "upkeep": 604500,
+          "staff": 16,
+          "lifespan": 25,
+          "effects": [
+            {
+              "channel": "commercial.hospitality",
+              "amount": 0.1
             }
           ]
         }
@@ -1490,36 +5540,180 @@
       "category": "corporate",
       "about": "Open on match days and the rest of the week.",
       "start": [
+        5,
+        3,
         1,
-        1,
-        0,
         0
       ],
       "levels": [
         {
+          "name": "Tea room",
+          "cost": 40000,
+          "days": 30,
+          "upkeep": 3000,
+          "staff": 3,
+          "lifespan": 20,
+          "effects": [
+            {
+              "channel": "commercial.hospitality",
+              "amount": 0.0072
+            },
+            {
+              "channel": "commercial.nonmatchday",
+              "amount": 0.0145
+            }
+          ]
+        },
+        {
+          "name": "Café",
+          "cost": 62000,
+          "days": 38,
+          "upkeep": 7000,
+          "staff": 5,
+          "lifespan": 20,
+          "effects": [
+            {
+              "channel": "commercial.hospitality",
+              "amount": 0.0129
+            },
+            {
+              "channel": "commercial.nonmatchday",
+              "amount": 0.0257
+            }
+          ]
+        },
+        {
+          "name": "Bistro",
+          "cost": 96000,
+          "days": 45,
+          "upkeep": 14000,
+          "staff": 8,
+          "lifespan": 20,
+          "effects": [
+            {
+              "channel": "commercial.hospitality",
+              "amount": 0.0172
+            },
+            {
+              "channel": "commercial.nonmatchday",
+              "amount": 0.0345
+            }
+          ]
+        },
+        {
           "name": "Restaurant",
-          "cost": 500000,
-          "days": 60,
-          "upkeep": 40000,
+          "cost": 150000,
+          "days": 52,
+          "upkeep": 24500,
           "staff": 10,
           "lifespan": 20,
           "effects": [
             {
               "channel": "commercial.hospitality",
-              "amount": 0.02
+              "amount": 0.0207
             },
             {
               "channel": "commercial.nonmatchday",
-              "amount": 0.02
+              "amount": 0.0413
+            }
+          ]
+        },
+        {
+          "name": "Restaurant with a pitch view",
+          "cost": 230000,
+          "days": 60,
+          "upkeep": 40500,
+          "staff": 12,
+          "lifespan": 20,
+          "effects": [
+            {
+              "channel": "commercial.hospitality",
+              "amount": 0.0233
+            },
+            {
+              "channel": "commercial.nonmatchday",
+              "amount": 0.0466
+            }
+          ]
+        },
+        {
+          "name": "Two restaurants",
+          "cost": 360000,
+          "days": 68,
+          "upkeep": 65500,
+          "staff": 15,
+          "lifespan": 20,
+          "effects": [
+            {
+              "channel": "commercial.hospitality",
+              "amount": 0.0254
+            },
+            {
+              "channel": "commercial.nonmatchday",
+              "amount": 0.0508
+            }
+          ]
+        },
+        {
+          "name": "Fine-dining room",
+          "cost": 555000,
+          "days": 75,
+          "upkeep": 104500,
+          "staff": 17,
+          "lifespan": 20,
+          "effects": [
+            {
+              "channel": "commercial.hospitality",
+              "amount": 0.027
+            },
+            {
+              "channel": "commercial.nonmatchday",
+              "amount": 0.054
             }
           ]
         },
         {
           "name": "Destination restaurant",
-          "cost": 1500000,
+          "cost": 860000,
+          "days": 82,
+          "upkeep": 164500,
+          "staff": 19,
+          "lifespan": 20,
+          "effects": [
+            {
+              "channel": "commercial.hospitality",
+              "amount": 0.0283
+            },
+            {
+              "channel": "commercial.nonmatchday",
+              "amount": 0.0565
+            }
+          ]
+        },
+        {
+          "name": "Chef's table",
+          "cost": 1350000,
           "days": 90,
-          "upkeep": 90000,
-          "staff": 20,
+          "upkeep": 259000,
+          "staff": 22,
+          "lifespan": 20,
+          "effects": [
+            {
+              "channel": "commercial.hospitality",
+              "amount": 0.0292
+            },
+            {
+              "channel": "commercial.nonmatchday",
+              "amount": 0.0585
+            }
+          ]
+        },
+        {
+          "name": "Landmark restaurant",
+          "cost": 2050000,
+          "days": 98,
+          "upkeep": 402500,
+          "staff": 24,
           "lifespan": 20,
           "effects": [
             {
@@ -1528,7 +5722,7 @@
             },
             {
               "channel": "commercial.nonmatchday",
-              "amount": 0.05
+              "amount": 0.06
             }
           ]
         }
@@ -1540,57 +5734,155 @@
       "category": "corporate",
       "about": "Rooms to hire for meetings, weddings and dinners on the days without a game.",
       "start": [
+        6,
+        4,
         2,
-        1,
-        0,
         0
       ],
       "levels": [
         {
-          "name": "Function room",
-          "cost": 400000,
-          "days": 45,
-          "upkeep": 25000,
-          "staff": 3,
+          "name": "Meeting room",
+          "cost": 35000,
+          "days": 30,
+          "upkeep": 2500,
+          "staff": 1,
           "lifespan": 25,
           "effects": [
             {
               "channel": "commercial.nonmatchday",
-              "amount": 0.03
+              "amount": 0.0289
+            }
+          ]
+        },
+        {
+          "name": "Function room",
+          "cost": 54000,
+          "days": 38,
+          "upkeep": 6000,
+          "staff": 2,
+          "lifespan": 25,
+          "effects": [
+            {
+              "channel": "commercial.nonmatchday",
+              "amount": 0.0514
+            }
+          ]
+        },
+        {
+          "name": "Two function rooms",
+          "cost": 84000,
+          "days": 45,
+          "upkeep": 12000,
+          "staff": 4,
+          "lifespan": 25,
+          "effects": [
+            {
+              "channel": "commercial.nonmatchday",
+              "amount": 0.069
+            }
+          ]
+        },
+        {
+          "name": "Banqueting room",
+          "cost": 130000,
+          "days": 52,
+          "upkeep": 21000,
+          "staff": 5,
+          "lifespan": 25,
+          "effects": [
+            {
+              "channel": "commercial.nonmatchday",
+              "amount": 0.0826
             }
           ]
         },
         {
           "name": "Conference suite",
-          "cost": 1200000,
-          "days": 75,
-          "upkeep": 60000,
-          "staff": 6,
+          "cost": 200000,
+          "days": 60,
+          "upkeep": 35000,
+          "staff": 7,
           "lifespan": 25,
           "effects": [
             {
               "channel": "commercial.nonmatchday",
-              "amount": 0.06
+              "amount": 0.0933
+            }
+          ]
+        },
+        {
+          "name": "Conference and banqueting",
+          "cost": 315000,
+          "days": 68,
+          "upkeep": 57500,
+          "staff": 8,
+          "lifespan": 25,
+          "effects": [
+            {
+              "channel": "commercial.nonmatchday",
+              "amount": 0.1016
             }
           ]
         },
         {
           "name": "Events centre",
-          "cost": 3000000,
-          "days": 120,
-          "upkeep": 130000,
-          "staff": 12,
+          "cost": 485000,
+          "days": 75,
+          "upkeep": 91000,
+          "staff": 10,
           "lifespan": 25,
           "requires": [
             {
               "key": "restaurant",
-              "level": 1
+              "level": 3
             }
           ],
           "effects": [
             {
               "channel": "commercial.nonmatchday",
-              "amount": 0.1
+              "amount": 0.108
+            }
+          ]
+        },
+        {
+          "name": "Exhibition space",
+          "cost": 750000,
+          "days": 82,
+          "upkeep": 143500,
+          "staff": 11,
+          "lifespan": 25,
+          "effects": [
+            {
+              "channel": "commercial.nonmatchday",
+              "amount": 0.113
+            }
+          ]
+        },
+        {
+          "name": "Convention centre",
+          "cost": 1150000,
+          "days": 90,
+          "upkeep": 224000,
+          "staff": 13,
+          "lifespan": 25,
+          "effects": [
+            {
+              "channel": "commercial.nonmatchday",
+              "amount": 0.117
+            }
+          ]
+        },
+        {
+          "name": "Landmark events venue",
+          "cost": 1800000,
+          "days": 98,
+          "upkeep": 350000,
+          "staff": 14,
+          "lifespan": 25,
+          "effects": [
+            {
+              "channel": "commercial.nonmatchday",
+              "amount": 0.12
             }
           ]
         }
@@ -1602,41 +5894,189 @@
       "category": "corporate",
       "about": "Advertising boards around the pitch and on the stands.",
       "start": [
-        2,
-        1,
-        1,
-        1
+        7,
+        5,
+        3,
+        2
       ],
       "levels": [
         {
-          "name": "Static boards",
-          "cost": 50000,
-          "days": 20,
-          "upkeep": 3000,
+          "name": "Painted boards",
+          "cost": 5000,
+          "days": 10,
+          "upkeep": 500,
           "staff": 0,
           "lifespan": 10,
           "effects": [
             {
               "channel": "commercial.matchday",
-              "amount": 0.005
+              "amount": 0.0048
+            },
+            {
+              "channel": "media.income",
+              "amount": 0.0036
             }
           ]
         },
         {
-          "name": "LED perimeter boards",
-          "cost": 700000,
-          "days": 30,
-          "upkeep": 30000,
+          "name": "Static boards",
+          "cost": 8000,
+          "days": 12,
+          "upkeep": 1000,
+          "staff": 0,
+          "lifespan": 10,
+          "effects": [
+            {
+              "channel": "commercial.matchday",
+              "amount": 0.0086
+            },
+            {
+              "channel": "media.income",
+              "amount": 0.0064
+            }
+          ]
+        },
+        {
+          "name": "Boards on two sides",
+          "cost": 12000,
+          "days": 15,
+          "upkeep": 2000,
+          "staff": 0,
+          "lifespan": 10,
+          "effects": [
+            {
+              "channel": "commercial.matchday",
+              "amount": 0.0115
+            },
+            {
+              "channel": "media.income",
+              "amount": 0.0086
+            }
+          ]
+        },
+        {
+          "name": "Boards all round",
+          "cost": 19000,
+          "days": 18,
+          "upkeep": 3000,
           "staff": 1,
           "lifespan": 10,
           "effects": [
             {
               "channel": "commercial.matchday",
-              "amount": 0.015
+              "amount": 0.0138
             },
             {
               "channel": "media.income",
-              "amount": 0.01
+              "amount": 0.0103
+            }
+          ]
+        },
+        {
+          "name": "Revolving boards",
+          "cost": 29000,
+          "days": 20,
+          "upkeep": 5000,
+          "staff": 1,
+          "lifespan": 10,
+          "effects": [
+            {
+              "channel": "commercial.matchday",
+              "amount": 0.0155
+            },
+            {
+              "channel": "media.income",
+              "amount": 0.0117
+            }
+          ]
+        },
+        {
+          "name": "LED pitch-side boards",
+          "cost": 45000,
+          "days": 22,
+          "upkeep": 8500,
+          "staff": 1,
+          "lifespan": 10,
+          "effects": [
+            {
+              "channel": "commercial.matchday",
+              "amount": 0.0169
+            },
+            {
+              "channel": "media.income",
+              "amount": 0.0127
+            }
+          ]
+        },
+        {
+          "name": "LED ring on two stands",
+          "cost": 69000,
+          "days": 25,
+          "upkeep": 13000,
+          "staff": 1,
+          "lifespan": 10,
+          "effects": [
+            {
+              "channel": "commercial.matchday",
+              "amount": 0.018
+            },
+            {
+              "channel": "media.income",
+              "amount": 0.0135
+            }
+          ]
+        },
+        {
+          "name": "Full LED ring",
+          "cost": 105000,
+          "days": 28,
+          "upkeep": 20500,
+          "staff": 2,
+          "lifespan": 10,
+          "effects": [
+            {
+              "channel": "commercial.matchday",
+              "amount": 0.0188
+            },
+            {
+              "channel": "media.income",
+              "amount": 0.0141
+            }
+          ]
+        },
+        {
+          "name": "Stand-top screens",
+          "cost": 165000,
+          "days": 30,
+          "upkeep": 32000,
+          "staff": 2,
+          "lifespan": 10,
+          "effects": [
+            {
+              "channel": "commercial.matchday",
+              "amount": 0.0195
+            },
+            {
+              "channel": "media.income",
+              "amount": 0.0146
+            }
+          ]
+        },
+        {
+          "name": "Wall-to-wall LED",
+          "cost": 260000,
+          "days": 32,
+          "upkeep": 50000,
+          "staff": 2,
+          "lifespan": 10,
+          "effects": [
+            {
+              "channel": "commercial.matchday",
+              "amount": 0.02
+            },
+            {
+              "channel": "media.income",
+              "amount": 0.015
             }
           ]
         }
@@ -1648,37 +6088,149 @@
       "category": "sustainability",
       "about": "Panels on the stand roofs, cutting the power bill.",
       "start": [
-        0,
-        0,
+        3,
+        1,
         0,
         0
       ],
       "levels": [
         {
-          "name": "Panels on one roof",
-          "cost": 250000,
-          "days": 30,
-          "upkeep": 5000,
+          "name": "One panel array",
+          "cost": 30000,
+          "days": 20,
+          "upkeep": 2000,
           "staff": 0,
           "lifespan": 25,
           "effects": [
             {
               "channel": "costs.operating",
-              "amount": -0.01
+              "amount": -0.0096
+            }
+          ]
+        },
+        {
+          "name": "Panels on the club shop",
+          "cost": 46000,
+          "days": 25,
+          "upkeep": 5500,
+          "staff": 0,
+          "lifespan": 25,
+          "effects": [
+            {
+              "channel": "costs.operating",
+              "amount": -0.0171
+            }
+          ]
+        },
+        {
+          "name": "Panels on one roof",
+          "cost": 72000,
+          "days": 30,
+          "upkeep": 10500,
+          "staff": 0,
+          "lifespan": 25,
+          "effects": [
+            {
+              "channel": "costs.operating",
+              "amount": -0.023
+            }
+          ]
+        },
+        {
+          "name": "Panels on two roofs",
+          "cost": 110000,
+          "days": 35,
+          "upkeep": 18000,
+          "staff": 0,
+          "lifespan": 25,
+          "effects": [
+            {
+              "channel": "costs.operating",
+              "amount": -0.0275
+            }
+          ]
+        },
+        {
+          "name": "Panels on three roofs",
+          "cost": 175000,
+          "days": 40,
+          "upkeep": 30500,
+          "staff": 0,
+          "lifespan": 25,
+          "effects": [
+            {
+              "channel": "costs.operating",
+              "amount": -0.0311
             }
           ]
         },
         {
           "name": "Panels on every roof",
-          "cost": 800000,
+          "cost": 270000,
           "days": 45,
-          "upkeep": 12000,
-          "staff": 0,
+          "upkeep": 49000,
+          "staff": 1,
           "lifespan": 25,
           "effects": [
             {
               "channel": "costs.operating",
-              "amount": -0.025
+              "amount": -0.0339
+            }
+          ]
+        },
+        {
+          "name": "Solar car-park canopies",
+          "cost": 415000,
+          "days": 50,
+          "upkeep": 78500,
+          "staff": 1,
+          "lifespan": 25,
+          "effects": [
+            {
+              "channel": "costs.operating",
+              "amount": -0.036
+            }
+          ]
+        },
+        {
+          "name": "Battery storage",
+          "cost": 645000,
+          "days": 55,
+          "upkeep": 123500,
+          "staff": 1,
+          "lifespan": 25,
+          "effects": [
+            {
+              "channel": "costs.operating",
+              "amount": -0.0377
+            }
+          ]
+        },
+        {
+          "name": "Solar facade",
+          "cost": 1000000,
+          "days": 60,
+          "upkeep": 193500,
+          "staff": 1,
+          "lifespan": 25,
+          "effects": [
+            {
+              "channel": "costs.operating",
+              "amount": -0.039
+            }
+          ]
+        },
+        {
+          "name": "Energy-positive ground",
+          "cost": 1550000,
+          "days": 65,
+          "upkeep": 302000,
+          "staff": 1,
+          "lifespan": 25,
+          "effects": [
+            {
+              "channel": "costs.operating",
+              "amount": -0.04
             }
           ]
         }
@@ -1690,27 +6242,189 @@
       "category": "sustainability",
       "about": "Tanks that collect rain off the roofs to water the pitch and flush the toilets.",
       "start": [
-        0,
-        0,
+        3,
+        1,
         0,
         0
       ],
       "levels": [
         {
-          "name": "Harvesting tanks",
-          "cost": 120000,
-          "days": 30,
-          "upkeep": 3000,
+          "name": "Water butts",
+          "cost": 10000,
+          "days": 20,
+          "upkeep": 500,
           "staff": 0,
           "lifespan": 30,
           "effects": [
             {
               "channel": "costs.operating",
-              "amount": -0.005
+              "amount": -0.0024
             },
             {
               "channel": "pitch.quality",
-              "amount": 0.01
+              "amount": 0.0036
+            }
+          ]
+        },
+        {
+          "name": "One tank",
+          "cost": 16000,
+          "days": 25,
+          "upkeep": 2000,
+          "staff": 0,
+          "lifespan": 30,
+          "effects": [
+            {
+              "channel": "costs.operating",
+              "amount": -0.0043
+            },
+            {
+              "channel": "pitch.quality",
+              "amount": 0.0064
+            }
+          ]
+        },
+        {
+          "name": "Roof gutters to tanks",
+          "cost": 24000,
+          "days": 30,
+          "upkeep": 3500,
+          "staff": 0,
+          "lifespan": 30,
+          "effects": [
+            {
+              "channel": "costs.operating",
+              "amount": -0.0057
+            },
+            {
+              "channel": "pitch.quality",
+              "amount": 0.0086
+            }
+          ]
+        },
+        {
+          "name": "Harvesting tanks",
+          "cost": 37000,
+          "days": 35,
+          "upkeep": 6000,
+          "staff": 0,
+          "lifespan": 30,
+          "effects": [
+            {
+              "channel": "costs.operating",
+              "amount": -0.0069
+            },
+            {
+              "channel": "pitch.quality",
+              "amount": 0.0103
+            }
+          ]
+        },
+        {
+          "name": "Large tanks",
+          "cost": 58000,
+          "days": 40,
+          "upkeep": 10000,
+          "staff": 0,
+          "lifespan": 30,
+          "effects": [
+            {
+              "channel": "costs.operating",
+              "amount": -0.0078
+            },
+            {
+              "channel": "pitch.quality",
+              "amount": 0.0117
+            }
+          ]
+        },
+        {
+          "name": "Pitch watering from rain",
+          "cost": 89000,
+          "days": 45,
+          "upkeep": 16500,
+          "staff": 1,
+          "lifespan": 30,
+          "effects": [
+            {
+              "channel": "costs.operating",
+              "amount": -0.0085
+            },
+            {
+              "channel": "pitch.quality",
+              "amount": 0.0127
+            }
+          ]
+        },
+        {
+          "name": "Toilets on rainwater",
+          "cost": 140000,
+          "days": 50,
+          "upkeep": 26000,
+          "staff": 1,
+          "lifespan": 30,
+          "effects": [
+            {
+              "channel": "costs.operating",
+              "amount": -0.009
+            },
+            {
+              "channel": "pitch.quality",
+              "amount": 0.0135
+            }
+          ]
+        },
+        {
+          "name": "Grey-water recycling",
+          "cost": 215000,
+          "days": 55,
+          "upkeep": 41000,
+          "staff": 1,
+          "lifespan": 30,
+          "effects": [
+            {
+              "channel": "costs.operating",
+              "amount": -0.0094
+            },
+            {
+              "channel": "pitch.quality",
+              "amount": 0.0141
+            }
+          ]
+        },
+        {
+          "name": "Closed water loop",
+          "cost": 335000,
+          "days": 60,
+          "upkeep": 64500,
+          "staff": 1,
+          "lifespan": 30,
+          "effects": [
+            {
+              "channel": "costs.operating",
+              "amount": -0.0097
+            },
+            {
+              "channel": "pitch.quality",
+              "amount": 0.0146
+            }
+          ]
+        },
+        {
+          "name": "Water-neutral ground",
+          "cost": 515000,
+          "days": 65,
+          "upkeep": 100500,
+          "staff": 1,
+          "lifespan": 30,
+          "effects": [
+            {
+              "channel": "costs.operating",
+              "amount": -0.01
+            },
+            {
+              "channel": "pitch.quality",
+              "amount": 0.015
             }
           ]
         }
@@ -1722,37 +6436,149 @@
       "category": "sustainability",
       "about": "LED lighting on the concourses and in the offices.",
       "start": [
+        4,
+        2,
         1,
-        0,
-        0,
         0
       ],
       "levels": [
         {
-          "name": "LED lighting",
-          "cost": 150000,
-          "days": 20,
+          "name": "Low-energy bulbs",
+          "cost": 10000,
+          "days": 15,
+          "upkeep": 500,
+          "staff": 0,
+          "lifespan": 15,
+          "effects": [
+            {
+              "channel": "costs.operating",
+              "amount": -0.006
+            }
+          ]
+        },
+        {
+          "name": "LED offices",
+          "cost": 16000,
+          "days": 19,
           "upkeep": 2000,
           "staff": 0,
           "lifespan": 15,
           "effects": [
             {
               "channel": "costs.operating",
-              "amount": -0.01
+              "amount": -0.0107
             }
           ]
         },
         {
-          "name": "Smart lighting controls",
-          "cost": 400000,
-          "days": 30,
-          "upkeep": 5000,
+          "name": "LED concourses",
+          "cost": 24000,
+          "days": 22,
+          "upkeep": 3500,
           "staff": 0,
           "lifespan": 15,
           "effects": [
             {
               "channel": "costs.operating",
-              "amount": -0.015
+              "amount": -0.0144
+            }
+          ]
+        },
+        {
+          "name": "LED stands",
+          "cost": 37000,
+          "days": 26,
+          "upkeep": 6000,
+          "staff": 0,
+          "lifespan": 15,
+          "effects": [
+            {
+              "channel": "costs.operating",
+              "amount": -0.0172
+            }
+          ]
+        },
+        {
+          "name": "LED throughout",
+          "cost": 58000,
+          "days": 30,
+          "upkeep": 10000,
+          "staff": 0,
+          "lifespan": 15,
+          "effects": [
+            {
+              "channel": "costs.operating",
+              "amount": -0.0194
+            }
+          ]
+        },
+        {
+          "name": "Motion sensors",
+          "cost": 89000,
+          "days": 34,
+          "upkeep": 16500,
+          "staff": 1,
+          "lifespan": 15,
+          "effects": [
+            {
+              "channel": "costs.operating",
+              "amount": -0.0212
+            }
+          ]
+        },
+        {
+          "name": "Smart lighting controls",
+          "cost": 140000,
+          "days": 38,
+          "upkeep": 26000,
+          "staff": 1,
+          "lifespan": 15,
+          "effects": [
+            {
+              "channel": "costs.operating",
+              "amount": -0.0225
+            }
+          ]
+        },
+        {
+          "name": "LED floodlights",
+          "cost": 215000,
+          "days": 41,
+          "upkeep": 41000,
+          "staff": 1,
+          "lifespan": 15,
+          "effects": [
+            {
+              "channel": "costs.operating",
+              "amount": -0.0235
+            }
+          ]
+        },
+        {
+          "name": "Dynamic floodlight control",
+          "cost": 335000,
+          "days": 45,
+          "upkeep": 64500,
+          "staff": 1,
+          "lifespan": 15,
+          "effects": [
+            {
+              "channel": "costs.operating",
+              "amount": -0.0244
+            }
+          ]
+        },
+        {
+          "name": "Net-zero lighting",
+          "cost": 515000,
+          "days": 49,
+          "upkeep": 100500,
+          "staff": 1,
+          "lifespan": 15,
+          "effects": [
+            {
+              "channel": "costs.operating",
+              "amount": -0.025
             }
           ]
         }
@@ -1764,45 +6590,189 @@
       "category": "sustainability",
       "about": "Bins, sorting and contracts that cut what goes to landfill.",
       "start": [
+        4,
+        2,
         1,
-        1,
-        0,
         0
       ],
       "levels": [
         {
-          "name": "Recycling",
-          "cost": 60000,
-          "days": 20,
-          "upkeep": 8000,
+          "name": "Bins",
+          "cost": 6000,
+          "days": 15,
+          "upkeep": 500,
           "staff": 1,
           "lifespan": 10,
           "effects": [
             {
               "channel": "costs.operating",
-              "amount": -0.003
+              "amount": -0.0019
             },
             {
               "channel": "community.engagement",
-              "amount": 0.01
+              "amount": 0.0072
             }
           ]
         },
         {
-          "name": "Zero waste to landfill",
-          "cost": 200000,
-          "days": 30,
-          "upkeep": 15000,
+          "name": "Recycling bins",
+          "cost": 9000,
+          "days": 19,
+          "upkeep": 1000,
+          "staff": 1,
+          "lifespan": 10,
+          "effects": [
+            {
+              "channel": "costs.operating",
+              "amount": -0.0034
+            },
+            {
+              "channel": "community.engagement",
+              "amount": 0.0129
+            }
+          ]
+        },
+        {
+          "name": "Recycling",
+          "cost": 14000,
+          "days": 22,
+          "upkeep": 2000,
           "staff": 2,
           "lifespan": 10,
           "effects": [
             {
               "channel": "costs.operating",
-              "amount": -0.006
+              "amount": -0.0046
             },
             {
               "channel": "community.engagement",
-              "amount": 0.02
+              "amount": 0.0172
+            }
+          ]
+        },
+        {
+          "name": "Food-waste collection",
+          "cost": 22000,
+          "days": 26,
+          "upkeep": 3500,
+          "staff": 2,
+          "lifespan": 10,
+          "effects": [
+            {
+              "channel": "costs.operating",
+              "amount": -0.0055
+            },
+            {
+              "channel": "community.engagement",
+              "amount": 0.0207
+            }
+          ]
+        },
+        {
+          "name": "Sorting station",
+          "cost": 35000,
+          "days": 30,
+          "upkeep": 6000,
+          "staff": 2,
+          "lifespan": 10,
+          "effects": [
+            {
+              "channel": "costs.operating",
+              "amount": -0.0062
+            },
+            {
+              "channel": "community.engagement",
+              "amount": 0.0233
+            }
+          ]
+        },
+        {
+          "name": "Reusable cups",
+          "cost": 54000,
+          "days": 34,
+          "upkeep": 10000,
+          "staff": 3,
+          "lifespan": 10,
+          "effects": [
+            {
+              "channel": "costs.operating",
+              "amount": -0.0068
+            },
+            {
+              "channel": "community.engagement",
+              "amount": 0.0254
+            }
+          ]
+        },
+        {
+          "name": "Zero waste to landfill",
+          "cost": 83000,
+          "days": 38,
+          "upkeep": 15500,
+          "staff": 3,
+          "lifespan": 10,
+          "effects": [
+            {
+              "channel": "costs.operating",
+              "amount": -0.0072
+            },
+            {
+              "channel": "community.engagement",
+              "amount": 0.027
+            }
+          ]
+        },
+        {
+          "name": "Composting",
+          "cost": 130000,
+          "days": 41,
+          "upkeep": 24500,
+          "staff": 3,
+          "lifespan": 10,
+          "effects": [
+            {
+              "channel": "costs.operating",
+              "amount": -0.0075
+            },
+            {
+              "channel": "community.engagement",
+              "amount": 0.0283
+            }
+          ]
+        },
+        {
+          "name": "Circular catering",
+          "cost": 200000,
+          "days": 45,
+          "upkeep": 38500,
+          "staff": 4,
+          "lifespan": 10,
+          "effects": [
+            {
+              "channel": "costs.operating",
+              "amount": -0.0078
+            },
+            {
+              "channel": "community.engagement",
+              "amount": 0.0292
+            }
+          ]
+        },
+        {
+          "name": "Zero-waste ground",
+          "cost": 310000,
+          "days": 49,
+          "upkeep": 60500,
+          "staff": 4,
+          "lifespan": 10,
+          "effects": [
+            {
+              "channel": "costs.operating",
+              "amount": -0.008
+            },
+            {
+              "channel": "community.engagement",
+              "amount": 0.03
             }
           ]
         }
@@ -1814,37 +6784,149 @@
       "category": "sustainability",
       "about": "Insulation, then heat pumps for the offices, lounges and dressing rooms.",
       "start": [
-        0,
-        0,
+        3,
+        1,
         0,
         0
       ],
       "levels": [
         {
-          "name": "Insulation",
-          "cost": 200000,
-          "days": 45,
-          "upkeep": 2000,
+          "name": "Draught-proofing",
+          "cost": 20000,
+          "days": 30,
+          "upkeep": 1500,
           "staff": 0,
           "lifespan": 30,
           "effects": [
             {
               "channel": "costs.operating",
-              "amount": -0.01
+              "amount": -0.0072
+            }
+          ]
+        },
+        {
+          "name": "Loft insulation",
+          "cost": 31000,
+          "days": 38,
+          "upkeep": 3500,
+          "staff": 0,
+          "lifespan": 30,
+          "effects": [
+            {
+              "channel": "costs.operating",
+              "amount": -0.0129
+            }
+          ]
+        },
+        {
+          "name": "Insulation",
+          "cost": 48000,
+          "days": 45,
+          "upkeep": 7000,
+          "staff": 0,
+          "lifespan": 30,
+          "effects": [
+            {
+              "channel": "costs.operating",
+              "amount": -0.0172
+            }
+          ]
+        },
+        {
+          "name": "Double glazing",
+          "cost": 74000,
+          "days": 52,
+          "upkeep": 12000,
+          "staff": 0,
+          "lifespan": 30,
+          "effects": [
+            {
+              "channel": "costs.operating",
+              "amount": -0.0207
+            }
+          ]
+        },
+        {
+          "name": "Efficient boilers",
+          "cost": 115000,
+          "days": 60,
+          "upkeep": 20000,
+          "staff": 0,
+          "lifespan": 30,
+          "effects": [
+            {
+              "channel": "costs.operating",
+              "amount": -0.0233
+            }
+          ]
+        },
+        {
+          "name": "Heating controls",
+          "cost": 180000,
+          "days": 68,
+          "upkeep": 33000,
+          "staff": 1,
+          "lifespan": 30,
+          "effects": [
+            {
+              "channel": "costs.operating",
+              "amount": -0.0254
             }
           ]
         },
         {
           "name": "Heat pumps",
-          "cost": 700000,
-          "days": 60,
-          "upkeep": 10000,
-          "staff": 0,
-          "lifespan": 20,
+          "cost": 275000,
+          "days": 75,
+          "upkeep": 52000,
+          "staff": 1,
+          "lifespan": 30,
           "effects": [
             {
               "channel": "costs.operating",
-              "amount": -0.02
+              "amount": -0.027
+            }
+          ]
+        },
+        {
+          "name": "Heat recovery",
+          "cost": 430000,
+          "days": 82,
+          "upkeep": 82000,
+          "staff": 1,
+          "lifespan": 30,
+          "effects": [
+            {
+              "channel": "costs.operating",
+              "amount": -0.0283
+            }
+          ]
+        },
+        {
+          "name": "District heating link",
+          "cost": 665000,
+          "days": 90,
+          "upkeep": 128500,
+          "staff": 1,
+          "lifespan": 30,
+          "effects": [
+            {
+              "channel": "costs.operating",
+              "amount": -0.0292
+            }
+          ]
+        },
+        {
+          "name": "Carbon-neutral heating",
+          "cost": 1050000,
+          "days": 98,
+          "upkeep": 202000,
+          "staff": 1,
+          "lifespan": 30,
+          "effects": [
+            {
+              "channel": "costs.operating",
+              "amount": -0.03
             }
           ]
         }
