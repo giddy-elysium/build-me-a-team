@@ -90,6 +90,7 @@ public static class WorldGenerator
                 int capacity = (int)(econ.BaseDemand * (0.7 + strength * 0.9));
                 int[] sideSeats = [(int)(capacity * 0.3), (int)(capacity * 0.2), (int)(capacity * 0.3), (int)(capacity * 0.2)];
                 DressGround(club, comp.Tier, sideSeats, Rng.For(seed, "ground", id.Value));
+                club.Setting = Estate.EstateGenerator.SettingFor(seed, id, comp.Tier);
                 world.Clubs.Add(club);
                 comp.Clubs.Add(id);
 

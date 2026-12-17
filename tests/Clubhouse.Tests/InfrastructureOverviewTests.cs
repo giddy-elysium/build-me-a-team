@@ -32,7 +32,7 @@ public sealed class InfrastructureOverviewTests : IDisposable
         var (shell, _) = await Career();
         using var _shell = shell;
         var group = shell.Groups.Single(g => g.Title == "Grounds");
-        Assert.Equal(["Overview", "Stadium", "Facilities", "Ground rules"], group.Items.Select(i => i.Title));
+        Assert.Equal(["Overview", "Stadium", "Facilities", "Estate", "Ground rules"], group.Items.Select(i => i.Title));
         Assert.DoesNotContain(shell.Groups.Single(g => g.Title == "Club").Items, i => i.Title == "Stadium");
         shell.NavigateTo("Overview");
         Assert.Equal("Grounds › Overview", shell.Breadcrumb);

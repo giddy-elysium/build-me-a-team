@@ -98,6 +98,7 @@ public static class SaveFile
                 Sql.Exec(conn, SaveSchema.Facility, tx);
                 Sql.Exec(conn, SaveSchema.FacilityCare, tx);
                 Sql.Exec(conn, SaveSchema.GroundIssue, tx);
+                Sql.Exec(conn, SaveSchema.Estate, tx);
                 WriteWorld(conn, tx, world, meta);
                 Sql.Exec(conn, SaveSchema.Indexes, tx);
                 if (timings is not null) { timings.Rows = sw.Elapsed.TotalMilliseconds; sw.Restart(); }
@@ -259,6 +260,7 @@ public static class SaveFile
         using (var facility = T("facility", 6))
         using (var care = T("facility_care", 3))
         using (var issue = T("ground_issue", 6))
+        using (var estate = T("estate", 3))
         using (var board = T("board", 18))
         using (var obj = T("board_objective", 7))
             foreach (var cl in w.Clubs)
@@ -271,6 +273,7 @@ public static class SaveFile
                     if (cl.StaffByRole[r] is { } s) staff.Row(cl.Id.Value, r, s.Value);
                 ground.Row(cl.Id.Value, cl.Ground.Floodlights, cl.Ground.Screens, cl.Ground.Exterior);
                 care.Row(cl.Id.Value, (long)cl.Maintenance, cl.MaintenanceDelegated);
+                estate.Row(cl.Id.Value, (long)cl.Setting, (long)Clubhouse.Core.Estate.EstateGenerator.Version);
                 for (int i = 0; i < cl.GroundIssues.Count; i++)
                 {
                     var g = cl.GroundIssues[i];
@@ -551,6 +554,13 @@ public static class SaveFile
             var cl = w.Clubs[r.GetInt32(0)];
             cl.Maintenance = Enum.IsDefined((MaintenanceLevel)r.GetInt32(1)) ? (MaintenanceLevel)r.GetInt32(1) : MaintenanceLevel.Standard;
             cl.MaintenanceDelegated = r.GetInt32(2) != 0;
+        }
+        foreach (var r in Sql.Rows(c, "SELECT club_id, setting, generator FROM estate"))
+        {
+            // a map made by another generator would put plots in other places
+            if (r.GetInt32(2) != Clubhouse.Core.Estate.EstateGenerator.Version)
+                throw new InvalidDataException($"This save's estates were made by map generator {r.GetInt32(2)}; this version makes them with {Clubhouse.Core.Estate.EstateGenerator.Version}.");
+            w.Clubs[r.GetInt32(0)].Setting = (Clubhouse.Core.Estate.Setting)r.GetInt32(1);
         }
         foreach (var r in Sql.Rows(c, "SELECT club_id, rule, since, deadline, enforced FROM ground_issue ORDER BY club_id, ord"))
             w.Clubs[r.GetInt32(0)].GroundIssues.Add(new GroundIssue

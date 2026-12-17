@@ -1,0 +1,51 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Clubhouse.App"
+             xmlns:c="using:Clubhouse.Desktop.Controls"
+             x:Class="Clubhouse.Desktop.Views.EstateView"
+             x:DataType="vm:EstateViewModel">
+  <DockPanel>
+    <TextBlock DockPanel.Dock="Top" Classes="body muted" Text="{Binding Empty}" IsVisible="{Binding Empty, Converter={x:Static ObjectConverters.IsNotNull}}" />
+    <ItemsControl DockPanel.Dock="Top" Name="Tiles" ItemsSource="{Binding Tiles}" Margin="0,0,-12,16">
+      <ItemsControl.ItemsPanel><ItemsPanelTemplate><UniformGrid Columns="4" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+    </ItemsControl>
+
+    <!-- The chosen plot -->
+    <Border DockPanel.Dock="Right" Classes="panel" Margin="20,0,0,0" Width="340" IsVisible="{Binding Empty, Converter={x:Static ObjectConverters.IsNull}}">
+      <ScrollViewer>
+        <StackPanel Spacing="12">
+          <TextBlock Classes="card-title" Text="{Binding PlotTitle}" TextWrapping="Wrap" IsVisible="{Binding HasPlot}" />
+          <TextBlock Classes="small muted" TextWrapping="Wrap" IsVisible="{Binding !HasPlot}"
+                     Text="Click a plot on the map to see what it is. Drag to move round the map, scroll or press + and − to zoom." />
+          <ItemsControl Name="Facts" ItemsSource="{Binding Facts}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="vm:FactRow">
+                <Grid ColumnDefinitions="110,*" Margin="0,2">
+                  <TextBlock Classes="small muted" Text="{Binding Label}" />
+                  <TextBlock Grid.Column="1" Classes="small" Text="{Binding Value}" TextWrapping="Wrap" />
+                </Grid>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+          <Border Classes="note" c:Kind.Class="neutral" IsVisible="{Binding PlotNote, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+            <TextBlock Text="{Binding PlotNote}" TextWrapping="Wrap" />
+          </Border>
+          <Border Classes="note" c:Kind.Class="{Binding FeedbackKind}" IsVisible="{Binding HasFeedback}"><TextBlock Text="{Binding Feedback}" TextWrapping="Wrap" /></Border>
+        </StackPanel>
+      </ScrollViewer>
+    </Border>
+
+    <!-- The map -->
+    <Border Classes="card" IsVisible="{Binding Drawing, Converter={x:Static ObjectConverters.IsNotNull}}">
+      <DockPanel>
+        <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Spacing="12" Margin="0,0,0,8">
+          <TextBlock Classes="card-title" Text="The estate" VerticalAlignment="Center" />
+          <ComboBox Name="Overlay" ItemsSource="{Binding Overlays}" SelectedItem="{Binding Overlay}" MinWidth="140" />
+        </StackPanel>
+        <TextBlock DockPanel.Dock="Bottom" Classes="caption muted" TextWrapping="Wrap" Margin="0,8,0,0"
+                   Text="Houses are beige, shops orange, industry lilac, parks and woodland green, open land pale green, water blue; roads are grey and the railway dark. The ground is in the middle." />
+        <c:EstateCanvas Name="Map" Drawing="{Binding Drawing}" />
+      </DockPanel>
+    </Border>
+  </DockPanel>
+</UserControl>

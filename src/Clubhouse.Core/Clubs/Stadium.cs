@@ -376,6 +376,7 @@ public static class Stadium
         })],
         Ground = new GroundFeatures { Floodlights = club.Ground.Floodlights, Screens = club.Ground.Screens, Exterior = club.Ground.Exterior },
         Facilities = [.. club.Facilities.Select(f => new Facility { Key = f.Key, Level = f.Level, Condition = f.Condition, Built = f.Built })],
+        Setting = club.Setting,
         GroundIssues = [.. club.GroundIssues.Select(i => new GroundIssue { Rule = i.Rule, Since = i.Since, Deadline = i.Deadline, Enforced = i.Enforced })],
     };
 

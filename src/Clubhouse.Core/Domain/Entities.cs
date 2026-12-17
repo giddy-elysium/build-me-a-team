@@ -235,6 +235,8 @@ public sealed class Club
     public MaintenanceLevel Maintenance = MaintenanceLevel.Standard;
     /// <summary>The operations team repairs and refurbishes the facilities as they need it (clubs the computer runs always do).</summary>
     public bool MaintenanceDelegated = true;
+    /// <summary>The kind of place the ground is in, which sets how built up the land round it is (see <see cref="Estate.EstateMap"/>).</summary>
+    public Estate.Setting Setting = Estate.Setting.Town;
     /// <summary>The ground rules of its division the ground doesn't meet, in catalogue order.</summary>
     public List<GroundIssue> GroundIssues = [];
     /// <summary>Key staff by role (index = (int)StaffRole); null is a vacancy.</summary>

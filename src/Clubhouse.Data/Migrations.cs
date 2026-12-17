@@ -36,7 +36,7 @@ internal abstract class Migration
 internal static class Migrations
 {
     /// <summary>Every step, in order. The last step's From + 1 is <see cref="SaveSchema.Version"/>.</summary>
-    public static readonly Migration[] Steps = [new V1ToV2(), new V2ToV3(), new V3ToV4(), new V4ToV5(), new V5ToV6(), new V6ToV7(), new V7ToV8()];
+    public static readonly Migration[] Steps = [new V1ToV2(), new V2ToV3(), new V3ToV4(), new V4ToV5(), new V5ToV6(), new V6ToV7(), new V7ToV8(), new V8ToV9()];
 
     /// <summary>
     /// Bring an open save up to the current version: copy it into memory, run each missing step in one transaction and
@@ -156,6 +156,44 @@ internal sealed class V4ToV5 : Migration
     public override string Name => "player records and club history";
 
     public override void Apply(SqliteConnection c, SqliteTransaction tx) => Sql.Exec(c, SaveSchema.Heritage, tx);
+}
+
+/// <summary>
+/// v8 to v9, estates: each club gets the setting its division and the seed give it, as a new world would, and its map
+/// is made from that.
+/// </summary>
+internal sealed class V8ToV9 : Migration
+{
+    public override int From => 8;
+    public override string Name => "club estates";
+
+    public override void Apply(SqliteConnection c, SqliteTransaction tx)
+    {
+        Sql.Exec(c, SaveSchema.Estate, tx);
+        ulong seed;
+        var clubs = new List<(long Id, int Tier)>();
+        using (var cmd = c.CreateCommand())
+        {
+            cmd.Transaction = tx;
+            cmd.CommandText = "SELECT value FROM save_meta WHERE key = 'seed';";
+            seed = ulong.Parse((string)cmd.ExecuteScalar()!, System.Globalization.CultureInfo.InvariantCulture);
+            cmd.CommandText = "SELECT club.id, competition.tier FROM club JOIN competition ON competition.id = club.competition_id ORDER BY club.id;";
+            using var r = cmd.ExecuteReader();
+            while (r.Read()) clubs.Add((r.GetInt64(0), r.GetInt32(1)));
+        }
+        using var insert = c.CreateCommand();
+        insert.Transaction = tx;
+        insert.CommandText = "INSERT INTO estate(club_id, setting, generator) VALUES ($club, $setting, $generator);";
+        var club = insert.Parameters.Add("$club", SqliteType.Integer);
+        var setting = insert.Parameters.Add("$setting", SqliteType.Integer);
+        insert.Parameters.AddWithValue("$generator", Clubhouse.Core.Estate.EstateGenerator.Version);
+        foreach (var (id, tier) in clubs)
+        {
+            club.Value = id;
+            setting.Value = (int)Clubhouse.Core.Estate.EstateGenerator.SettingFor(seed, new Clubhouse.Core.Domain.ClubId((int)id), tier);
+            insert.ExecuteNonQuery();
+        }
+    }
 }
 
 /// <summary>

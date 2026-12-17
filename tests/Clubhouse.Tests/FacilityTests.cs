@@ -219,7 +219,7 @@ public sealed class FacilityTests
         club.Balance = 200_000_000;
         club.Board.Confidence = 80;
         var page = shell.Facilities;
-        Assert.Equal(["Overview", "Stadium", "Facilities", "Ground rules"], shell.Groups.Single(g => g.Title == "Grounds").Items.Select(i => i.Title));
+        Assert.Equal(["Overview", "Stadium", "Facilities", "Estate", "Ground rules"], shell.Groups.Single(g => g.Title == "Grounds").Items.Select(i => i.Title));
         shell.NavigateTo("Facilities");
         Assert.Equal("Grounds › Facilities", shell.Breadcrumb);
         page.Refresh(shell.World);
