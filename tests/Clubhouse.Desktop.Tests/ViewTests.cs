@@ -206,6 +206,16 @@ public sealed class ViewTests : IDisposable
         Assert.NotNull(ground!.Drawing);
         Assert.Equal(8, ground.Drawing!.Parts.Count);
         Snapshot(window, "stadium");
+        // Each look paints the same ground; the choice reaches the drawing.
+        var lookBefore = GroundLooks.Current;
+        foreach (var look in shell.Stadium.Looks)
+        {
+            shell.Stadium.LookChoice = look;
+            Dispatcher.UIThread.RunJobs();
+            Assert.Equal((GroundLook)look.Value, ground.Look);
+            Snapshot(window, $"stadium-look-{look.Value}");
+        }
+        shell.Stadium.LookChoice = shell.Stadium.Looks.Single(c => c.Value == (int)lookBefore);
         var corner = shell.Stadium.Stands.FirstOrDefault(s => s.IsCorner && !s.IsBuilt) ?? shell.Stadium.Stands.First(s => s.IsCorner);
         corner.Pick!.Execute(null);
         Snapshot(window, "stadium-corner");

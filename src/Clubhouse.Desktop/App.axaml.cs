@@ -32,10 +32,37 @@ public partial class App : Application
         }
         else if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
         {
-            var main = new MainViewModel(new CareerStore(CareersRoot ?? CareerStore.DefaultRoot), new AvaloniaDispatcher());
+            string root = CareersRoot ?? CareerStore.DefaultRoot;
+            KeepGroundLook(root);
+            var main = new MainViewModel(new CareerStore(root), new AvaloniaDispatcher());
             desktop.MainWindow = new MainWindow { DataContext = main };
             desktop.Exit += (_, _) => main.Dispose();
         }
         base.OnFrameworkInitializationCompleted();
+    }
+
+    /// <summary>
+    /// The look chosen for the ground plan is the player's, not a career's: read it from <c>ground-look.txt</c> beside the
+    /// careers, and write it back whenever it changes. A missing or unreadable file just means the default look.
+    /// </summary>
+    static void KeepGroundLook(string root)
+    {
+        string file = Path.Combine(root, "ground-look.txt");
+        try
+        {
+            if (File.Exists(file) && GroundLooks.Parse(File.ReadAllText(file)) is { } look) GroundLooks.Current = look;
+        }
+        catch (IOException) { }
+        catch (UnauthorizedAccessException) { }
+        GroundLooks.Changed += look =>
+        {
+            try
+            {
+                Directory.CreateDirectory(root);
+                File.WriteAllText(file, look.ToString());
+            }
+            catch (IOException) { }
+            catch (UnauthorizedAccessException) { }
+        };
     }
 }

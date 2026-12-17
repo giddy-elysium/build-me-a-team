@@ -40,6 +40,9 @@ public sealed record GroundDrawing(IReadOnlyList<GroundPart> Parts)
     /// <summary>Kit colours as 0xRRGGBB.</summary>
     public uint KitPrimary { get; init; } = 0xFFFFFF;
     public uint KitSecondary { get; init; } = 0x15201A;
+    /// <summary>The club's full name (for signs) and its town (for the seats and the scoreboard).</summary>
+    public string ClubName { get; init; } = "";
+    public string TownName { get; init; } = "";
     /// <summary>Called with a part's side, or <see cref="StadiumViewModel.WholeGround"/> for the pitch, when it is clicked.</summary>
     public Action<int>? Pick { get; init; }
 
@@ -100,6 +103,8 @@ public sealed record GroundDrawing(IReadOnlyList<GroundPart> Parts)
             WholeGroundSelected = selected == StadiumViewModel.WholeGround,
             KitPrimary = club.KitPrimary,
             KitSecondary = club.KitSecondary,
+            ClubName = club.Name,
+            TownName = club.ShortName,
             Pick = pick,
         };
     }

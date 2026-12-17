@@ -57,17 +57,19 @@
         <!-- The ground from above: corners at the corners, the stands along the sides, the pitch in the middle -->
         <Border Classes="card">
           <StackPanel Spacing="8">
-            <TextBlock Classes="card-title" Text="The ground" />
-            <c:StadiumCanvas Name="Ground" Drawing="{Binding Drawing}" MaxWidth="860" HorizontalAlignment="Stretch" />
+            <Grid ColumnDefinitions="*,Auto">
+              <TextBlock Classes="card-title" Text="The ground" VerticalAlignment="Center" />
+              <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8">
+                <TextBlock Classes="small muted" Text="Look" VerticalAlignment="Center" />
+                <ComboBox Name="Look" ItemsSource="{Binding Looks}" SelectedItem="{Binding LookChoice}" MinWidth="180" />
+              </StackPanel>
+            </Grid>
+            <c:StadiumCanvas Name="Ground" Drawing="{Binding Drawing}" Look="{Binding Look}" HorizontalAlignment="Stretch" />
             <TextBlock Classes="caption muted" TextWrapping="Wrap" Text="{Binding DrawingNote}" />
             <WrapPanel>
-              <StackPanel Classes="key"><Border Classes="key" Background="#5B7F95" /><TextBlock Classes="caption muted" Text="Seated" /></StackPanel>
-              <StackPanel Classes="key"><Border Classes="key" Background="#B9833A" /><TextBlock Classes="caption muted" Text="Terrace" /></StackPanel>
-              <StackPanel Classes="key"><Border Classes="key" Background="#D2A54A" /><TextBlock Classes="caption muted" Text="Safe standing" /></StackPanel>
-              <StackPanel Classes="key"><Border Classes="key" Background="#7D5BA6" /><TextBlock Classes="caption muted" Text="Premium seats" /></StackPanel>
-              <StackPanel Classes="key"><Border Classes="key" Background="#4A3A6B" /><TextBlock Classes="caption muted" Text="Executive boxes" /></StackPanel>
-              <StackPanel Classes="key"><Border Classes="key" Background="#2F8F83" /><TextBlock Classes="caption muted" Text="Accessible" /></StackPanel>
-              <StackPanel Classes="key"><Border Classes="key" BorderBrush="#1F9D5C" BorderThickness="2" /><TextBlock Classes="caption muted" Text="Proposed or being built" /></StackPanel>
+              <StackPanel Classes="key"><Border Classes="key" BorderBrush="#1F9D5C" BorderThickness="2" /><TextBlock Classes="caption muted" Text="Chosen part" /></StackPanel>
+              <StackPanel Classes="key"><Border Classes="key" Background="#33FFFFFF" BorderBrush="#1F9D5C" BorderThickness="1" /><TextBlock Classes="caption muted" Text="Proposed or being built" /></StackPanel>
+              <TextBlock Classes="caption muted" Text="Hover over a stand for its seats." />
             </WrapPanel>
           </StackPanel>
         </Border>

@@ -153,6 +153,19 @@ public sealed partial class StadiumViewModel(ShellViewModel shell) : ActionPage(
     [ObservableProperty] public partial string Preview { get; set; } = "";
     /// <summary>What the plan says it shows, under the drawing.</summary>
     [ObservableProperty] public partial string DrawingNote { get; set; } = "";
+    /// <summary>The ways the ground can be drawn (value: the <see cref="GroundLook"/>).</summary>
+    public IReadOnlyList<Choice> Looks => LookChoices;
+    static readonly IReadOnlyList<Choice> LookChoices = [.. GroundLooks.All.Select(l => new Choice((int)l.Look, l.Name, l.Hint))];
+    /// <summary>How the ground is drawn; the choice holds for every career.</summary>
+    [ObservableProperty] public partial GroundLook Look { get; set; } = GroundLooks.Current;
+    [ObservableProperty] public partial Choice? LookChoice { get; set; } = LookChoices.First(c => c.Value == (int)GroundLooks.Current);
+
+    partial void OnLookChoiceChanged(Choice? value)
+    {
+        if (value is null) return;
+        Look = (GroundLook)value.Value;
+        GroundLooks.Current = Look;
+    }
     StadiumRules.Quote? _quote;
     public ObservableCollection<ProjectRow> Projects { get; } = [];
     public ObservableCollection<StatTile> Tiles { get; } = [];
@@ -341,7 +354,7 @@ public sealed partial class StadiumViewModel(ShellViewModel shell) : ActionPage(
                 DrawingNote = "Nothing is being built.";
                 break;
             default:
-                DrawingNote = "Click a stand or corner to build on it, or the pitch for the whole ground. Darker bands are upper tiers; shading is a roof.";
+                DrawingNote = "Click a stand or corner to build on it, or the pitch for the whole ground. Work proposed or under way shows as a pale outline in green.";
                 break;
         }
         Drawing = GroundDrawing.Of(club, Side?.Value ?? int.MinValue, work, side => Side = Sides.FirstOrDefault(c => c.Value == side));
