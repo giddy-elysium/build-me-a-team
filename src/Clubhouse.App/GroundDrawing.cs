@@ -45,6 +45,10 @@ public sealed record GroundDrawing(IReadOnlyList<GroundPart> Parts)
     public string TownName { get; init; } = "";
     /// <summary>Called with a part's side, or <see cref="StadiumViewModel.WholeGround"/> for the pitch, when it is clicked.</summary>
     public Action<int>? Pick { get; init; }
+    /// <summary>The level of each facility the ground has (key to 1..10); those you can see are drawn.</summary>
+    public IReadOnlyDictionary<string, int> Facilities { get; init; } = NoFacilities;
+
+    internal static readonly IReadOnlyDictionary<string, int> NoFacilities = new Dictionary<string, int>();
 
     /// <summary>
     /// Draw a club's ground. With <paramref name="work"/>, the ground is drawn as it will be once that work is finished,
@@ -106,6 +110,13 @@ public sealed record GroundDrawing(IReadOnlyList<GroundPart> Parts)
             ClubName = club.Name,
             TownName = club.ShortName,
             Pick = pick,
+            Facilities = club.Facilities.Where(f => f.Level > 0).ToDictionary(f => f.Key, f => f.Level),
         };
     }
 }
+
+/// <summary>
+/// A pin on the drawn ground for one facility you can see there: its level on the pin, its name and level in the tip,
+/// and what clicking it does. Pins for facilities the drawing doesn't show are left out when drawn.
+/// </summary>
+public sealed record GroundPin(string Key, string Name, int Level, string Tip, Action Pick);

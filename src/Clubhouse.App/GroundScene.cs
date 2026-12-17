@@ -105,6 +105,11 @@ public sealed record GroundScene(IReadOnlyList<ScenePart> Parts)
     public string ShortName => TownName.Length <= 3 ? TownName : TownName[..3];
     /// <summary>A ground of one stand and grass banks stands in fields; a bigger one has a town round it.</summary>
     public bool InTown { get; init; }
+    /// <summary>The level of each facility the ground has (key to 1..10), for drawing what can be seen of them.</summary>
+    public IReadOnlyDictionary<string, int> Facilities { get; init; } = GroundDrawing.NoFacilities;
+
+    /// <summary>A facility's level, 0 if the ground has none.</summary>
+    public int Level(string facility) => Facilities.TryGetValue(facility, out int level) ? level : 0;
 
     /// <summary>Seats in one row of each kind of part: a side stand is about 112 m long, an end 74 m, a corner 30 m.</summary>
     public static int SeatsPerRow(StandSide side) => side switch
@@ -137,6 +142,7 @@ public sealed record GroundScene(IReadOnlyList<ScenePart> Parts)
             ClubName = g.ClubName,
             TownName = g.TownName.ToUpperInvariant(),
             InTown = stands >= 3 || g.Parts.Sum(p => p.Capacity) >= 8_000,
+            Facilities = g.Facilities,
         };
     }
 

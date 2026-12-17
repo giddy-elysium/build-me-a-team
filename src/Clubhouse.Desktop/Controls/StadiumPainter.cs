@@ -12,7 +12,7 @@ namespace Clubhouse.Desktop.Controls;
 /// floodlights, the concourse and the town round it all. One painter draws all four <see cref="GroundLook"/>s: only the
 /// palette and a few touches change. It also records where each part was drawn, for clicks and tooltips.
 /// </summary>
-internal sealed class StadiumPainter
+internal sealed partial class StadiumPainter
 {
     // ---------------------------------------------------------------- colour
     readonly record struct Rgb(double R, double G, double B)
@@ -371,12 +371,14 @@ internal sealed class StadiumPainter
     {
         _ctx = ctx;
         Regions.Clear();
+        Marks.Clear();
         var placed = _g.Parts.ToDictionary(p => (StandSide)p.Side, Place);
 
         Sky();
         GroundAndSurroundings(out var props);
         DrawProps(props, v => v < -48);
         Pitch();
+        PitchCare();
         Shadows(placed.Values);
 
         var towers = new Dictionary<string, (double X, double Y)> { ["NW"] = (-84, -62), ["NE"] = (84, -62), ["SW"] = (-84, 62), ["SE"] = (84, 62) };
@@ -393,6 +395,7 @@ internal sealed class StadiumPainter
         Tower(towers["SW"]);
         Part(StandSide.East); Part(StandSide.South); Part(StandSide.SouthEast);
         Tower(towers["SE"]);
+        CameraWires();
         DrawProps(props, _ => true);
         Finish();
         Selection();
@@ -581,11 +584,14 @@ internal sealed class StadiumPainter
             for (double x = 71.5; x < 101; x += 3) { if (Rnd() < 0.75) Car(x, 67.2, Pick(S.Car)); if (Rnd() < 0.75) Car(x, 84.8, Pick(S.Car)); }
             if (S.Houses) for (double x = -104; x < 104; x += 6) House(x, -104, 6, 9, 6.5, S.Brick.Shade(0.9 + Rnd() * 0.2));
             else for (double x = -100; x < 100; x += 16) Block(x, 9 + Rnd() * 14, Pick(_night ? new[] { H("#2b3140"), H("#323848"), H("#262b38") } : new[] { H("#e9e2d4"), H("#d9d2c3"), H("#e5ddd0"), H("#cfd5da") }));
-            if (S.Fanzone)
+            // The fan zone grows with the supporters' bar; without facilities, the look decides.
+            int tents = HasFacilities ? FanTents[Math.Min(10, _g.Level("supporter-lounge"))] : S.Fanzone ? 12 : 0;
+            if (tents > 0)
             {
                 var cols = new (Rgb, Rgb)[] { (P1, H("#ffffff")), (P2, H("#ffffff")), (H("#ffcc00"), H("#e53935")), (P1, P2), (H("#43a047"), H("#ffffff")), (H("#1e88e5"), H("#ffcc00")) };
                 int i = 0;
-                for (double x = -98; x < -70; x += 8) for (double y = 62; y < 86; y += 9) { var c = cols[i++ % cols.Length]; Tent(x, y, c.Item1, c.Item2); }
+                for (double x = -98; x < -70; x += 8) for (double y = 62; y < 86 && i < tents; y += 9) { var c = cols[i++ % cols.Length]; Tent(x, y, c.Item1, c.Item2); }
+                if (HasFacilities) Add(-94, 62, () => Mark("supporter-lounge", -94, 62, 5));
             }
             if (S.Flags || ext >= 2) for (double x = -60; x <= 60; x += 12) Flag(x, 86, 9, ((int)x / 12) % 2 == 0 ? P1 : P2);
             if (ext >= 3)
@@ -600,6 +606,7 @@ internal sealed class StadiumPainter
                     Circle(P(0, 76, 4.6), 0.32 * s, bronze.C());
                     Line(new(0, 76, 3.8), new(0.8, 75.6, 4.6), bronze.C(), 0.35 * s);
                 });
+            FacilityProps(Add);
             int crowdOut = (int)Math.Round(140 * S.People);
             for (int i = 0; i < crowdOut; i++)
             {
@@ -628,9 +635,11 @@ internal sealed class StadiumPainter
         const int n = 18; double w = 2 * gx / n;
         for (int i = 0; i < n; i += 2) Poly(Rect3(-gx + i * w, -gy, -gx + (i + 1) * w, gy), S.Grass.C());
         for (int j = 0; j < 8; j += 2) Poly(Rect3(-gx, -gy + j * (2 * gy / 8), gx, -gy + (j + 1) * (2 * gy / 8)), Color.FromArgb(9, 255, 255, 255));
-        if (S.Worn)
-            foreach (var (x, y, r) in new[] { (-47.0, 0.0, 6.0), (47.0, 0.0, 6.0), (0.0, 0.0, 7.0) })
-                _ctx.DrawEllipse(B(H("#8b7a52").C(0.18)), null, P(x, y, 0), r * s, r * s * se);
+        // Bare patches: a ground with basic groundskeeping, or the heritage look's worn goalmouths.
+        bool rough = HasFacilities && _g.Level("groundskeeping") <= 2;
+        if (rough || S.Worn)
+            foreach (var (x, y, r) in rough ? RoughPatches : WornPatches)
+                _ctx.DrawEllipse(B(H("#8b7a52").C(rough ? 0.45 : 0.18)), null, P(x, y, 0), r * s, r * s * se);
         double lw = Math.Max(0.8, 0.13 * s);
         var pen = new Pen(B(S.Line.C(_night ? 1 : 0.92)), lw);
         void Path(IReadOnlyList<(double X, double Y)> pts, bool close = false)
@@ -1041,7 +1050,8 @@ internal sealed class StadiumPainter
             for (double f = 0; f <= 1.0001; f += 4 / len) Line(Wf(f, R.Df, R.Zf), Wf(f, R.Db, R.Zb), (_night ? H("#3a4352") : H("#000000")).C(_night ? 0.6 : 0.08), 0.6);
             double tr = (R.Db - R.Df) * 0.1;
             Poly([front[0], front[1], Wf(1, R.Df + tr, R.Zf + (R.Zb - R.Zf) * 0.1 + 0.02), Wf(0, R.Df + tr, R.Zf + (R.Zb - R.Zf) * 0.1 + 0.02)], (S.Fascia ?? P1).C());
-            if (_look != GroundLook.Heritage && _g.Exterior >= 2)
+            if (SolarRoof(part)) SolarPanels(pl);
+            else if (_look != GroundLook.Heritage && _g.Exterior >= 2)
                 for (double f = 0.1; f < 0.9; f += 0.2)
                     Poly([Wf(f, R.Df + tr * 3, R.Zf + 0.05), Wf(f + 0.08, R.Df + tr * 3, R.Zf + 0.05), Wf(f + 0.08, R.Db - tr * 2, R.Zb + 0.05), Wf(f, R.Db - tr * 2, R.Zb + 0.05)], (_night ? H("#4a5568") : S.Glass).C(_night ? 0.5 : 0.55));
             Poly([backE[0], backE[1], backE[1] with { Z = backE[1].Z - 1.2 }, backE[0] with { Z = backE[0].Z - 1.2 }], Lit(S.Fascia ?? P1, n.X, n.Y, 0).C(), Outline());
@@ -1242,6 +1252,7 @@ internal sealed class StadiumPainter
             return;
         }
         const double hz = 0.95;
+        int sponsors = HasFacilities ? _g.Level("sponsor-displays") : 5;
         void Side((double X, double Y) a, (double X, double Y) b, (double X, double Y) nrm)
         {
             double l = Math.Sqrt((b.X - a.X) * (b.X - a.X) + (b.Y - a.Y) * (b.Y - a.Y)); int m = (int)Math.Round(l / 6);
@@ -1252,8 +1263,23 @@ internal sealed class StadiumPainter
                 var p0 = (X: a.X + (b.X - a.X) * t0, Y: a.Y + (b.Y - a.Y) * t0); var p1 = (X: a.X + (b.X - a.X) * t1, Y: a.Y + (b.Y - a.Y) * t1);
                 var c = S.Hoard[(i + (nrm.X != 0 ? 3 : 0)) % S.Hoard.Length];
                 V3[] q = [new(p0.X, p0.Y, 0), new(p1.X, p1.Y, 0), new(p1.X, p1.Y, hz), new(p0.X, p0.Y, hz)];
-                if (facing)
+                if (facing && HasFacilities && sponsors <= 1)
                 {
+                    // Painted boards in faded colours
+                    Poly(q, Lit(Painted[(i + (nrm.X != 0 ? 1 : 0)) % Painted.Length], nrm.X, nrm.Y, 0).C());
+                    Mark("sponsor-displays", 0, 37.8, 2);
+                }
+                else if (facing && sponsors >= 6)
+                {
+                    // LED boards: bright, with a sheen along the bottom and a glow round them
+                    Poly(q, c.Shade(1.22).C());
+                    Poly([q[0], q[1], q[1] with { Z = hz * 0.2 }, q[0] with { Z = hz * 0.2 }], Color.FromArgb(89, 255, 255, 255));
+                    (_night ? _hoardGlow : _ledGlow).Add(([.. q.Select(P)], c));
+                    Mark("sponsor-displays", 0, 37.8, 2);
+                }
+                else if (facing)
+                {
+                    if (HasFacilities) Mark("sponsor-displays", 0, 37.8, 2);
                     Poly(q, (_night ? c : Lit(c, nrm.X, nrm.Y, 0)).C());
                     V3 M(double t, double z) => new(p0.X + (p1.X - p0.X) * t, p0.Y + (p1.Y - p0.Y) * t, z);
                     Poly([M(0.25, hz * 0.35), M(0.75, hz * 0.35), M(0.75, hz * 0.68), M(0.25, hz * 0.68)], Color.FromArgb(217, 255, 255, 255));
@@ -1335,6 +1361,8 @@ internal sealed class StadiumPainter
             for (int i = 0; i < 70; i++) Circle(new Point(Rnd() * W, Rnd() * Hgt * 0.07), Rnd() * 0.8 + 0.2, Color.FromArgb((byte)(80 + Rnd() * 120), 255, 255, 255));
             Vignette(Color.FromArgb(140, 0, 0, 8));
         }
+        if (!_night)
+            foreach (var (q, c) in _ledGlow) Glow(new Point((q[0].X + q[2].X) / 2, (q[0].Y + q[2].Y) / 2), 9 * k, c.C(0.22));
         if (S.Haze)
         {
             var g = new LinearGradientBrush { StartPoint = new RelativePoint(0, 0, RelativeUnit.Relative), EndPoint = new RelativePoint(0, 1, RelativeUnit.Relative) };

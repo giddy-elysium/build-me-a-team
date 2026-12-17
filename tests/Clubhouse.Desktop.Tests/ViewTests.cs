@@ -225,6 +225,21 @@ public sealed class ViewTests : IDisposable
         shell.Stadium.SelectedSubTab = 1;
         Snapshot(window, "stadium-proposed");
         shell.Stadium.SelectedSubTab = 0;
+
+        // Facilities: the ground drawn with its facilities, a pin on each one the picture shows, and a pin picks it
+        Visit(shell, shell.Facilities);
+        shell.Facilities.SelectedSubTab = 0;
+        var drawn = Shown<FacilitiesView>(window).FindControl<Clubhouse.Desktop.Controls.StadiumCanvas>("Ground");
+        Assert.NotNull(drawn?.Drawing);
+        Snapshot(window, "facilities");
+        Assert.NotEmpty(drawn!.Marks);
+        var shown = drawn.Pins!.First(p => drawn.Marks.ContainsKey(p.Key) && p.Key != drawn.SelectedPin);
+        var mark = drawn.Marks[shown.Key];
+        Assert.NotNull(drawn.PinAt(new Point(mark.X, mark.Y - 15)));
+        shown.Pick();
+        Dispatcher.UIThread.RunJobs();
+        Assert.Equal(shown.Key, drawn.SelectedPin);
+        Snapshot(window, "facilities-picked");
         Visit(shell, shell.Board);
         Snapshot(window, "board");
         Visit(shell, shell.Career);

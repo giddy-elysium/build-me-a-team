@@ -40,12 +40,15 @@ public sealed record FactRow(string Label, string Value);
 /// <summary>
 /// Facilities: the stadium's facilities in seven categories (pitch, players, media, safety, supporters, corporate and
 /// sustainability), each with its level, condition and what the next level costs, needs and gives. Pick one to build
-/// its next level; facilities build alongside each other and alongside work on the stands.
+/// its next level; facilities build alongside each other and alongside work on the stands. The ground is drawn at the
+/// top with a pin on each facility you can see, which picks it too.
 /// </summary>
 public sealed partial class FacilitiesViewModel(ShellViewModel shell) : ActionPage(shell)
 {
     World? _world;
     string? _key;
+    /// <summary>What the drawing was made from, so it is drawn again only when the ground has changed.</summary>
+    string? _drawn;
 
     public override string Title => "Facilities";
     /// <summary>All categories, or one.</summary>
@@ -54,6 +57,14 @@ public sealed partial class FacilitiesViewModel(ShellViewModel shell) : ActionPa
     public ObservableCollection<StatTile> Tiles { get; } = [];
     public ObservableCollection<FacilityGroup> Groups { get; } = [];
     [ObservableProperty] public partial string? Empty { get; set; }
+
+    /// <summary>The ground with its facilities, in the look chosen on the Stadium page.</summary>
+    [ObservableProperty] public partial GroundDrawing? Drawing { get; set; }
+    [ObservableProperty] public partial GroundLook Look { get; set; } = GroundLooks.Current;
+    /// <summary>A pin for each facility the ground has, in the categories shown.</summary>
+    [ObservableProperty] public partial IReadOnlyList<GroundPin> Pins { get; set; } = [];
+    /// <summary>The chosen facility's key, for its pin.</summary>
+    [ObservableProperty] public partial string? SelectedKey { get; set; }
 
     // The chosen facility, in the panel.
     [ObservableProperty] public partial FacilityRow? Selected { get; set; }
@@ -84,6 +95,7 @@ public sealed partial class FacilitiesViewModel(ShellViewModel shell) : ActionPa
             newValue.IsSelected = true;
             _key = newValue.Key;
         }
+        SelectedKey = newValue?.Key;
         OnPropertyChanged(nameof(HasNext));
         Describe();
     }
@@ -99,12 +111,24 @@ public sealed partial class FacilitiesViewModel(ShellViewModel shell) : ActionPa
         {
             Empty = "You are not managing a club.";
             Selected = null;
+            Drawing = null;
+            Pins = [];
+            _drawn = null;
             return;
         }
         Empty = null;
         var club = world.Club(id);
         var cat = Catalogue.Current;
         var inv = CultureInfo.InvariantCulture;
+
+        // Drawing the ground is slow, so only when something on it has changed (not for a new category).
+        Look = GroundLooks.Current;
+        string drawn = $"{id}|{world.Date}|{world.Projects.Count}|{string.Join(",", club.Facilities.Select(f => $"{f.Key}{f.Level}"))}";
+        if (drawn != _drawn || Drawing is null)
+        {
+            Drawing = GroundDrawing.Of(club, int.MinValue);
+            _drawn = drawn;
+        }
 
         int have = club.Facilities.Count(f => f.Level > 0);
         var building = world.Projects.Where(p => p.Club == id && p.Status == ProjectStatus.InProgress && p.Work == StadiumWork.Facility).ToList();
@@ -116,6 +140,7 @@ public sealed partial class FacilitiesViewModel(ShellViewModel shell) : ActionPa
 
         string only = Category(SelectedSubTab);
         FacilityRow? keep = null, first = null;
+        var pins = new List<GroundPin>();
         foreach (var (key, name) in Catalogue.Categories)
         {
             if (only.Length > 0 && key != only) continue;
@@ -133,12 +158,15 @@ public sealed partial class FacilitiesViewModel(ShellViewModel shell) : ActionPa
                 var row = new FacilityRow(def.Key, def.Name, level, def.MaxLevel, level == 0 ? "" : def.Level(level).Name,
                     mine is null ? "" : $"{mine.Condition:0%}", status, kind) { Pick = new RelayCommand(() => Selected = Find(facilityKey)) };
                 rows.Add(row);
+                if (level > 0)
+                    pins.Add(new GroundPin(def.Key, def.Name, level, $"{def.Name}: level {level}, {def.Level(level).Name}", () => Selected = Find(facilityKey)));
                 first ??= row;
                 if (def.Key == _key) keep = row;
             }
             int built = rows.Count(r => r.Level > 0);
             Groups.Add(new FacilityGroup(name, $"{built} of {rows.Count} built", rows));
         }
+        Pins = pins;
         Selected = keep ?? first;
         Describe();
     }

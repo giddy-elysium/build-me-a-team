@@ -243,4 +243,46 @@ public sealed class FacilityTests
         Assert.Contains(shell.Stadium.Projects, r => r.Stand == "Facilities");
         Assert.Null(shell.Stadium.Busy);
     }
+
+    [Fact(DisplayName = "2a art The ground drawing carries each facility's level, so the picture can show it")]
+    public void Drawing_has_facilities()
+    {
+        var (_, _, club) = Rich();
+        var scene = GroundScene.Of(GroundDrawing.Of(club, 0));
+        Assert.Equal(club.Facilities.Count(f => f.Level > 0), scene.Facilities.Count);
+        Assert.All(club.Facilities.Where(f => f.Level > 0), f => Assert.Equal(f.Level, scene.Level(f.Key)));
+        Assert.Equal(0, scene.Level("moat"));
+        Assert.Equal(0, GroundScene.Of(new GroundDrawing([])).Level("catering"));
+    }
+
+    [Fact(DisplayName = "2a art The Facilities page draws the ground with a pin for each facility it has, by category, and a pin picks it")]
+    public async Task Facilities_page_pins()
+    {
+        using var dir = new TempDir();
+        using var worker = new GameWorker();
+        var (shell, _) = await AppTests.NewCareer(new CareerStore(dir.Path), worker);
+        using var _shell = shell;
+        var club = shell.World.Club(shell.World.Career!.Club!.Value);
+        var page = shell.Facilities;
+        page.SelectedSubTab = 0;
+        page.Refresh(shell.World);
+
+        Assert.NotNull(page.Drawing);
+        Assert.Equal(GroundLooks.Current, page.Look);
+        var built = club.Facilities.Where(f => f.Level > 0).Select(f => f.Key).ToList();
+        Assert.Equal(built.Order(), page.Pins.Select(p => p.Key).Order());
+        Assert.All(page.Pins, p => Assert.Equal(StadiumFacilities.LevelOf(club, p.Key), p.Level));
+
+        // A category shows only its pins, and the same drawing (it isn't drawn again for a new category).
+        var drawing = page.Drawing;
+        page.SelectedSubTab = 1;
+        Assert.Same(drawing, page.Drawing);
+        Assert.All(page.Pins, p => Assert.Equal("pitch", Catalogue.Current.Facility(p.Key).Category));
+
+        var pin = page.Pins[^1];
+        pin.Pick();
+        Assert.Equal(pin.Key, page.Selected?.Key);
+        Assert.Equal(pin.Key, page.SelectedKey);
+        Assert.StartsWith($"{pin.Name}: level {pin.Level}, ", pin.Tip);
+    }
 }

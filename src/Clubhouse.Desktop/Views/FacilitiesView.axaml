@@ -71,42 +71,55 @@
       </ScrollViewer>
     </Border>
 
-    <!-- The facilities by category -->
     <ScrollViewer>
-      <ItemsControl Name="Groups" ItemsSource="{Binding Groups}">
-        <ItemsControl.ItemTemplate>
-          <DataTemplate x:DataType="vm:FacilityGroup">
-            <Border Classes="card" Margin="0,0,0,16">
-              <StackPanel Spacing="6">
-                <Grid ColumnDefinitions="*,Auto">
-                  <TextBlock Classes="card-title" Text="{Binding Name}" />
-                  <TextBlock Grid.Column="1" Classes="small muted" Text="{Binding Summary}" VerticalAlignment="Center" />
-                </Grid>
-                <ItemsControl ItemsSource="{Binding Rows}">
-                  <ItemsControl.ItemTemplate>
-                    <DataTemplate x:DataType="vm:FacilityRow">
-                      <Button Classes="facility" Classes.selected="{Binding IsSelected}" Command="{Binding Pick}">
-                        <Grid ColumnDefinitions="220,*,70,190">
-                          <TextBlock Classes="body-strong" Text="{Binding Name}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
-                          <StackPanel Grid.Column="1" Spacing="3" VerticalAlignment="Center" Margin="0,0,12,0">
-                            <StackPanel Orientation="Horizontal" Spacing="8">
-                              <TextBlock Classes="small" Text="{Binding LevelText}" />
-                              <TextBlock Classes="small muted" Text="{Binding LevelName}" TextTrimming="CharacterEllipsis" />
+      <StackPanel Spacing="16">
+        <!-- The ground with its facilities drawn by level, and a pin on each one you can see -->
+        <Border Classes="card" IsVisible="{Binding Drawing, Converter={x:Static ObjectConverters.IsNotNull}}">
+          <StackPanel Spacing="8">
+            <TextBlock Classes="card-title" Text="The ground" />
+            <c:StadiumCanvas Name="Ground" Drawing="{Binding Drawing}" Look="{Binding Look}" Pins="{Binding Pins}" SelectedPin="{Binding SelectedKey}"
+                             HorizontalAlignment="Stretch" />
+            <TextBlock Classes="caption muted" TextWrapping="Wrap"
+                       Text="Each pin is a facility you can see on the ground, with its level. Click one to open it; the categories above show one kind at a time. Rooms inside the stands, such as the dressing rooms, are in the list below. The look is the one chosen on the Stadium page." />
+          </StackPanel>
+        </Border>
+
+        <!-- The facilities by category -->
+        <ItemsControl Name="Groups" ItemsSource="{Binding Groups}">
+          <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="vm:FacilityGroup">
+              <Border Classes="card" Margin="0,0,0,16">
+                <StackPanel Spacing="6">
+                  <Grid ColumnDefinitions="*,Auto">
+                    <TextBlock Classes="card-title" Text="{Binding Name}" />
+                    <TextBlock Grid.Column="1" Classes="small muted" Text="{Binding Summary}" VerticalAlignment="Center" />
+                  </Grid>
+                  <ItemsControl ItemsSource="{Binding Rows}">
+                    <ItemsControl.ItemTemplate>
+                      <DataTemplate x:DataType="vm:FacilityRow">
+                        <Button Classes="facility" Classes.selected="{Binding IsSelected}" Command="{Binding Pick}">
+                          <Grid ColumnDefinitions="220,*,70,190">
+                            <TextBlock Classes="body-strong" Text="{Binding Name}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                            <StackPanel Grid.Column="1" Spacing="3" VerticalAlignment="Center" Margin="0,0,12,0">
+                              <StackPanel Orientation="Horizontal" Spacing="8">
+                                <TextBlock Classes="small" Text="{Binding LevelText}" />
+                                <TextBlock Classes="small muted" Text="{Binding LevelName}" TextTrimming="CharacterEllipsis" />
+                              </StackPanel>
+                              <ProgressBar Minimum="0" Maximum="1" Value="{Binding LevelShare}" Height="4" MinWidth="0" MaxWidth="180" HorizontalAlignment="Left" />
                             </StackPanel>
-                            <ProgressBar Minimum="0" Maximum="1" Value="{Binding LevelShare}" Height="4" MinWidth="0" MaxWidth="180" HorizontalAlignment="Left" />
-                          </StackPanel>
-                          <TextBlock Grid.Column="2" Classes="small muted" Text="{Binding Condition}" VerticalAlignment="Center" ToolTip.Tip="Condition" />
-                          <Border Grid.Column="3" Classes="chip" c:Kind.Class="{Binding StatusKind}" HorizontalAlignment="Left"><TextBlock Text="{Binding Status}" /></Border>
-                        </Grid>
-                      </Button>
-                    </DataTemplate>
-                  </ItemsControl.ItemTemplate>
-                </ItemsControl>
-              </StackPanel>
-            </Border>
-          </DataTemplate>
-        </ItemsControl.ItemTemplate>
-      </ItemsControl>
+                            <TextBlock Grid.Column="2" Classes="small muted" Text="{Binding Condition}" VerticalAlignment="Center" ToolTip.Tip="Condition" />
+                            <Border Grid.Column="3" Classes="chip" c:Kind.Class="{Binding StatusKind}" HorizontalAlignment="Left"><TextBlock Text="{Binding Status}" /></Border>
+                          </Grid>
+                        </Button>
+                      </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                  </ItemsControl>
+                </StackPanel>
+              </Border>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+      </StackPanel>
     </ScrollViewer>
   </DockPanel>
 </UserControl>
