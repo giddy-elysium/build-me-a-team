@@ -65,16 +65,16 @@ public sealed partial class ShellViewModel : ViewModelBase, IDisposable
                 Item("Squad", "Icon.Squad", Area.Team, Squad),
                 Item("Tactics", "Icon.Tactics", Area.Team, Tactics),
                 Item("Staff", "Icon.Staff", Area.Team, Staff)]),
-            new("Club", Area.Club, [
+            new("Club", Area.Club, collapsible: true, items: [
                 Item("Scouting", "Icon.Scouting", Area.Club, Scouting),
                 Item("Transfers", "Icon.Transfers", Area.Club, Transfers),
                 Item("Loans", "Icon.Loans", Area.Club, Loans),
                 Item("Finances", "Icon.Finances", Area.Club, Finances),
                 Item("Board", "Icon.Board", Area.Club, Board)]),
-            new("Infrastructure", Area.Club, [
+            new("Infrastructure", Area.Club, collapsible: true, items: [
                 Item("Overview", "Icon.Infrastructure", Area.Club, Infrastructure),
                 Item("Stadium", "Icon.Stadium", Area.Club, Stadium)]),
-            new("Competition", Area.Competition, [
+            new("Competition", Area.Competition, collapsible: true, items: [
                 Item("Tables", "Icon.Tables", Area.Competition, Tables),
                 Item("Fixtures", "Icon.Fixtures", Area.Competition, Fixtures),
                 Item("Match centre", "Icon.MatchCentre", Area.Competition, MatchCentre)]),
@@ -202,6 +202,7 @@ public sealed partial class ShellViewModel : ViewModelBase, IDisposable
         _selected.IsSelected = false;
         _selected = item;
         item.IsSelected = true;
+        Groups.First(g => g.Items.Contains(item)).IsExpanded = true;
         OnPropertyChanged(nameof(SelectedPage));
         OnPropertyChanged(nameof(PageEnabled));
         OnPropertyChanged(nameof(SelectedNav));

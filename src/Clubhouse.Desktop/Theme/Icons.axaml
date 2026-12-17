@@ -30,6 +30,7 @@
   <StreamGeometry x:Key="Icon.Settings">M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6zM12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2</StreamGeometry>
   <StreamGeometry x:Key="Icon.Back">M15 5l-7 7 7 7</StreamGeometry>
   <StreamGeometry x:Key="Icon.Forward">M9 5l7 7-7 7</StreamGeometry>
+  <StreamGeometry x:Key="Icon.ChevronDown">M5 9l7 7 7-7</StreamGeometry>
   <StreamGeometry x:Key="Icon.Menu">M4 7h16M4 12h16M4 17h16</StreamGeometry>
   <StreamGeometry x:Key="Icon.Close">M6 6l12 12M18 6L6 18</StreamGeometry>
   <StreamGeometry x:Key="Icon.Check">M5 12l5 5 9-10</StreamGeometry>

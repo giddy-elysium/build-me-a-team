@@ -203,6 +203,43 @@ public class AppTests
         Assert.DoesNotContain(shell.Tables.Standings, r => r.IsYours);
     }
 
+    [Fact(DisplayName = "Shell: Club, Infrastructure and Competition open and close, stay open, and open for the page shown")]
+    public async Task Shell_collapsible_groups()
+    {
+        using var dir = new TempDir();
+        var store = new CareerStore(dir.Path);
+        using var worker = new GameWorker();
+        var (shell, _) = await NewCareer(store, worker);
+        using var _ = shell;
+        NavGroup Group(string title) => shell.Groups.Single(g => g.Title == title);
+
+        Assert.Equal(["Club", "Infrastructure", "Competition"], shell.Groups.Where(g => g.Collapsible).Select(g => g.Title));
+        Assert.All(shell.Groups, g => Assert.Equal(!g.Collapsible, g.IsExpanded));
+
+        var club = Group("Club");
+        club.Toggle.Execute(null);
+        Assert.True(club.IsExpanded);
+        shell.SelectedPage = shell.Finances;
+        shell.SelectedPage = shell.Home;
+        Assert.True(club.IsExpanded);
+        club.Toggle.Execute(null);
+        Assert.False(club.IsExpanded);
+
+        shell.NavigateTo("Fixtures");
+        Assert.True(Group("Competition").IsExpanded);
+
+        var today = Group("Today");
+        today.Toggle.Execute(null);
+        Assert.True(today.IsExpanded);
+
+        var scouting = club.Items.Single(i => i.Title == "Scouting");
+        scouting.Badge = 3;
+        Assert.Equal(3, club.Badge);
+        Assert.True(club.HasBadge);
+        club.Toggle.Execute(null);
+        Assert.Equal(0, club.Badge);
+    }
+
     [Fact(DisplayName = "Shell: the sidebar has the five groups, Back and Forward work like a browser, and 1 to 9 open pages")]
     public async Task Shell_navigation()
     {
