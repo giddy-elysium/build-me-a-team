@@ -69,6 +69,7 @@ public sealed class GroundSceneTests
         var ne = club.Stands.Single(s => s.Side == StandSide.NorthEast);
         ne.Sections.Clear();
         ne.Status = StandStatus.Empty;
+        club.Ground.Floodlights = 1;    // a second-division ground already has the best, so there would be nothing to propose
         ulong hash = w.ComputeHash();
 
         var more = Part(GroundScene.Of(GroundDrawing.Of(club, 0, (StadiumWork.Expand, StandSide.West, 3_000, "seated"))), StandSide.West);

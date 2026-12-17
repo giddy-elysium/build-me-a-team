@@ -31,7 +31,7 @@ public sealed class GroundRulesTests
     public void New_grounds_meet_their_rules()
     {
         var cat = Catalogue.Current;
-        Assert.All(new[] { 1, 2, 3 }, tier => Assert.NotEmpty(cat.RulesFor(tier)));
+        for (int tier = 1; tier <= 3; tier++) Assert.NotEmpty(cat.RulesFor(tier));
         Assert.Contains(cat.RulesFor(1), r => r.Entry > 0);
         Assert.Contains(cat.RulesFor(2), r => r.Entry > 0);
 
@@ -135,7 +135,8 @@ public sealed class GroundRulesTests
         var top = w.Club(table[0].Club);
         foreach (var s in top.Stands)
             foreach (var x in s.Sections) x.Seats /= 10;
-        foreach (var p in w.Projects.Where(p => p.Club == top.Id && p.Status == ProjectStatus.InProgress)) p.AddedSeats = 0;
+        // building work would count towards the minimum, so call it off
+        foreach (var p in w.Projects.Where(p => p.Club == top.Id && p.Status == ProjectStatus.InProgress)) p.Status = ProjectStatus.Rejected;
         Assert.Contains(GroundRules.FailsEntry(w, top.Id, 2), r => r.Kind == "capacity");
         int promoted = w.Movements.Single(m => m.Lower == lower.Id).Promoted;
 

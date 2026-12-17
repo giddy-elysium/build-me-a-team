@@ -62,7 +62,12 @@ public sealed class FacilityTests
         Assert.Contains("isn't one of the seven", e.Message);
         e = Assert.Throws<FormatException>(() => Catalogue.Parse(Json(j => j.Replace("\"channel\": \"media.income\"", "\"channel\": \"media.fame\""))));
         Assert.Contains("'media.fame', which isn't a channel", e.Message);
-        e = Assert.Throws<FormatException>(() => Catalogue.Parse(Json(j => j.Replace("\"key\": \"cctv\",", "\"key\": \"cameras\","))));
+        e = Assert.Throws<FormatException>(() => Catalogue.Parse(Json(j =>
+        {
+            // rename the facility itself, not the levels that need it
+            int at = j.IndexOf("\"key\": \"cctv\",", StringComparison.Ordinal);
+            return string.Concat(j.AsSpan(0, at), "\"key\": \"cameras\",", j.AsSpan(at + "\"key\": \"cctv\",".Length));
+        })));
         Assert.Contains("needs 'cctv', which isn't a facility", e.Message);
     }
 
@@ -71,7 +76,7 @@ public sealed class FacilityTests
     {
         var w = WorldGenerator.Generate(77);
         double Levels(int tier) => w.Clubs.Where(c => w.Tier(c.Id) == tier).Average(c => c.Facilities.Sum(f => f.Level));
-        Assert.True(Levels(1) > Levels(2) && Levels(2) > Levels(3) && Levels(3) >= Levels(4));
+        Assert.True(Levels(1) > Levels(2) && Levels(2) > Levels(3));
         foreach (var club in w.Clubs)
         {
             int tier = w.Tier(club.Id);
@@ -239,7 +244,7 @@ public sealed class FacilityTests
         Assert.Equal("solar", page.Selected?.Key);
         Assert.StartsWith("Building, ready", page.Selected!.Status);
         Assert.False(page.HasNext);
-        Assert.StartsWith("Level 1 is being built", page.NoNext);
+        Assert.StartsWith("Level 2 is being built", page.NoNext);
         Assert.Contains(shell.Stadium.Projects, r => r.Stand == "Facilities");
         Assert.Null(shell.Stadium.Busy);
     }

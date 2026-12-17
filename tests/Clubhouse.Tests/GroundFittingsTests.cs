@@ -112,7 +112,8 @@ public sealed class GroundFittingsTests
         sim.AdvanceTo(w.Projects[^1].End);
         Assert.Equal(1, club.Ground.Exterior);
         Assert.Equal(InfraChangeKind.Exterior, w.InfraChanges[^1].Kind);
-        Assert.All(w.Projects, p => Assert.Equal(ProjectStatus.Complete, p.Status));
+        // other clubs may be building by now; the career club's fittings are all done
+        Assert.All(w.Projects.Where(p => p.Club == club.Id && p.Work != StadiumWork.Facility), p => Assert.Equal(ProjectStatus.Complete, p.Status));
     }
 
     [Fact(DisplayName = "1e Fittings lift commercial income, crowds and atmosphere, and cost upkeep")]
