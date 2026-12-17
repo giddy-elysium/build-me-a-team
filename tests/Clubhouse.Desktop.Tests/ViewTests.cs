@@ -113,7 +113,7 @@ public sealed class ViewTests : IDisposable
         var topBar = shellView.FindControl<Border>("TopBar")!;
         Assert.Equal(shell.KitPrimary, "#" + ((Avalonia.Media.ISolidColorBrush)topBar.Background!).Color.ToString()[3..].ToUpperInvariant());
         Assert.Equal(7, shellView.FindControl<ItemsControl>("WeekStrip")!.ItemCount);
-        // Club, Infrastructure and Competition start closed: only their headers show
+        // Club, Grounds and Competition start closed: only their headers show
         Assert.Equal(shell.Groups.Where(g => g.IsExpanded).Sum(g => g.Items.Count),
             shellView.GetVisualDescendants().OfType<Button>().Count(b => b.Classes.Contains("nav") && b.IsEffectivelyVisible));
         Assert.Equal(3, shellView.GetVisualDescendants().OfType<Button>().Count(b => b.Classes.Contains("nav-group") && b.IsEffectivelyVisible));

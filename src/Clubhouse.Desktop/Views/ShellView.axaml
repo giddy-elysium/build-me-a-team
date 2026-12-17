@@ -107,7 +107,7 @@
                     <Panel IsVisible="{Binding !Collapsible}">
                       <TextBlock Classes="label on-chrome-label wide" Text="{Binding Label}" Margin="10,0,0,6" />
                     </Panel>
-                    <!-- Club, Infrastructure and Competition open and close from their header, and stay as left -->
+                    <!-- Club, Grounds and Competition open and close from their header, and stay as left -->
                     <Button Classes="nav-group" IsVisible="{Binding Collapsible}" Command="{Binding Toggle}"
                             ToolTip.Tip="{Binding Title}">
                       <DockPanel>

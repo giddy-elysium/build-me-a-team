@@ -26,16 +26,16 @@ public sealed class InfrastructureOverviewTests : IDisposable
         return (shell, club);
     }
 
-    [Fact(DisplayName = "1c The sidebar has an Infrastructure group with the Overview and the Stadium")]
+    [Fact(DisplayName = "1c The sidebar has a Grounds group with the Overview and the Stadium")]
     public async Task Navigation()
     {
         var (shell, _) = await Career();
         using var _shell = shell;
-        var group = shell.Groups.Single(g => g.Title == "Infrastructure");
+        var group = shell.Groups.Single(g => g.Title == "Grounds");
         Assert.Equal(["Overview", "Stadium", "Facilities"], group.Items.Select(i => i.Title));
         Assert.DoesNotContain(shell.Groups.Single(g => g.Title == "Club").Items, i => i.Title == "Stadium");
         shell.NavigateTo("Overview");
-        Assert.Equal("Infrastructure › Overview", shell.Breadcrumb);
+        Assert.Equal("Grounds › Overview", shell.Breadcrumb);
         Assert.Same(shell.Infrastructure, shell.SelectedPage);
     }
 

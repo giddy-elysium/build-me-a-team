@@ -72,7 +72,7 @@ public sealed partial class ShellViewModel : ViewModelBase, IDisposable
                 Item("Loans", "Icon.Loans", Area.Club, Loans),
                 Item("Finances", "Icon.Finances", Area.Club, Finances),
                 Item("Board", "Icon.Board", Area.Club, Board)]),
-            new("Infrastructure", Area.Club, collapsible: true, items: [
+            new("Grounds", Area.Club, collapsible: true, items: [
                 Item("Overview", "Icon.Infrastructure", Area.Club, Infrastructure),
                 Item("Stadium", "Icon.Stadium", Area.Club, Stadium),
                 Item("Facilities", "Icon.Facilities", Area.Club, Facilities)]),

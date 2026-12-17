@@ -203,7 +203,7 @@ public class AppTests
         Assert.DoesNotContain(shell.Tables.Standings, r => r.IsYours);
     }
 
-    [Fact(DisplayName = "Shell: Club, Infrastructure and Competition open and close, stay open, and open for the page shown")]
+    [Fact(DisplayName = "Shell: Club, Grounds and Competition open and close, stay open, and open for the page shown")]
     public async Task Shell_collapsible_groups()
     {
         using var dir = new TempDir();
@@ -213,7 +213,7 @@ public class AppTests
         using var _ = shell;
         NavGroup Group(string title) => shell.Groups.Single(g => g.Title == title);
 
-        Assert.Equal(["Club", "Infrastructure", "Competition"], shell.Groups.Where(g => g.Collapsible).Select(g => g.Title));
+        Assert.Equal(["Club", "Grounds", "Competition"], shell.Groups.Where(g => g.Collapsible).Select(g => g.Title));
         Assert.All(shell.Groups, g => Assert.Equal(!g.Collapsible, g.IsExpanded));
 
         var club = Group("Club");
@@ -249,7 +249,7 @@ public class AppTests
         var (shell, _) = await NewCareer(store, worker);
         using var _ = shell;
 
-        Assert.Equal(["Today", "Team", "Club", "Infrastructure", "Competition", "You"], shell.Groups.Select(g => g.Title));
+        Assert.Equal(["Today", "Team", "Club", "Grounds", "Competition", "You"], shell.Groups.Select(g => g.Title));
         Assert.Equal(19, shell.Items.Count);
         Assert.Equal(Enumerable.Range(1, 9), shell.Items.Take(9).Select(i => i.Shortcut!.Value));
         Assert.All(shell.Items.Skip(9), i => Assert.Null(i.Shortcut));
