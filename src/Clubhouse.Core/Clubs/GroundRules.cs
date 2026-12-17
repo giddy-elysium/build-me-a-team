@@ -62,19 +62,31 @@ public static class GroundRules
         _ => $"home matches at a shared ground, paying {GroundShareRent:0%} of the gate in rent",
     };
 
-    /// <summary>What a rule asks for, in words: "15,000 seats", "Floodlights: broadcast standard", "Stewarding level 6".</summary>
+    /// <summary>
+    /// A rule's title, made from what it checks so the two can't disagree: "At least 15,000 places",
+    /// "Broadcast-standard floodlights", "Stewarding at level 6 (steward posts in every stand)". The catalogue's own
+    /// name for a rule is only its key's reminder; players see this.
+    /// </summary>
+    public static string Title(GroundRule rule) => rule.Kind == "capacity" ? $"At least {Requirement(rule, rule.Value)}" : Requirement(rule, rule.Value);
+
+    /// <summary>
+    /// What a rule asks for, in words: "15,000 places" (every place in the built stands counts, standing or seated),
+    /// "Broadcast-standard floodlights", "Stewarding at level 6 (steward posts in every stand)".
+    /// </summary>
     public static string Requirement(GroundRule rule, int minimum) => rule.Kind switch
     {
-        "capacity" => $"{minimum:N0} seats",
+        "capacity" => $"{minimum:N0} places",
         "floodlights" => minimum >= 2 ? "Broadcast-standard floodlights" : "Floodlights",
         _ => rule.Facility is not null && Catalogue.Current.Find(rule.Facility) is { } def
-            ? $"{def.Name} level {minimum} ({def.Level(minimum).Name.ToLowerInvariant()})" : $"Level {minimum}",
+            ? $"{def.Name} at level {minimum} ({def.Level(minimum).Name.ToLowerInvariant()})" : $"Level {minimum}",
     };
+
+    static string Lower(string s) => s.Length == 0 ? s : char.ToLowerInvariant(s[0]) + s[1..];
 
     /// <summary>What the ground has against a rule, in words.</summary>
     public static string Have(Club club, GroundRule rule) => rule.Kind switch
     {
-        "capacity" => $"{LicensedCapacity(club):N0} seats",
+        "capacity" => $"{LicensedCapacity(club):N0} places",
         "floodlights" => club.Ground.Floodlights switch { 0 => "No floodlights", 1 => "Standard floodlights", _ => "Broadcast-standard floodlights" },
         _ => rule.Facility is not null && club.Facilities.FirstOrDefault(f => f.Key == Catalogue.Current.Resolve(rule.Facility)) is { } f
             ? f.Condition < FacilityMaintenance.WornOut ? $"Level {f.Level}, worn out (counts as {f.Level - 1})" : $"Level {f.Level}"
@@ -150,7 +162,7 @@ public static class GroundRules
             if (mine && added.Count > 0)
                 Staffing.Notify(world, club.Id, InboxCategory.Finance, "Ground rules: work needed",
                     "The league says the ground falls short: " + string.Join("; ", added.Select(r =>
-                        $"{r.Name.ToLowerInvariant()} ({Requirement(r, r.Value)}) by {world.Date.AddDays(r.GraceDays):d MMM yyyy}, or {Consequence(r, tier)}")) + ".",
+                        $"{Lower(Title(r))} by {world.Date.AddDays(r.GraceDays):d MMM yyyy}, or {Consequence(r, tier)}")) + ".",
                     stops: true);
 
             var enforced = new List<GroundRule>();
@@ -163,7 +175,7 @@ public static class GroundRules
             }
             if (mine && enforced.Count > 0)
                 Staffing.Notify(world, club.Id, InboxCategory.Finance, "Ground rules enforced",
-                    "The deadline has passed: " + string.Join("; ", enforced.Select(r => $"{r.Name.ToLowerInvariant()} means {Consequence(r, tier)}")) +
+                    "The deadline has passed: " + string.Join("; ", enforced.Select(r => $"{Lower(Title(r))} means {Consequence(r, tier)}")) +
                     ". It lasts until the ground meets the rule, or work to meet it is under way.", stops: true);
 
             long fine = club.GroundIssues.Count(i => i.Enforced && Rule(i.Rule) is { Consequence: "fine" }) * Fine(tier);

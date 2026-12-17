@@ -101,7 +101,7 @@ public sealed class GroundRulesViewModel(ShellViewModel shell) : PageViewModel
     GroundRuleRow Row(GroundRule r, int minimum, Club club, string status, string kind, string penalty)
     {
         string page = r.Kind == "facility" ? "Facilities" : "Stadium";
-        return new GroundRuleRow(r.Name, GroundRules.Requirement(r, minimum), GroundRules.Have(club, r), status, kind,
+        return new GroundRuleRow(GroundRules.Title(r), GroundRules.Requirement(r, minimum), GroundRules.Have(club, r), status, kind,
             ProjectRow.Capital(penalty), kind is "good" or "info" ? null : new RelayCommand(() => shell.NavigateTo(page)), page);
     }
 }

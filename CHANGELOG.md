@@ -121,4 +121,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/2.0.0/),
 - Free-agent signings now appear in the transfer history.
 - The world hash now covers everything a save holds (names, potential, inbox contents, match events and more), so hashes printed by earlier builds differ.
 
+### Fixed
+
+- **The estate map fills its page** instead of sitting in a square with empty space beside it. At its widest it covers the whole width of the map area; drag to see the rest.
+- **The calendar names building work properly.** A roof, floodlights, a video screen or a new exterior no longer appears as a stand expansion with "0 new seats". Estate buildings and the training ground have their own titles.
+- **Ground rules say what they check.** Capacity rules now say "places", because standing places count as well as seats. Every rule's title is made from its own threshold, so a title can't disagree with the level it asks for.
+
 [Unreleased]: https://github.com/giddy-elysium/build-me-a-team/commits/main

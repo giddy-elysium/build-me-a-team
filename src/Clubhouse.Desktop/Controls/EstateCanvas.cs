@@ -43,22 +43,27 @@ public sealed class EstateCanvas : Control
     bool _dragged;
     (int X, int Y)? _hover;
 
+    /// <summary>The map takes all the room it is given (it isn't kept square), so it fills the page.</summary>
     protected override Size MeasureOverride(Size availableSize)
     {
         double w = double.IsInfinity(availableSize.Width) ? 700 : availableSize.Width;
-        double h = double.IsInfinity(availableSize.Height) ? w : Math.Min(w, Math.Max(MinHeight, availableSize.Height));
+        double h = double.IsInfinity(availableSize.Height) ? w * 0.62 : availableSize.Height;
         return new Size(w, Math.Max(MinHeight, h));
     }
 
-    /// <summary>The size of a square on screen.</summary>
-    internal double Cell => Math.Max(1, Math.Min(Bounds.Width, Bounds.Height) / EstateMap.Size) * Math.Max(1, Zoom);
+    /// <summary>
+    /// The size of a square on screen. At the closest fit the map covers the whole canvas along its longer side, so
+    /// there is no empty space beside it; the rest of the map is a drag away along the shorter side.
+    /// </summary>
+    internal double Cell => Math.Max(1, Math.Max(Bounds.Width, Bounds.Height) / EstateMap.Size) * Math.Max(1, Zoom);
 
-    double Visible => Math.Min(Bounds.Width, Bounds.Height) / Cell;   // squares across
+    /// <summary>Squares across and down that fit on the canvas.</summary>
+    Vector Visible => new(Bounds.Width / Cell, Bounds.Height / Cell);
 
     void ClampPan()
     {
-        double max = Math.Max(0, EstateMap.Size - Visible);
-        _pan = new Vector(Math.Clamp(_pan.X, 0, max), Math.Clamp(_pan.Y, 0, max));
+        var v = Visible;
+        _pan = new Vector(Math.Clamp(_pan.X, 0, Math.Max(0, EstateMap.Size - v.X)), Math.Clamp(_pan.Y, 0, Math.Max(0, EstateMap.Size - v.Y)));
     }
 
     protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
@@ -67,9 +72,10 @@ public sealed class EstateCanvas : Control
         if (change.Property == ZoomProperty)
         {
             // keep the middle of the view where it was
-            double before = change.OldValue is int o ? Math.Min(Bounds.Width, Bounds.Height) / (Math.Max(1, Math.Min(Bounds.Width, Bounds.Height) / EstateMap.Size) * Math.Max(1, o)) : Visible;
-            var middle = _pan + new Vector(before / 2, before / 2);
-            _pan = middle - new Vector(Visible / 2, Visible / 2);
+            double oldCell = change.OldValue is int o ? Math.Max(1, Math.Max(Bounds.Width, Bounds.Height) / EstateMap.Size) * Math.Max(1, o) : Cell;
+            var before = new Vector(Bounds.Width / oldCell, Bounds.Height / oldCell);
+            var middle = _pan + before / 2;
+            _pan = middle - Visible / 2;
             ClampPan();
         }
     }
@@ -252,7 +258,7 @@ public sealed class EstateCanvas : Control
     protected override void OnKeyDown(KeyEventArgs e)
     {
         base.OnKeyDown(e);
-        double step = Math.Max(1, Visible / 8);
+        double step = Math.Max(1, Math.Min(Visible.X, Visible.Y) / 8);
         switch (e.Key)
         {
             case Key.Left: _pan -= new Vector(step, 0); break;

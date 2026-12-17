@@ -57,6 +57,8 @@ public sealed record FacilityDef(string Key, string Name, string Category, strin
 /// doesn't, and what happens if it still doesn't by then.
 /// </summary>
 /// <param name="Tier">The division it applies to (1 = top).</param>
+/// <param name="Name">A reminder for whoever edits the catalogue; the game shows a title made from the rule's own
+/// threshold (<c>GroundRules.Title</c>), so the two can never disagree.</param>
 /// <param name="Kind">"capacity" (seats in built stands), "floodlights" (0 none, 1 standard, 2 broadcast) or "facility".</param>
 /// <param name="Value">The minimum: seats, a floodlight level, or the facility's level.</param>
 /// <param name="Consequence">"capacityCut" (the safety certificate cuts the crowd), "fine" (a fine every month) or
