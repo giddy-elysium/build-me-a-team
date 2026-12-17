@@ -240,6 +240,10 @@ public enum FinanceCategory : byte
     TransferFee, Construction, Maintenance, Severance, SigningOn,
     /// <summary>Non-key staff, utilities, travel and other overheads (a share of revenue).</summary>
     RunningCosts,
+    /// <summary>What a home crowd spends in the ground on top of its tickets: food, drink, programmes.</summary>
+    MatchdaySpending,
+    /// <summary>Running and maintaining the stadium's facilities.</summary>
+    FacilityUpkeep,
 }
 
 public readonly record struct FinanceTxn(DateOnly Date, ClubId Club, FinanceCategory Category, long Amount, string? OpKey);

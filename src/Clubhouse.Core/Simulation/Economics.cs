@@ -50,8 +50,11 @@ public static class Economics
 
     public static int Attendance(Club club, LeagueCompetition comp, double noise) => Gate(club, comp, noise).Attendance;
 
-    /// <summary>A home gate: the crowd, what it paid, and how many of them were in premium seats and boxes.</summary>
-    public readonly record struct GateTake(int Attendance, long Receipts, int Corporate);
+    /// <summary>
+    /// A home gate: the crowd, what it paid for its tickets, how many of them were in premium seats and boxes, and what
+    /// they spent in the ground on top (food, drink, programmes), which follows the facilities.
+    /// </summary>
+    public readonly record struct GateTake(int Attendance, long Receipts, int Corporate, long Spending = 0);
 
     /// <summary>The share of a crowd's demand that is corporate: buyers of premium seats and boxes.</summary>
     public const double CorporateShare = 0.05;
@@ -91,15 +94,27 @@ public static class Economics
                 receipts += x.Seats * open * (kind.Market == "corporate" ? corpFill : genFill) * kind.PriceFactor;
             }
         }
-        return new GateTake(corp + gen, (long)Math.Round(receipts * e.TicketPrice), corp);
+        long tickets = (long)Math.Round(receipts * e.TicketPrice);
+        return new GateTake(corp + gen, tickets, corp, Clubs.FacilityEffects.MatchdaySpending(club, tickets));
     }
 
     public static long ProjectedSeasonRevenue(Club club, LeagueCompetition comp)
     {
-        var e = comp.Economics;
         int homeGames = comp.Rules.Rounds / 2;
-        long gate = Gate(club, comp, 1.0).Receipts * homeGames;
-        return gate + e.CentralIncomePerSeason + SeasonCommercial(club, comp);
+        var take = Gate(club, comp, 1.0);
+        long gate = (take.Receipts + take.Spending) * homeGames;
+        return gate + SeasonCentral(club, comp) + SeasonCommercial(club, comp);
+    }
+
+    /// <summary>A season's TV and central money: the division's share, and a little more for broadcast facilities.</summary>
+    public static long SeasonCentral(Club club, LeagueCompetition comp)
+        => (long)Math.Round(comp.Economics.CentralIncomePerSeason * Clubs.FacilityEffects.MediaFactor(club));
+
+    /// <summary>A month's running costs: a share of the season's revenue, less what energy and efficiency facilities save.</summary>
+    public static long MonthlyRunningCosts(Club club, LeagueCompetition comp)
+    {
+        double share = ProjectedSeasonRevenue(club, comp) * RunningCostShare / 12;
+        return (long)(share * Clubs.FacilityEffects.RunningCostFactor(club));
     }
 
     /// <summary>A season's commercial income: by reputation, and a little more for the ground's fittings.</summary>

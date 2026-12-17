@@ -157,7 +157,10 @@ public static class Stadium
         return stand.Sections.Sum(s => s.Seats * cat.Section(s.Kind).Atmosphere) / seats;
     }
 
-    /// <summary>The ground's atmosphere: each open stand's, weighted by its open seats, plus a little for each video screen.</summary>
+    /// <summary>
+    /// The ground's atmosphere: each open stand's, weighted by its open seats, plus a little for each video screen and
+    /// what the facilities add (a supporters' bar, the public address).
+    /// </summary>
     public static double Atmosphere(Club club)
     {
         double seats = 0, sum = 0;
@@ -167,15 +170,17 @@ public static class Stadium
             seats += open;
             sum += open * Atmosphere(club, s);
         }
-        return Math.Min(1, (seats == 0 ? 0.35 : sum / seats) + 0.02 * club.Ground.ScreenCount);
+        return Math.Min(1, (seats == 0 ? 0.35 : sum / seats) + 0.02 * club.Ground.ScreenCount + FacilityEffects.Atmosphere(club));
     }
 
     /// <summary>
     /// Commercial income from the ground's fittings: floodlights fit for evening and televised games (2% standard, 5%
-    /// broadcast), 1% per video screen (advertising) and 1% per level of exterior (a ground people visit).
+    /// broadcast), 1% per video screen (advertising) and 1% per level of exterior (a ground people visit); then the
+    /// facilities' hospitality, other days and retail (<see cref="FacilityEffects.CommercialFactor"/>).
     /// </summary>
     public static double CommercialFactor(Club club)
-        => 1 + (club.Ground.Floodlights switch { 0 => 0, 1 => 0.02, _ => 0.05 }) + 0.01 * club.Ground.ScreenCount + 0.01 * club.Ground.Exterior;
+        => (1 + (club.Ground.Floodlights switch { 0 => 0, 1 => 0.02, _ => 0.05 }) + 0.01 * club.Ground.ScreenCount + 0.01 * club.Ground.Exterior)
+           * FacilityEffects.CommercialFactor(club);
 
     /// <summary>What the fittings would cost to put in today.</summary>
     public static long FittingsValue(World world, Club club)
@@ -198,13 +203,18 @@ public static class Stadium
         return seats + fittings;
     }
 
-    /// <summary>The home side's edge in winning possession: 2 points at an average ground, 1 to 3 from the quietest to the loudest.</summary>
-    public static double HomeEdge(Club club) => 0.01 + 0.02 * Atmosphere(club);
+    /// <summary>
+    /// The home side's edge in winning possession: 2 points at an average ground, 1 to 3 from the quietest to the
+    /// loudest, and up to about one more for the home dressing room and players' lounge.
+    /// </summary>
+    public static double HomeEdge(Club club) => 0.01 + 0.02 * Atmosphere(club) + FacilityEffects.HomeEdge(club);
 
     /// <summary>
-    /// Atmosphere draws a few more people in: 0.9 to 1.1 times the usual demand; a better exterior adds 1.5% a level.
+    /// Atmosphere draws a few more people in: 0.9 to 1.1 times the usual demand; a better exterior adds 1.5% a level,
+    /// and facilities that make a day out easier (toilets, food, safety, a family area) add theirs.
     /// </summary>
-    public static double AttendanceFactor(Club club) => (0.9 + 0.2 * Atmosphere(club)) * (1 + 0.015 * club.Ground.Exterior);
+    public static double AttendanceFactor(Club club)
+        => (0.9 + 0.2 * Atmosphere(club)) * (1 + 0.015 * club.Ground.Exterior) * FacilityEffects.DemandFactor(club);
 
     /// <summary>A part of the ground as it was on a past date.</summary>
     public sealed record PastStand(StandSide Side, int Capacity, int Tiers, bool Roof)
@@ -365,6 +375,7 @@ public static class Stadium
             Sections = [.. s.Sections.Select(x => new StandSection { Kind = x.Kind, Tier = x.Tier, Seats = x.Seats })],
         })],
         Ground = new GroundFeatures { Floodlights = club.Ground.Floodlights, Screens = club.Ground.Screens, Exterior = club.Ground.Exterior },
+        Facilities = [.. club.Facilities.Select(f => new Facility { Key = f.Key, Level = f.Level, Condition = f.Condition, Built = f.Built })],
     };
 
     /// <summary>The ground's capacity and atmosphere today, and once a quoted piece of work is finished.</summary>

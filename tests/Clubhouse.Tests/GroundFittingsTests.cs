@@ -11,13 +11,14 @@ namespace Clubhouse.Tests;
 /// <summary>Infrastructure slice 1e: floodlights, video screens and the ground's exterior.</summary>
 public sealed class GroundFittingsTests
 {
-    /// <summary>A career club with money, a happy board, and no fittings.</summary>
+    /// <summary>A career club with money, a happy board, and no fittings or facilities.</summary>
     static (World World, GameSimulator Sim, Club Club) Bare()
     {
         var (w, sim, club) = TestWorlds.WithCareer();
         club.Balance = 200_000_000;
         club.Board.Confidence = 80;
         club.Ground = new();
+        club.Facilities.Clear();
         return (w, sim, club);
     }
 

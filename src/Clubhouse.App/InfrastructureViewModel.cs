@@ -92,7 +92,7 @@ public sealed partial class InfrastructureViewModel(ShellViewModel shell) : Page
         var home = world.Fixtures.Where(f => f.Played && f.Home == id && f.SeasonYear == world.SeasonYear).ToList();
         var built = club.Stands.Where(s => s.IsBuilt).ToList();
         double condition = built.Count == 0 ? 0 : built.Sum(s => s.Condition * s.Capacity) / Math.Max(1, built.Sum(s => s.Capacity));
-        long upkeep = StadiumRules.MonthlyUpkeep(club) * 12;
+        long upkeep = StadiumRules.MonthlyUpkeep(club) * 12 + Clubhouse.Core.Clubs.StadiumFacilities.UpkeepPerYear(club);
         long gate = world.Finance.Where(t => t.Club == id && t.Category == FinanceCategory.GateReceipts && SeasonOf(t.Date) == world.SeasonYear).Sum(t => t.Amount);
         long building = world.Finance.Where(t => t.Club == id && t.Category == FinanceCategory.Construction && SeasonOf(t.Date) == world.SeasonYear).Sum(t => -t.Amount);
         var running = world.Projects.Where(p => p.Club == id && p.Status == ProjectStatus.InProgress).ToList();
@@ -104,7 +104,7 @@ public sealed partial class InfrastructureViewModel(ShellViewModel shell) : Page
         Tiles.Add(new StatTile("Atmosphere", $"{StadiumRules.Atmosphere(club) * 100:0}", "Out of 100"));
         Tiles.Add(new StatTile("Condition", $"{condition:0%}", "Of the stands, by seats", condition < 0.6 ? "Needs attention" : null, "warn"));
         Tiles.Add(new StatTile("Value of the ground", Format.Money(GroundValue(world, club)), "Building cost of today's seats, roofs and fittings, by condition"));
-        Tiles.Add(new StatTile("Upkeep a year", Format.Money(upkeep), "At today's ground"));
+        Tiles.Add(new StatTile("Upkeep a year", Format.Money(upkeep), "The stands, fittings and facilities"));
         Tiles.Add(new StatTile("Gate this season", Format.Money(gate), $"Ticket price {Format.Money(comp.Economics.TicketPrice)}; premium seats and boxes pay more"));
         Tiles.Add(new StatTile("Building work", running.Count == 0 ? "None" : $"{running.Count} under way",
             building == 0 ? "Nothing spent this season" : $"{Format.Money(building)} spent this season"));

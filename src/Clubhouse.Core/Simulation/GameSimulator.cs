@@ -143,7 +143,7 @@ public sealed class GameSimulator(World world, SimulationOptions? options = null
                 foreach (var club in w.Clubs)
                 {
                     var comp = w.Competition(club.Competition);
-                    w.Post(club.Id, FinanceCategory.CentralDistribution, comp.Economics.CentralIncomePerSeason / 10, $"central:{month}");
+                    w.Post(club.Id, FinanceCategory.CentralDistribution, Economics.SeasonCentral(club, comp) / 10, $"central:{month}");
                 }
             });
         w.Ledger.Run($"commercial:{month}", () =>
@@ -159,13 +159,18 @@ public sealed class GameSimulator(World world, SimulationOptions? options = null
         w.Ledger.Run($"running:{month}", () =>
         {
             foreach (var club in w.Clubs)
-                w.Post(club.Id, FinanceCategory.RunningCosts,
-                       -(long)(Economics.ProjectedSeasonRevenue(club, w.Competition(club.Competition)) * Economics.RunningCostShare / 12), $"running:{month}");
+                w.Post(club.Id, FinanceCategory.RunningCosts, -Economics.MonthlyRunningCosts(club, w.Competition(club.Competition)), $"running:{month}");
         });
         w.Ledger.Run($"maintenance:{month}", () =>
         {
             foreach (var club in w.Clubs)
                 w.Post(club.Id, FinanceCategory.Maintenance, -Stadium.MonthlyUpkeep(club), $"maintenance:{month}");
+        });
+        w.Ledger.Run($"facilities:{month}", () =>
+        {
+            foreach (var club in w.Clubs)
+                if (FacilityEffects.MonthlyUpkeep(club) is > 0 and var upkeep)
+                    w.Post(club.Id, FinanceCategory.FacilityUpkeep, -upkeep, $"facilities:{month}");
         });
         w.Ledger.Run($"board-month:{month}", () => BoardRoom.MonthEnd(w));
     }

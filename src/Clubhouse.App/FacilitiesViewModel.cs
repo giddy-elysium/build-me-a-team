@@ -56,6 +56,10 @@ public sealed partial class FacilitiesViewModel(ShellViewModel shell) : ActionPa
 
     public ObservableCollection<StatTile> Tiles { get; } = [];
     public ObservableCollection<FacilityGroup> Groups { get; } = [];
+    /// <summary>What all the facilities together do today: one row per effect that is in play.</summary>
+    public ObservableCollection<FactRow> Effects { get; } = [];
+    /// <summary>Effects the facilities already give that wait for later systems (pitch, training, youth and so on).</summary>
+    [ObservableProperty] public partial string Later { get; set; } = "";
     [ObservableProperty] public partial string? Empty { get; set; }
 
     /// <summary>The ground with its facilities, in the look chosen on the Stadium page.</summary>
@@ -132,11 +136,24 @@ public sealed partial class FacilitiesViewModel(ShellViewModel shell) : ActionPa
 
         int have = club.Facilities.Count(f => f.Level > 0);
         var building = world.Projects.Where(p => p.Club == id && p.Status == ProjectStatus.InProgress && p.Work == StadiumWork.Facility).ToList();
+        var worth = FacilityEffects.Season(club, world.Competition(club.Competition));
         Tiles.Add(new StatTile("Facilities", $"{have} of {cat.Facilities.Count}", "At level 1 or more"));
-        Tiles.Add(new StatTile("Upkeep a year", Format.Money(StadiumFacilities.UpkeepPerYear(club)), "At today's levels"));
-        Tiles.Add(new StatTile("Staff needed", StadiumFacilities.StaffNeeded(club).ToString("N0", inv), "To run them all"));
+        Tiles.Add(new StatTile("Upkeep a year", Format.Money(worth.Upkeep), $"Paid monthly; {StadiumFacilities.StaffNeeded(club).ToString("N0", inv)} staff"));
+        Tiles.Add(new StatTile("Worth a season", Format.Money(worth.Net),
+            $"{Format.Money(worth.Income)} more income, {Format.Money(worth.Savings)} saved, less upkeep"));
         Tiles.Add(new StatTile("Being built", building.Count == 0 ? "None" : building.Count.ToString(inv),
             building.Count == 0 ? "Pick a facility to build its next level" : $"Next ready {Format.ShortDate(building.Min(p => p.End))}"));
+
+        Effects.Clear();
+        var sums = FacilityEffects.All(club);
+        var later = new List<string>();
+        foreach (var (channel, name) in Catalogue.Channels)
+        {
+            if (!sums.TryGetValue(channel, out double amount) || Math.Abs(amount) < 1e-9) continue;
+            if (FacilityEffects.Live.Contains(channel)) Effects.Add(new FactRow(name, Explain(channel, amount)));
+            else later.Add($"{name} {Points(amount)}");
+        }
+        Later = later.Count == 0 ? "" : $"Also built up for later updates: {string.Join(" · ", later)}.";
 
         string only = Category(SelectedSubTab);
         FacilityRow? keep = null, first = null;
@@ -234,16 +251,37 @@ public sealed partial class FacilitiesViewModel(ShellViewModel shell) : ActionPa
         }
     }
 
-    /// <summary>"Match-day spending +4, Crowds +0.5", with the current level's figure when there is one.</summary>
+    /// <summary>An effect as points: 0.045 is "+4.5".</summary>
+    static string Points(double v) => (v * 100).ToString("+0.#;−0.#", CultureInfo.InvariantCulture);
+
+    /// <summary>What a channel's total does, in words.</summary>
+    static string Explain(string channel, double v) => channel switch
+    {
+        "attendance.demand" => $"{Points(v)}% more people want tickets",
+        "attendance.atmosphere" => $"{Points(v)} points of atmosphere",
+        "home.edge" => $"{Points(v)} points of possession at home",
+        "commercial.matchday" => $"{Points(v)}% spent in the ground on match days",
+        "commercial.hospitality" => $"{Points(v)}% hospitality income",
+        "commercial.nonmatchday" => $"{Points(v)}% income on other days",
+        "commercial.retail" => $"{Points(v)}% retail income",
+        "media.income" => $"{Points(v)}% on the broadcast part of the TV money",
+        "costs.operating" => $"{Points(v)}% running costs",
+        _ => Points(v),
+    };
+
+    /// <summary>
+    /// "Match-day spending +4 · Crowds +0.5", with the current level's figure when there is one; effects that wait for
+    /// a later update say so.
+    /// </summary>
     static string Gives(FacilityLevel level, FacilityLevel? now)
     {
         if (level.Gives.Count == 0) return "Needed by the leagues' ground rules rather than for an effect of its own.";
-        string Points(double v) => (v * 100).ToString("+0.#;−0.#", CultureInfo.InvariantCulture);
         return string.Join(" · ", level.Gives.Select(e =>
         {
             string name = Catalogue.Channels.FirstOrDefault(c => c.Key == e.Channel).Name ?? e.Channel;
             var before = now?.Gives.FirstOrDefault(x => x.Channel == e.Channel);
-            return before is null || now is null ? $"{name} {Points(e.Amount)}" : $"{name} {Points(e.Amount)} (now {Points(before.Amount)})";
+            string text = before is null || now is null ? $"{name} {Points(e.Amount)}" : $"{name} {Points(e.Amount)} (now {Points(before.Amount)})";
+            return FacilityEffects.Live.Contains(e.Channel) ? text : $"{text} (later)";
         }));
     }
 

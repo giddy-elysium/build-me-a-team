@@ -61,6 +61,8 @@ public sealed partial class FinancesViewModel : PageViewModel
         FinanceCategory.Maintenance => "Ground maintenance",
         FinanceCategory.Severance => "Severance",
         FinanceCategory.SigningOn => "Agents and signing-on",
+        FinanceCategory.MatchdaySpending => "Match-day spending",
+        FinanceCategory.FacilityUpkeep => "Facility upkeep",
         _ => "Running costs",
     };
 

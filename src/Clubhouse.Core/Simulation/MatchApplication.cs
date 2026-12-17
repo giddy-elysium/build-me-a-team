@@ -25,6 +25,7 @@ public static class MatchApplication
         var gate = Economics.Gate(home, comp, 0.9 + rng.NextDouble() * 0.2);
         fixture.Attendance = gate.Attendance;
         world.Post(home.Id, FinanceCategory.GateReceipts, gate.Receipts, $"gate:{fixture.Id}");
+        if (gate.Spending > 0) world.Post(home.Id, FinanceCategory.MatchdaySpending, gate.Spending, $"spend:{fixture.Id}");
 
         ServeExistingBans(world, result);
         ApplyAppearancesAndGoals(world, result);

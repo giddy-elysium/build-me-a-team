@@ -19,6 +19,7 @@ public sealed class GroundTests
         club.Balance = 200_000_000;
         club.Board.Confidence = 80;
         club.Ground = new();   // no floodlights, screens or exterior
+        club.Facilities.Clear();   // and no facilities, which add to the atmosphere and the home edge
         foreach (var s in club.Stands)
         {
             s.Roof = false;

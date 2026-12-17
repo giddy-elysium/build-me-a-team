@@ -84,6 +84,27 @@
           </StackPanel>
         </Border>
 
+        <!-- What all the facilities together do today -->
+        <Border Classes="card" IsVisible="{Binding Drawing, Converter={x:Static ObjectConverters.IsNotNull}}">
+          <StackPanel Spacing="8">
+            <TextBlock Classes="card-title" Text="What the facilities do" />
+            <TextBlock Classes="small muted" Text="Nothing yet: build a facility to start." IsVisible="{Binding !Effects.Count}" />
+            <ItemsControl Name="Effects" ItemsSource="{Binding Effects}">
+              <ItemsControl.ItemsPanel><ItemsPanelTemplate><UniformGrid Columns="2" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="vm:FactRow">
+                  <Grid ColumnDefinitions="150,*" Margin="0,2,16,2">
+                    <TextBlock Classes="small muted" Text="{Binding Label}" />
+                    <TextBlock Grid.Column="1" Classes="small" Text="{Binding Value}" TextWrapping="Wrap" />
+                  </Grid>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+            <TextBlock Classes="caption muted" TextWrapping="Wrap" Text="{Binding Later}"
+                       IsVisible="{Binding Later, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+          </StackPanel>
+        </Border>
+
         <!-- The facilities by category -->
         <ItemsControl Name="Groups" ItemsSource="{Binding Groups}">
           <ItemsControl.ItemTemplate>
