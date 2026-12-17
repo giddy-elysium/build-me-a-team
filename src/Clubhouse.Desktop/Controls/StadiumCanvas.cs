@@ -92,11 +92,11 @@ public sealed class StadiumCanvas : Control
         _painted = (g, Look, size, scale);
     }
 
-    public override void Render(DrawingContext ctx)
+    public override void Render(DrawingContext context)
     {
         if (Drawing is not { } g || Bounds.Width < 10 || Bounds.Height < 10) return;
         Paint(g);
-        if (_bitmap is { } bmp) ctx.DrawImage(bmp, new Rect(Bounds.Size));
+        if (_bitmap is { } bmp) context.DrawImage(bmp, new Rect(Bounds.Size));
     }
 
     static bool Inside(Point[] poly, Point p)

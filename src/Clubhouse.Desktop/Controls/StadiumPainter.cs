@@ -170,7 +170,7 @@ internal sealed class StadiumPainter
         if (!BrushCache.TryGetValue(key, out var b)) BrushCache[key] = b = new SolidColorBrush(c);
         return b;
     }
-    IPen? Outline(double w = 1) => S.Outline is { } o ? new Pen(B(o.C(0.85)), olw * w) : null;
+    Pen? Outline(double w = 1) => S.Outline is { } o ? new Pen(B(o.C(0.85)), olw * w) : null;
 
     static StreamGeometry Geo(IReadOnlyList<Point> pts)
     {
@@ -194,14 +194,14 @@ internal sealed class StadiumPainter
     void Line(V3 a, V3 b, Color c, double w, bool dashed = false)
         => _ctx.DrawLine(new Pen(B(c), w, dashed ? new DashStyle([4, 3], 0) : null), P(a), P(b));
     void Circle(Point p, double r, Color c, IPen? pen = null) => _ctx.DrawEllipse(B(c), pen, p, Math.Max(0.3, r), Math.Max(0.3, r));
-    IPen Dash(Rgb c, double w, double a = 1) => new Pen(B(c.C(a)), w, new DashStyle([3, 2], 0));
+    static Pen Dash(Rgb c, double w, double a = 1) => new Pen(B(c.C(a)), w, new DashStyle([3, 2], 0));
     static V3[] Rect3(double x0, double y0, double x1, double y1, double z = 0) => [new(x0, y0, z), new(x1, y0, z), new(x1, y1, z), new(x0, y1, z)];
 
     FormattedText Text(string text, double size, Color c, bool bold = true)
         => new(text, CultureInfo.InvariantCulture, FlowDirection.LeftToRight, new Typeface(_display, FontStyle.Normal, bold ? FontWeight.Bold : FontWeight.Medium), Math.Max(1, size), B(c));
 
     /// <summary>Draw on a plane in the world: local units are decimetres, x along <paramref name="ux"/>, y along <paramref name="uy"/>.</summary>
-    IDisposable Plane(V3 o, V3 ux, V3 uy)
+    DrawingContext.PushedState Plane(V3 o, V3 ux, V3 uy)
     {
         Point O = P(o), X = P(o.X + ux.X * 0.1, o.Y + ux.Y * 0.1, o.Z + ux.Z * 0.1), Y = P(o.X + uy.X * 0.1, o.Y + uy.Y * 0.1, o.Z + uy.Z * 0.1);
         return _ctx.PushTransform(new Matrix(X.X - O.X, X.Y - O.Y, Y.X - O.X, Y.Y - O.Y, O.X, O.Y));
@@ -443,7 +443,7 @@ internal sealed class StadiumPainter
             Poly([new(pl[2], pl[1], d * 0.8), new(pl[2], pl[3], d * 0.8), new(pl[2], pl[3], d), new(pl[2], pl[1], d)], S.PlinthSide.Shade(0.7).C());
         }
         Poly(Rect3(gx[0], gx[1], gx[2], gx[3]), S.Ground.C());
-        IDisposable? clip = null;
+        DrawingContext.PushedState? clip = null;
         if (S.Plinth)
         {
             Line(new(pl[0], pl[3], 0), new(pl[2], pl[3], 0), Color.FromArgb(204, 255, 255, 255), 1.2);

@@ -154,7 +154,7 @@ public sealed partial class StadiumViewModel(ShellViewModel shell) : ActionPage(
     /// <summary>What the plan says it shows, under the drawing.</summary>
     [ObservableProperty] public partial string DrawingNote { get; set; } = "";
     /// <summary>The ways the ground can be drawn (value: the <see cref="GroundLook"/>).</summary>
-    public IReadOnlyList<Choice> Looks => LookChoices;
+    public IReadOnlyList<Choice> Looks { get; } = LookChoices;
     static readonly IReadOnlyList<Choice> LookChoices = [.. GroundLooks.All.Select(l => new Choice((int)l.Look, l.Name, l.Hint))];
     /// <summary>How the ground is drawn; the choice holds for every career.</summary>
     [ObservableProperty] public partial GroundLook Look { get; set; } = GroundLooks.Current;
