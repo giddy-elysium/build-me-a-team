@@ -40,8 +40,9 @@ public sealed record FactRow(string Label, string Value);
 /// <summary>
 /// Facilities: the stadium's facilities in seven categories (pitch, players, media, safety, supporters, corporate and
 /// sustainability), each with its level, condition and what the next level costs, needs and gives. Pick one to build
-/// its next level; facilities build alongside each other and alongside work on the stands. The ground is drawn at the
-/// top with a pin on each facility you can see, which picks it too.
+/// its next level, repair it or refurbish it; facilities build alongside each other and alongside work on the stands.
+/// The ground is drawn at the top with a pin on each facility you can see, which picks it too. A card sets how well the
+/// facilities are looked after, and whether the operations team repairs them.
 /// </summary>
 public sealed partial class FacilitiesViewModel(ShellViewModel shell) : ActionPage(shell)
 {
@@ -84,6 +85,24 @@ public sealed partial class FacilitiesViewModel(ShellViewModel shell) : ActionPa
     [ObservableProperty] public partial string Approval { get; set; } = "";
     [ObservableProperty] public partial string ApprovalKind { get; set; } = "neutral";
     [ObservableProperty] public partial string BuildLabel { get; set; } = "Build";
+
+    // Repairs and refurbishment of the chosen facility.
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(ShowCare))] public partial bool CanRepair { get; set; }
+    [ObservableProperty] public partial string RepairLabel { get; set; } = "Repair";
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(ShowCare))] public partial bool CanRefurbish { get; set; }
+    [ObservableProperty] public partial string RefurbishLabel { get; set; } = "Refurbish";
+    /// <summary>The facility's state of repair and what can be done about it, in words.</summary>
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(ShowCare))] public partial string CareNote { get; set; } = "";
+    [ObservableProperty] public partial string CareKind { get; set; } = "neutral";
+    public bool ShowCare => CareNote.Length > 0 || CanRepair || CanRefurbish;
+
+    // How the facilities are looked after.
+    public IReadOnlyList<Choice> CareLevels { get; } =
+        [.. Enum.GetValues<MaintenanceLevel>().Select(l => new Choice((int)l, FacilityMaintenance.Describe(l).Name, FacilityMaintenance.Describe(l).Hint))];
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(CareHint))] public partial Choice? CareLevel { get; set; }
+    public string CareHint => CareLevel?.Hint ?? "";
+    [ObservableProperty] public partial bool Delegated { get; set; } = true;
+    [ObservableProperty] public partial string Wearing { get; set; } = "";
 
     protected override void SubTabChanged(int value)
     {
@@ -138,7 +157,8 @@ public sealed partial class FacilitiesViewModel(ShellViewModel shell) : ActionPa
         var building = world.Projects.Where(p => p.Club == id && p.Status == ProjectStatus.InProgress && p.Work == StadiumWork.Facility).ToList();
         var worth = FacilityEffects.Season(club, world.Competition(club.Competition));
         Tiles.Add(new StatTile("Facilities", $"{have} of {cat.Facilities.Count}", "At level 1 or more"));
-        Tiles.Add(new StatTile("Upkeep a year", Format.Money(worth.Upkeep), $"Paid monthly; {StadiumFacilities.StaffNeeded(club).ToString("N0", inv)} staff"));
+        Tiles.Add(new StatTile("Upkeep a year", Format.Money(worth.Upkeep),
+            $"{FacilityMaintenance.Describe(club.Maintenance).Name} care, paid monthly; {StadiumFacilities.StaffNeeded(club).ToString("N0", inv)} staff"));
         Tiles.Add(new StatTile("Worth a season", Format.Money(worth.Net),
             $"{Format.Money(worth.Income)} more income, {Format.Money(worth.Savings)} saved, less upkeep"));
         Tiles.Add(new StatTile("Being built", building.Count == 0 ? "None" : building.Count.ToString(inv),
@@ -155,6 +175,16 @@ public sealed partial class FacilitiesViewModel(ShellViewModel shell) : ActionPa
         }
         Later = later.Count == 0 ? "" : $"Also built up for later updates: {string.Join(" · ", later)}.";
 
+        CareLevel = CareLevels.First(c => c.Value == (int)club.Maintenance);
+        Delegated = club.MaintenanceDelegated;
+        var worn = club.Facilities.Where(f => f.Level > 0).ToList();
+        int wornOut = worn.Count(f => f.Condition < FacilityMaintenance.WornOut), tired = worn.Count(f => f.Condition < FacilityMaintenance.RepairAt);
+        Wearing = worn.Count == 0 ? "The ground has no facilities to look after yet."
+            : $"Average condition {worn.Average(f => f.Condition):0%}. "
+              + (wornOut > 0 ? $"{wornOut} worn out and giving less until refurbished. " : "")
+              + (tired > wornOut ? $"{tired - wornOut} due a repair. " : "")
+              + "Worn facilities give less: a worn-out one gives about two thirds of its effect.";
+
         string only = Category(SelectedSubTab);
         FacilityRow? keep = null, first = null;
         var pins = new List<GroundPin>();
@@ -167,7 +197,9 @@ public sealed partial class FacilitiesViewModel(ShellViewModel shell) : ActionPa
                 int level = StadiumFacilities.LevelOf(club, def.Key);
                 var mine = club.Facilities.FirstOrDefault(f => f.Key == def.Key);
                 var (next, _) = StadiumFacilities.Next(world, id, def.Key);
-                var (status, kind) = StadiumFacilities.Building(world, id, def.Key) is { } p ? ($"Building, ready {Format.ShortDate(p.End)}", "info")
+                var (status, kind) = StadiumFacilities.Building(world, id, def.Key) is { } p
+                        ? (p.Section == FacilityMaintenance.Refurbishment ? $"Refurbishing, ready {Format.ShortDate(p.End)}" : $"Building, ready {Format.ShortDate(p.End)}", "info")
+                    : mine is { Level: > 0 } && mine.Condition < FacilityMaintenance.WornOut ? ("Worn out", "bad")
                     : level >= def.MaxLevel ? ("Top level", "good")
                     : next is null ? ("Needs others first", "neutral")
                     : (level == 0 ? "Can be built" : "Can be upgraded", "neutral");
@@ -197,8 +229,9 @@ public sealed partial class FacilitiesViewModel(ShellViewModel shell) : ActionPa
         NextFacts.Clear();
         if (_world?.Career?.Club is not { } id || Selected is not { } row || Catalogue.Current.Find(row.Key) is not { } def)
         {
-            About = Now = NowGives = NextTitle = NextGives = Approval = "";
+            About = Now = NowGives = NextTitle = NextGives = Approval = CareNote = "";
             NoNext = null;
+            CanRepair = CanRefurbish = false;
             return;
         }
         var world = _world;
@@ -211,6 +244,7 @@ public sealed partial class FacilitiesViewModel(ShellViewModel shell) : ActionPa
             : $"Level {level} of {def.MaxLevel}: {def.Level(level).Name}. Condition {mine?.Condition ?? 1:0%}" +
               (mine?.Built is { } built ? $", finished {Format.ShortDate(built)}." : ".");
         NowGives = level == 0 ? "" : Gives(def.Level(level), null);
+        DescribeCare(world, id, def, mine);
 
         var (next, why) = StadiumFacilities.Next(world, id, def.Key);
         NoNext = next is null ? why : null;
@@ -252,6 +286,40 @@ public sealed partial class FacilitiesViewModel(ShellViewModel shell) : ActionPa
         }
     }
 
+    /// <summary>Whether the chosen facility can be repaired or refurbished, at what price, and why not.</summary>
+    void DescribeCare(World world, ClubId id, FacilityDef def, Facility? mine)
+    {
+        CanRepair = CanRefurbish = false;
+        CareNote = "";
+        CareKind = "neutral";
+        if (mine is not { Level: > 0 } || StadiumFacilities.Building(world, id, def.Key) is not null) return;
+        var (repair, noRepair) = FacilityMaintenance.RepairQuote(world, id, def.Key);
+        var (refurbish, days, noRefurbish) = FacilityMaintenance.RefurbishQuote(world, id, def.Key);
+        int share = (int)Math.Round(FacilityMaintenance.EffectShare(mine.Condition) * 100);
+        if (noRepair is null)
+        {
+            CanRepair = true;
+            RepairLabel = $"Repair: {Format.Money(repair)}";
+        }
+        if (noRefurbish is null)
+        {
+            CanRefurbish = true;
+            RefurbishLabel = $"Refurbish: {Format.Money(refurbish)}";
+        }
+        if (mine.Condition < FacilityMaintenance.WornOut)
+        {
+            CareNote = $"Worn out at {mine.Condition:0%}, giving {share}% of its effect. Refurbishing takes {days} days and brings it back to new.";
+            CareKind = "bad";
+        }
+        else if (mine.Condition < FacilityMaintenance.RepairAt)
+        {
+            CareNote = $"Worn at {mine.Condition:0%}, giving {share}% of its effect. A repair brings it back to new at once; refurbishing ({Format.Money(refurbish)}, {days} days) costs more.";
+            CareKind = "warn";
+        }
+        else if (CanRepair)
+            CareNote = $"In fair repair at {mine.Condition:0%}, giving {share}% of its effect.";
+    }
+
     /// <summary>An effect as points: 0.045 is "+4.5".</summary>
     static string Points(double v) => (v * 100).ToString("+0.#;−0.#", CultureInfo.InvariantCulture);
 
@@ -291,5 +359,26 @@ public sealed partial class FacilitiesViewModel(ShellViewModel shell) : ActionPa
     {
         if (Selected is not { } row) return;
         await Act(new UpgradeFacility(row.Key));
+    }
+
+    [RelayCommand]
+    async Task Repair()
+    {
+        if (Selected is not { } row) return;
+        await Act(new RepairFacility(row.Key));
+    }
+
+    [RelayCommand]
+    async Task Refurbish()
+    {
+        if (Selected is not { } row) return;
+        await Act(new RefurbishFacility(row.Key));
+    }
+
+    [RelayCommand]
+    async Task ApplyCare()
+    {
+        if (CareLevel is not { } level) return;
+        await Act(new SetMaintenance((MaintenanceLevel)level.Value, Delegated));
     }
 }

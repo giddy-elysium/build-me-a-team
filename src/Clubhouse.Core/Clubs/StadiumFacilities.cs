@@ -34,7 +34,9 @@ public static class StadiumFacilities
         var club = world.Club(clubId);
         int level = LevelOf(club, def.Key);
         if (Building(world, clubId, def.Key) is { } p)
-            return (null, $"Level {p.FacilityLevel} is being built, ready on {p.End:d MMM yyyy}.");
+            return (null, p.Section == FacilityMaintenance.Refurbishment
+                ? $"Being refurbished, ready on {p.End:d MMM yyyy}."
+                : $"Level {p.FacilityLevel} is being built, ready on {p.End:d MMM yyyy}.");
         if (level >= def.MaxLevel) return (null, $"Already at the top level: {def.Level(def.MaxLevel).Name.ToLowerInvariant()}.");
         var next = def.Level(level + 1);
         foreach (var n in next.Needs)
@@ -46,8 +48,8 @@ public static class StadiumFacilities
         return (next, null);
     }
 
-    /// <summary>Start building the next level of a facility.</summary>
-    public static CommandResult Upgrade(World world, ClubId clubId, string key)
+    /// <summary>Start building the next level of a facility; <paramref name="news"/> puts it in the news (not for every computer-run club).</summary>
+    public static CommandResult Upgrade(World world, ClubId clubId, string key, bool news = true)
     {
         var (next, why) = Next(world, clubId, key);
         if (next is null) return CommandResult.Fail(why!);
@@ -71,7 +73,7 @@ public static class StadiumFacilities
         {
             world.Post(clubId, FinanceCategory.Construction, -next.Cost, $"project:{id}");
             world.Projects.Add(Project(id, world, clubId, def, level, next, ProjectStatus.InProgress));
-            world.News.Add($"{world.Date:d MMM yyyy}: {club.Name} start work on {Describe(def, level)} (£{next.Cost:N0}).");
+            if (news) world.News.Add($"{world.Date:d MMM yyyy}: {club.Name} start work on {Describe(def, level)} (£{next.Cost:N0}).");
         });
         return CommandResult.Success($"Work starts on {Describe(def, level)}: £{next.Cost:N0}, ready by {world.Date.AddDays(next.Days):d MMM yyyy}.{approval}");
     }
@@ -92,7 +94,7 @@ public static class StadiumFacilities
     /// <summary>What a facility project builds, in words; for projects of other kinds, null.</summary>
     public static string? Describe(FacilityProject p)
         => p.Work == StadiumWork.Facility && p.Facility is { } key && Catalogue.Current.Find(key) is { } def && p.FacilityLevel >= 1 && p.FacilityLevel <= def.MaxLevel
-            ? Describe(def, p.FacilityLevel)
+            ? p.Section == FacilityMaintenance.Refurbishment ? $"refurbishing the {def.Name.ToLowerInvariant()}" : Describe(def, p.FacilityLevel)
             : p.Work == StadiumWork.Facility ? "a facility" : null;
 
     /// <summary>Daily, from <see cref="Stadium.Daily"/>: a facility project whose end date has come is finished.</summary>
@@ -111,15 +113,21 @@ public static class StadiumFacilities
         }
         var done = club.Facilities.First(f => f.Key == def.Key);
         done.Condition = 1;
+        if (p.Section == FacilityMaintenance.Refurbishment)
+        {
+            Staffing.Notify(world, club.Id, InboxCategory.Finance, $"{def.Name} refurbished", $"The {def.Name.ToLowerInvariant()} is refurbished and as good as new.");
+            return;
+        }
         done.Built = world.Date;
         string what = Describe(def, level);
         Staffing.Notify(world, club.Id, InboxCategory.Finance, $"{def.Name} finished",
                         $"Work on {what} is finished.", stops: true);
     }
 
-    /// <summary>What the club's facilities cost to run a year, at their current levels.</summary>
+    /// <summary>What the club's facilities cost to run a year, at their current levels and its level of care.</summary>
     public static long UpkeepPerYear(Club club)
-        => club.Facilities.Sum(f => Catalogue.Current.Find(f.Key) is { } def && f.Level >= 1 ? def.Level(Math.Min(f.Level, def.MaxLevel)).Upkeep : 0);
+        => (long)Math.Round(club.Facilities.Sum(f => Catalogue.Current.Find(f.Key) is { } def && f.Level >= 1 ? def.Level(Math.Min(f.Level, def.MaxLevel)).Upkeep : 0)
+                            * FacilityMaintenance.CostFactor(club.Maintenance));
 
     /// <summary>The staff the club's facilities need, at their current levels.</summary>
     public static int StaffNeeded(Club club)

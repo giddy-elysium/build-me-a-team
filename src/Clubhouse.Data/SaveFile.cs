@@ -96,6 +96,7 @@ public static class SaveFile
                 Sql.Exec(conn, SaveSchema.GroundFeature, tx);
                 Sql.Exec(conn, SaveSchema.Heritage, tx);
                 Sql.Exec(conn, SaveSchema.Facility, tx);
+                Sql.Exec(conn, SaveSchema.FacilityCare, tx);
                 WriteWorld(conn, tx, world, meta);
                 Sql.Exec(conn, SaveSchema.Indexes, tx);
                 if (timings is not null) { timings.Rows = sw.Elapsed.TotalMilliseconds; sw.Restart(); }
@@ -255,6 +256,7 @@ public static class SaveFile
         using (var section = T("stand_section", 6))
         using (var ground = T("ground_feature", 4))
         using (var facility = T("facility", 6))
+        using (var care = T("facility_care", 3))
         using (var board = T("board", 18))
         using (var obj = T("board_objective", 7))
             foreach (var cl in w.Clubs)
@@ -266,6 +268,7 @@ public static class SaveFile
                 for (int r = 0; r < cl.StaffByRole.Length; r++)
                     if (cl.StaffByRole[r] is { } s) staff.Row(cl.Id.Value, r, s.Value);
                 ground.Row(cl.Id.Value, cl.Ground.Floodlights, cl.Ground.Screens, cl.Ground.Exterior);
+                care.Row(cl.Id.Value, (long)cl.Maintenance, cl.MaintenanceDelegated);
                 for (int i = 0; i < cl.Facilities.Count; i++)
                 {
                     var f = cl.Facilities[i];
@@ -536,6 +539,12 @@ public static class SaveFile
                 {
                     Key = def.Key, Level = Math.Clamp(r.GetInt32(2), 1, def.MaxLevel), Condition = r.GetDouble(3), Built = r.NDate(4),
                 });
+        foreach (var r in Sql.Rows(c, "SELECT club_id, care, delegated FROM facility_care"))
+        {
+            var cl = w.Clubs[r.GetInt32(0)];
+            cl.Maintenance = Enum.IsDefined((MaintenanceLevel)r.GetInt32(1)) ? (MaintenanceLevel)r.GetInt32(1) : MaintenanceLevel.Standard;
+            cl.MaintenanceDelegated = r.GetInt32(2) != 0;
+        }
         foreach (var r in Sql.Rows(c, """
             SELECT club_id, ambition, patience, prudence, wealth, squad_rank, expected_ppg, confidence, results, finances,
                    objectives_score, matches_in_charge, ultimatum_matches_left, warning_sent, wage_bill_at_appointment,

@@ -74,7 +74,7 @@ public sealed class InfrastructureFoundationTests
         var (w, _) = TestWorlds.New();
         SaveFile.Write(w, dir.File("now.db"), "test", new DateTime(2026, 12, 16, 0, 0, 0, DateTimeKind.Utc));
         Assert.Equal(SaveFile.SchemaVersion, UserVersion(dir.File("now.db")));
-        Assert.Equal(6, SaveFile.SchemaVersion);
+        Assert.Equal(7, SaveFile.SchemaVersion);
         Assert.Equal("1", Meta(dir.File("now.db"), "catalogue_version"));
         Assert.Equal(SaveFile.SchemaVersion, Migrations.Steps[^1].From + 1);
         Assert.Equal(Enumerable.Range(1, Migrations.Steps.Length), Migrations.Steps.Select(s => s.From));

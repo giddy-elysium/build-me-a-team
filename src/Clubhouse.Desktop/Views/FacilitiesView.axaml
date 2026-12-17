@@ -43,6 +43,17 @@
             <TextBlock Classes="caption muted" Text="{Binding NowGives}" TextWrapping="Wrap"
                        IsVisible="{Binding NowGives, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
           </StackPanel>
+          <!-- Its state of repair: a repair brings it back to new now, a refurbishment is a project that takes a while -->
+          <StackPanel Spacing="8" IsVisible="{Binding ShowCare}">
+            <TextBlock Classes="label" Text="REPAIR" />
+            <Border Classes="note" c:Kind.Class="{Binding CareKind}" IsVisible="{Binding CareNote, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+              <TextBlock Text="{Binding CareNote}" TextWrapping="Wrap" />
+            </Border>
+            <StackPanel Orientation="Horizontal" Spacing="8">
+              <Button Name="Repair" Classes="sm" Content="{Binding RepairLabel}" Command="{Binding RepairCommand}" IsVisible="{Binding CanRepair}" />
+              <Button Name="Refurbish" Classes="sm" Content="{Binding RefurbishLabel}" Command="{Binding RefurbishCommand}" IsVisible="{Binding CanRefurbish}" />
+            </StackPanel>
+          </StackPanel>
           <Border Classes="note" c:Kind.Class="neutral" IsVisible="{Binding NoNext, Converter={x:Static ObjectConverters.IsNotNull}}">
             <TextBlock Text="{Binding NoNext}" />
           </Border>
@@ -102,6 +113,23 @@
             </ItemsControl>
             <TextBlock Classes="caption muted" TextWrapping="Wrap" Text="{Binding Later}"
                        IsVisible="{Binding Later, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+          </StackPanel>
+        </Border>
+
+        <!-- How well the facilities are looked after, and whether the operations team repairs them -->
+        <Border Classes="card" IsVisible="{Binding Drawing, Converter={x:Static ObjectConverters.IsNotNull}}">
+          <StackPanel Spacing="8">
+            <TextBlock Classes="card-title" Text="Looking after the facilities" />
+            <TextBlock Classes="small" Text="{Binding Wearing}" TextWrapping="Wrap" />
+            <StackPanel Orientation="Horizontal" Spacing="12">
+              <ComboBox Name="CareLevel" ItemsSource="{Binding CareLevels}" SelectedItem="{Binding CareLevel}" MinWidth="160" />
+              <TextBlock Classes="small muted" Text="{Binding CareHint}" VerticalAlignment="Center" TextWrapping="Wrap" />
+            </StackPanel>
+            <CheckBox Name="Delegated" IsChecked="{Binding Delegated}"
+                      Content="The operations team repairs and refurbishes facilities as they need it" />
+            <Button Name="ApplyCare" Classes="sm" Content="Apply" Command="{Binding ApplyCareCommand}" HorizontalAlignment="Left" />
+            <TextBlock Classes="caption muted" TextWrapping="Wrap"
+                       Text="Facilities wear every month and give less as they do. The operations team repairs anything below 70% if the club can spare a tenth of its money, and refurbishes anything worn out within your authority if it can spare a quarter. Without them, the inbox tells you when something wears out." />
           </StackPanel>
         </Border>
 

@@ -60,7 +60,11 @@ public sealed class GameSimulator(World world, SimulationOptions? options = null
             var summary = SeasonRollover.Run(w); // must run whether or not anyone listens to the event
             SeasonRolledOver?.Invoke(summary);
         }
-        if (d is { Month: 6, Day: 15 }) w.Ledger.Run($"stadiums:{w.SeasonYear}", () => Stadium.AiExpansions(w));
+        if (d is { Month: 6, Day: 15 })
+        {
+            w.Ledger.Run($"stadiums:{w.SeasonYear}", () => Stadium.AiExpansions(w));
+            w.Ledger.Run($"facilities-ai:{w.SeasonYear}", () => FacilityMaintenance.AiUpgrades(w));
+        }
         if (d is { Month: 6, Day: 30 })
         {
             w.Ledger.Run($"loans:{w.SeasonYear}", () => Transfers.EndSeasonLoans(w));
@@ -172,6 +176,7 @@ public sealed class GameSimulator(World world, SimulationOptions? options = null
                 if (FacilityEffects.MonthlyUpkeep(club) is > 0 and var upkeep)
                     w.Post(club.Id, FinanceCategory.FacilityUpkeep, -upkeep, $"facilities:{month}");
         });
+        w.Ledger.Run($"facility-care:{month}", () => FacilityMaintenance.Monthly(w));
         w.Ledger.Run($"board-month:{month}", () => BoardRoom.MonthEnd(w));
     }
 

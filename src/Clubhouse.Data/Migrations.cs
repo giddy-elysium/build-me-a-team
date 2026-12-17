@@ -36,7 +36,7 @@ internal abstract class Migration
 internal static class Migrations
 {
     /// <summary>Every step, in order. The last step's From + 1 is <see cref="SaveSchema.Version"/>.</summary>
-    public static readonly Migration[] Steps = [new V1ToV2(), new V2ToV3(), new V3ToV4(), new V4ToV5(), new V5ToV6()];
+    public static readonly Migration[] Steps = [new V1ToV2(), new V2ToV3(), new V3ToV4(), new V4ToV5(), new V5ToV6(), new V6ToV7()];
 
     /// <summary>
     /// Bring an open save up to the current version: copy it into memory, run each missing step in one transaction and
@@ -156,6 +156,22 @@ internal sealed class V4ToV5 : Migration
     public override string Name => "player records and club history";
 
     public override void Apply(SqliteConnection c, SqliteTransaction tx) => Sql.Exec(c, SaveSchema.Heritage, tx);
+}
+
+/// <summary>
+/// v6 to v7, facility care: every club looks after its facilities at the standard level and leaves repairs to its
+/// operations team.
+/// </summary>
+internal sealed class V6ToV7 : Migration
+{
+    public override int From => 6;
+    public override string Name => "facility care";
+
+    public override void Apply(SqliteConnection c, SqliteTransaction tx)
+    {
+        Sql.Exec(c, SaveSchema.FacilityCare, tx);
+        Sql.Exec(c, "INSERT INTO facility_care(club_id, care, delegated) SELECT id, 1, 1 FROM club;", tx);
+    }
 }
 
 /// <summary>

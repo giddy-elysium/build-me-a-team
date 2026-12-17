@@ -110,6 +110,7 @@ public static class WorldHash
         h.Add(c.Ground.Floodlights); h.Add(c.Ground.Screens); h.Add(c.Ground.Exterior);
         h.Add(c.Facilities.Count);
         foreach (var f in c.Facilities) { h.Add(f.Key); h.Add(f.Level); h.Add(f.Condition); h.Add(Day(f.Built)); }
+        h.Add((int)c.Maintenance); h.Add(c.MaintenanceDelegated);
         foreach (var s in c.Stands)
         {
             h.Add((int)s.Side); h.Add(s.Condition); h.Add((int)s.Status); h.Add(s.ClosedSeats); h.Add(s.Roof);

@@ -35,6 +35,9 @@ namespace Clubhouse.Core.Sessions;
 [JsonDerivedType(typeof(ExpandStand), "expand-stand")]
 [JsonDerivedType(typeof(BuildStand), "build-stand")]
 [JsonDerivedType(typeof(UpgradeFacility), "upgrade-facility")]
+[JsonDerivedType(typeof(RepairFacility), "repair-facility")]
+[JsonDerivedType(typeof(RefurbishFacility), "refurbish-facility")]
+[JsonDerivedType(typeof(SetMaintenance), "set-maintenance")]
 [JsonDerivedType(typeof(MarkRead), "mark-read")]
 [JsonDerivedType(typeof(RenewContract), "renew")]
 [JsonDerivedType(typeof(PlayMatch), "play-match")]
@@ -207,6 +210,27 @@ public sealed record UpgradeFacility(string Key) : GameCommand
 {
     internal override CommandResult Run(GameSession s)
         => s.World.Career?.Club is { } club ? StadiumFacilities.Upgrade(s.World, club, Key) : NoClub();
+}
+
+/// <summary>Repair a worn facility to new, paid now.</summary>
+public sealed record RepairFacility(string Key) : GameCommand
+{
+    internal override CommandResult Run(GameSession s)
+        => s.World.Career?.Club is { } club ? FacilityMaintenance.Repair(s.World, club, Key) : NoClub();
+}
+
+/// <summary>Refurbish a worn facility back to new: a project that takes a while.</summary>
+public sealed record RefurbishFacility(string Key) : GameCommand
+{
+    internal override CommandResult Run(GameSession s)
+        => s.World.Career?.Club is { } club ? FacilityMaintenance.Refurbish(s.World, club, Key) : NoClub();
+}
+
+/// <summary>Choose how well the facilities are looked after, and whether the operations team repairs them.</summary>
+public sealed record SetMaintenance(MaintenanceLevel Level, bool Delegated) : GameCommand
+{
+    internal override CommandResult Run(GameSession s)
+        => s.World.Career?.Club is { } club ? FacilityMaintenance.Set(s.World, club, Level, Delegated) : NoClub();
 }
 
 /// <summary>Mark an inbox item read (the read flag is part of the world, so it replays like any other change).</summary>

@@ -220,6 +220,10 @@ public sealed class Club
     public GroundFeatures Ground = new();
     /// <summary>The stadium's facilities above level 0, in catalogue order.</summary>
     public List<Facility> Facilities = [];
+    /// <summary>How well the facilities are looked after: what upkeep costs and how fast they wear.</summary>
+    public MaintenanceLevel Maintenance = MaintenanceLevel.Standard;
+    /// <summary>The operations team repairs and refurbishes the facilities as they need it (clubs the computer runs always do).</summary>
+    public bool MaintenanceDelegated = true;
     /// <summary>Key staff by role (index = (int)StaffRole); null is a vacancy.</summary>
     public PersonId?[] StaffByRole = new PersonId?[Domain.Staff.Roles.Length];
     public BoardState Board = new();
@@ -232,6 +236,17 @@ public sealed class Club
     public int? CurrentStint;
     public PersonId? StaffIn(StaffRole role) => StaffByRole[(int)role];
     public int TotalOpenCapacity => Stands.Sum(s => s.OpenCapacity);
+}
+
+/// <summary>How well a club looks after its facilities.</summary>
+public enum MaintenanceLevel : byte
+{
+    /// <summary>Less upkeep, faster wear.</summary>
+    Minimal,
+    /// <summary>The catalogue's upkeep; a facility lasts its lifespan.</summary>
+    Standard,
+    /// <summary>More upkeep, slower wear.</summary>
+    Thorough,
 }
 
 public enum FinanceCategory : byte

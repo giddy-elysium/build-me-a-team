@@ -13,7 +13,7 @@ namespace Clubhouse.Core.Clubs;
 /// hospitality income). Most streams are part of a larger one the game already has, so each has a fixed share of it:
 /// match-day spending is a quarter of what a home crowd pays, hospitality 30% and other days 20% of commercial income,
 /// and the money that follows broadcast facilities a tenth of the TV money. Crowds, atmosphere, home advantage and
-/// running costs apply as they are. Pitch, training, medical, youth and community effects are kept for the slices that
+/// running costs apply as they are. A worn facility gives less (<see cref="FacilityMaintenance.EffectShare"/>). Pitch, training, medical, youth and community effects are kept for the slices that
 /// bring those systems in.
 /// </remarks>
 public static class FacilityEffects
@@ -29,7 +29,7 @@ public static class FacilityEffects
     /// <summary>The part of the TV money that depends on broadcast facilities.</summary>
     public const double MediaShare = 0.10;
 
-    /// <summary>The sum of the club's facilities' effects on one channel, at their current levels.</summary>
+    /// <summary>The sum of the club's facilities' effects on one channel, at their current levels and condition.</summary>
     public static double Of(Club club, string channel)
     {
         var cat = Catalogue.Current;
@@ -38,7 +38,7 @@ public static class FacilityEffects
         {
             if (f.Level < 1 || cat.Find(f.Key) is not { } def) continue;
             foreach (var e in def.Level(Math.Min(f.Level, def.MaxLevel)).Gives)
-                if (e.Channel == channel) sum += e.Amount;
+                if (e.Channel == channel) sum += e.Amount * FacilityMaintenance.EffectShare(f.Condition);
         }
         return sum;
     }
@@ -52,7 +52,7 @@ public static class FacilityEffects
         {
             if (f.Level < 1 || cat.Find(f.Key) is not { } def) continue;
             foreach (var e in def.Level(Math.Min(f.Level, def.MaxLevel)).Gives)
-                sums[e.Channel] = sums.GetValueOrDefault(e.Channel) + e.Amount;
+                sums[e.Channel] = sums.GetValueOrDefault(e.Channel) + e.Amount * FacilityMaintenance.EffectShare(f.Condition);
         }
         return sums;
     }

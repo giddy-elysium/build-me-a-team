@@ -1,14 +1,19 @@
 namespace Clubhouse.Data;
 
 /// <summary>
-/// Save schema v6 (older saves are brought up to date by <see cref="Migrations"/>). One SQLite file per save slot; <c>PRAGMA user_version</c> holds the version.
+/// Save schema v7 (older saves are brought up to date by <see cref="Migrations"/>). One SQLite file per save slot; <c>PRAGMA user_version</c> holds the version.
 /// Dates are day numbers (<see cref="DateOnly.DayNumber"/>), booleans 0/1, enums their numeric value.
 /// Lists whose order matters carry an <c>ord</c> column. Never change a released version's tables:
 /// add a migration to the next version instead (see the wiki, "Save compatibility").
 /// </summary>
 internal static class SaveSchema
 {
-    public const int Version = 6;
+    public const int Version = 7;
+
+    /// <summary>How each club looks after its facilities (v7): the level of care, and whether the operations team repairs them.</summary>
+    public const string FacilityCare = """
+        CREATE TABLE facility_care(club_id INTEGER PRIMARY KEY, care INTEGER NOT NULL, delegated INTEGER NOT NULL);
+        """;
 
     /// <summary>Stadium facilities (v6): each club's facilities above level 0, in catalogue order.</summary>
     public const string Facility = """
