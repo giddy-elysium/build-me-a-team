@@ -310,7 +310,8 @@ internal sealed partial class StadiumPainter
             foreach (var y in new[] { 64.0, 82.0 })
                 add(86, y + 6, () =>
                 {
-                    foreach (var x in new[] { 72.0, 101.0 }) Line(new(x, y + 3, 0), new(x, y + 3, 3.4), H("#8b93a0").C(), 0.8);
+                    Line(new(72, y + 3, 0), new(72, y + 3, 3.4), H("#8b93a0").C(), 0.8);
+                    Line(new(101, y + 3, 0), new(101, y + 3, 3.4), H("#8b93a0").C(), 0.8);
                     Poly([new(70, y, 3.6), new(102, y, 3.6), new(102, y + 6, 3.2), new(70, y + 6, 3.2)], H("#2c4a7a").C(0.95), Outline(0.6));
                     for (double x = 72; x < 102; x += 2.6) Line(new(x, y, 3.6), new(x, y + 6, 3.2), H("#5d7fb3").C(0.8), 0.5);
                     Mark("solar", 86, y + 3, 4);

@@ -35,7 +35,8 @@ public partial class App : Application
             string root = CareersRoot ?? CareerStore.DefaultRoot;
             KeepGroundLook(root);
             var main = new MainViewModel(new CareerStore(root), new AvaloniaDispatcher());
-            desktop.MainWindow = new MainWindow { DataContext = main };
+            // The game opens full screen; F11 switches to a window and back.
+            desktop.MainWindow = new MainWindow { DataContext = main, WindowState = WindowState.FullScreen };
             desktop.Exit += (_, _) => main.Dispose();
         }
         base.OnFrameworkInitializationCompleted();

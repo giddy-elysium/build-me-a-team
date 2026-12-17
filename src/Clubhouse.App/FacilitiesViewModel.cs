@@ -173,7 +173,8 @@ public sealed partial class FacilitiesViewModel(ShellViewModel shell) : ActionPa
                     : (level == 0 ? "Can be built" : "Can be upgraded", "neutral");
                 string facilityKey = def.Key;
                 var row = new FacilityRow(def.Key, def.Name, level, def.MaxLevel, level == 0 ? "" : def.Level(level).Name,
-                    mine is null ? "" : $"{mine.Condition:0%}", status, kind) { Pick = new RelayCommand(() => Selected = Find(facilityKey)) };
+                    mine is null ? "" : $"{mine.Condition:0%}", status, kind)
+                { Pick = new RelayCommand(() => Selected = Find(facilityKey)) };
                 rows.Add(row);
                 if (level > 0)
                     pins.Add(new GroundPin(def.Key, def.Name, level, $"{def.Name}: level {level}, {def.Level(level).Name}", () => Selected = Find(facilityKey)));
