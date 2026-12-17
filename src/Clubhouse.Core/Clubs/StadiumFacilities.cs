@@ -95,7 +95,8 @@ public static class StadiumFacilities
     public static string? Describe(FacilityProject p)
         => p.Work == StadiumWork.Facility && p.Facility is { } key && Catalogue.Current.Find(key) is { } def && p.FacilityLevel >= 1 && p.FacilityLevel <= def.MaxLevel
             ? p.Section == FacilityMaintenance.Refurbishment ? $"refurbishing the {def.Name.ToLowerInvariant()}" : Describe(def, p.FacilityLevel)
-            : p.Work == StadiumWork.Facility ? "a facility" : null;
+            : p.Work == StadiumWork.Facility ? "a facility"
+            : p.Work == StadiumWork.Building ? Estate.EstateBuildings.Describe(p) : null;
 
     /// <summary>Daily, from <see cref="Stadium.Daily"/>: a facility project whose end date has come is finished.</summary>
     internal static void Finish(World world, FacilityProject p)

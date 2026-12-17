@@ -1,5 +1,5 @@
 {
-  "version": 3,
+  "version": 4,
   "aliases": {},
   "standSections": [
     {
@@ -6958,5 +6958,15 @@
     {"key": "t3-stewarding", "tier": 3, "name": "Stewards on match days", "kind": "facility", "value": 2, "consequence": "capacityCut", "graceDays": 90, "facility": "stewarding"},
     {"key": "t3-first-aid", "tier": 3, "name": "First aid for the crowd", "kind": "facility", "value": 2, "consequence": "capacityCut", "graceDays": 90, "facility": "first-aid"},
     {"key": "t3-fire-safety", "tier": 3, "name": "Fire safety", "kind": "facility", "value": 2, "consequence": "capacityCut", "graceDays": 90, "facility": "fire-safety"}
+  ],
+  "buildings": [
+    {"key": "club-shop", "name": "Club shop", "label": "Shop", "about": "A shop for shirts, scarves and souvenirs, busiest on match days.", "w": 2, "h": 2, "cost": 350000, "days": 90, "upkeep": 40000, "needsRoad": true, "nearGround": 0, "effects": [{"channel": "commercial.retail", "amount": 0.12}]},
+    {"key": "car-park", "name": "Car park", "label": "P", "about": "Parking for supporters on match days, and for anyone the rest of the week.", "w": 3, "h": 2, "cost": 150000, "days": 30, "upkeep": 10000, "needsRoad": true, "nearGround": 6, "effects": [{"channel": "attendance.demand", "amount": 0.02}, {"channel": "commercial.matchday", "amount": 0.04}]},
+    {"key": "fan-zone", "name": "Fan zone and bar", "label": "Fans", "about": "Somewhere to meet before the game: a bar, a screen and music.", "w": 2, "h": 2, "cost": 300000, "days": 90, "upkeep": 60000, "needsRoad": false, "nearGround": 3, "effects": [{"channel": "attendance.atmosphere", "amount": 0.03}, {"channel": "commercial.matchday", "amount": 0.08}]},
+    {"key": "hotel", "name": "Hotel", "label": "Hotel", "about": "Rooms all year round, and a base for visiting teams and match-day guests.", "w": 3, "h": 3, "cost": 2600000, "days": 420, "upkeep": 180000, "needsRoad": true, "nearGround": 0, "effects": [{"channel": "commercial.nonmatchday", "amount": 0.3}, {"channel": "commercial.hospitality", "amount": 0.05}]},
+    {"key": "offices", "name": "Offices to let", "label": "Offices", "about": "Office space the club rents out.", "w": 2, "h": 3, "cost": 1200000, "days": 300, "upkeep": 70000, "needsRoad": true, "nearGround": 0, "effects": [{"channel": "commercial.nonmatchday", "amount": 0.12}]},
+    {"key": "training-pitch", "name": "Training pitch", "label": "Pitch", "about": "A full-size pitch for the first team to train on.", "w": 3, "h": 2, "cost": 400000, "days": 120, "upkeep": 30000, "needsRoad": false, "nearGround": 0, "effects": [{"channel": "training.development", "amount": 0.04}, {"channel": "training.injury", "amount": -0.03}]},
+    {"key": "academy-centre", "name": "Academy centre", "label": "Academy", "about": "A centre of excellence: classrooms, pitches and a gym for the academy.", "w": 3, "h": 3, "cost": 1800000, "days": 300, "upkeep": 250000, "needsRoad": true, "nearGround": 0, "effects": [{"channel": "youth.intake.quality", "amount": 0.08}, {"channel": "youth.retention", "amount": 0.05}]},
+    {"key": "community-pitch", "name": "Community pitch", "label": "Comm.", "about": "A floodlit all-weather pitch for local teams and schools.", "w": 2, "h": 2, "cost": 250000, "days": 75, "upkeep": 20000, "needsRoad": false, "nearGround": 0, "effects": [{"channel": "community.engagement", "amount": 0.06}, {"channel": "youth.intake.reach", "amount": 0.03}]}
   ]
 }

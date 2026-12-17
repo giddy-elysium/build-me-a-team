@@ -1,14 +1,20 @@
 namespace Clubhouse.Data;
 
 /// <summary>
-/// Save schema v10 (older saves are brought up to date by <see cref="Migrations"/>). One SQLite file per save slot; <c>PRAGMA user_version</c> holds the version.
+/// Save schema v11 (older saves are brought up to date by <see cref="Migrations"/>). One SQLite file per save slot; <c>PRAGMA user_version</c> holds the version.
 /// Dates are day numbers (<see cref="DateOnly.DayNumber"/>), booleans 0/1, enums their numeric value.
 /// Lists whose order matters carry an <c>ord</c> column. Never change a released version's tables:
 /// add a migration to the next version instead (see the wiki, "Save compatibility").
 /// </summary>
 internal static class SaveSchema
 {
-    public const int Version = 10;
+    public const int Version = 11;
+
+    /// <summary>Buildings on each club's land (v11): what, where, which way round, when built, condition.</summary>
+    public const string EstateBuilding = """
+        CREATE TABLE estate_building(club_id INTEGER NOT NULL, ord INTEGER NOT NULL, key TEXT NOT NULL, x INTEGER NOT NULL, y INTEGER NOT NULL,
+            turned INTEGER NOT NULL, built INTEGER NOT NULL, condition REAL NOT NULL, PRIMARY KEY(club_id, ord));
+        """;
 
     /// <summary>Land bought round each ground, and sellers who won't talk until a date (v10). Plots are ids on the generated map.</summary>
     public const string Land = """

@@ -100,6 +100,7 @@ public static class SaveFile
                 Sql.Exec(conn, SaveSchema.GroundIssue, tx);
                 Sql.Exec(conn, SaveSchema.Estate, tx);
                 Sql.Exec(conn, SaveSchema.Land, tx);
+                Sql.Exec(conn, SaveSchema.EstateBuilding, tx);
                 WriteWorld(conn, tx, world, meta);
                 Sql.Exec(conn, SaveSchema.Indexes, tx);
                 if (timings is not null) { timings.Rows = sw.Elapsed.TotalMilliseconds; sw.Restart(); }
@@ -264,6 +265,7 @@ public static class SaveFile
         using (var estate = T("estate", 3))
         using (var land = T("land", 5))
         using (var talk = T("land_talk", 4))
+        using (var building = T("estate_building", 8))
         using (var board = T("board", 18))
         using (var obj = T("board_objective", 7))
             foreach (var cl in w.Clubs)
@@ -279,6 +281,11 @@ public static class SaveFile
                 estate.Row(cl.Id.Value, (long)cl.Setting, (long)Clubhouse.Core.Estate.EstateGenerator.Version);
                 for (int i = 0; i < cl.Land.Count; i++) land.Row(cl.Id.Value, i, cl.Land[i].Parcel, cl.Land[i].Price, cl.Land[i].Bought);
                 for (int i = 0; i < cl.LandTalks.Count; i++) talk.Row(cl.Id.Value, i, cl.LandTalks[i].Parcel, cl.LandTalks[i].Until);
+                for (int i = 0; i < cl.Buildings.Count; i++)
+                {
+                    var eb = cl.Buildings[i];
+                    building.Row(cl.Id.Value, i, eb.Key, eb.X, eb.Y, eb.Turned, eb.Built, eb.Condition);
+                }
                 for (int i = 0; i < cl.GroundIssues.Count; i++)
                 {
                     var g = cl.GroundIssues[i];
@@ -569,6 +576,13 @@ public static class SaveFile
         }
         foreach (var r in Sql.Rows(c, "SELECT club_id, parcel, price, bought FROM land ORDER BY club_id, ord"))
             w.Clubs[r.GetInt32(0)].Land.Add(new LandHolding { Parcel = r.GetInt32(1), Price = r.GetInt64(2), Bought = r.Date(3) });
+        // a building the catalogue no longer has (and no alias leads on from) is dropped
+        foreach (var r in Sql.Rows(c, "SELECT club_id, key, x, y, turned, built, condition FROM estate_building ORDER BY club_id, ord"))
+            if (catalogue.FindBuilding(r.GetString(1)) is { } bdef)
+                w.Clubs[r.GetInt32(0)].Buildings.Add(new EstateBuilding
+                {
+                    Key = bdef.Key, X = r.GetInt32(2), Y = r.GetInt32(3), Turned = r.Bool(4), Built = r.Date(5), Condition = r.GetDouble(6),
+                });
         foreach (var r in Sql.Rows(c, "SELECT club_id, parcel, until FROM land_talk ORDER BY club_id, ord"))
             w.Clubs[r.GetInt32(0)].LandTalks.Add(new LandTalk { Parcel = r.GetInt32(1), Until = r.Date(2) });
         foreach (var r in Sql.Rows(c, "SELECT club_id, rule, since, deadline, enforced FROM ground_issue ORDER BY club_id, ord"))

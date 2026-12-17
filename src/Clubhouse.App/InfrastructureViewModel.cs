@@ -110,7 +110,7 @@ public sealed partial class InfrastructureViewModel(ShellViewModel shell) : Page
             building == 0 ? "Nothing spent this season" : $"{Format.Money(building)} spent this season"));
 
         foreach (var p in running)
-            Projects.Add(new ProjectRow(p.Work == StadiumWork.Facility ? "Facilities" : Names.Stand(p.Stand),
+            Projects.Add(new ProjectRow(p.Work == StadiumWork.Facility ? "Facilities" : p.Work == StadiumWork.Building ? "Estate" : Names.Stand(p.Stand),
                 Clubhouse.Core.Clubs.StadiumFacilities.Describe(p) ?? StadiumRules.Describe(p.Work, p.AddedSeats, p.Section), Format.Money(p.Cost),
                 $"Ready {Format.ShortDate(p.End)}", "Under way", "info"));
 

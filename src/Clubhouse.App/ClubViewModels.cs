@@ -272,17 +272,18 @@ public sealed partial class StadiumViewModel(ShellViewModel shell) : ActionPage(
                                atmosphere >= 0.6 ? "Gives the team a lift" : null, "good"));
 
         foreach (var p in world.Projects.Where(p => p.Club == id).Reverse())
-            Projects.Add(new ProjectRow(p.Work == StadiumWork.Facility ? "Facilities" : StadiumRules.IsGroundWide(p.Work) ? "The ground" : Names.Stand(p.Stand), p.Work switch
-            {
-                StadiumWork.Facility => ProjectRow.Capital(Clubhouse.Core.Clubs.StadiumFacilities.Describe(p)!),
-                StadiumWork.Roof => "Roof",
-                StadiumWork.Floodlights => "Floodlights",
-                StadiumWork.Screen => "Video screen",
-                StadiumWork.Exterior => "Exterior",
-                StadiumWork.Tier => $"Tier, {p.AddedSeats:N0} seats",
-                _ when p.Section != "seated" => $"{p.AddedSeats:N0} {Clubhouse.Core.Infrastructure.Catalogue.Current.Section(p.Section).Name.ToLowerInvariant()}",
-                _ => $"{p.AddedSeats:N0} seats",
-            },
+            Projects.Add(new ProjectRow(p.Work == StadiumWork.Facility ? "Facilities" : p.Work == StadiumWork.Building ? "Estate"
+                : StadiumRules.IsGroundWide(p.Work) ? "The ground" : Names.Stand(p.Stand), p.Work switch
+                {
+                    StadiumWork.Facility or StadiumWork.Building => ProjectRow.Capital(Clubhouse.Core.Clubs.StadiumFacilities.Describe(p)!),
+                    StadiumWork.Roof => "Roof",
+                    StadiumWork.Floodlights => "Floodlights",
+                    StadiumWork.Screen => "Video screen",
+                    StadiumWork.Exterior => "Exterior",
+                    StadiumWork.Tier => $"Tier, {p.AddedSeats:N0} seats",
+                    _ when p.Section != "seated" => $"{p.AddedSeats:N0} {Clubhouse.Core.Infrastructure.Catalogue.Current.Section(p.Section).Name.ToLowerInvariant()}",
+                    _ => $"{p.AddedSeats:N0} seats",
+                },
                 Format.Money(p.Cost),
                 p.Status == ProjectStatus.Rejected ? Format.ShortDate(p.Start) : $"{Format.ShortDate(p.Start)} to {Format.ShortDate(p.End)}",
                 p.Status switch { ProjectStatus.InProgress => "Under way", ProjectStatus.Complete => "Finished", _ => "Board said no" },

@@ -36,7 +36,7 @@ internal abstract class Migration
 internal static class Migrations
 {
     /// <summary>Every step, in order. The last step's From + 1 is <see cref="SaveSchema.Version"/>.</summary>
-    public static readonly Migration[] Steps = [new V1ToV2(), new V2ToV3(), new V3ToV4(), new V4ToV5(), new V5ToV6(), new V6ToV7(), new V7ToV8(), new V8ToV9(), new V9ToV10()];
+    public static readonly Migration[] Steps = [new V1ToV2(), new V2ToV3(), new V3ToV4(), new V4ToV5(), new V5ToV6(), new V6ToV7(), new V7ToV8(), new V8ToV9(), new V9ToV10(), new V10ToV11()];
 
     /// <summary>
     /// Bring an open save up to the current version: copy it into memory, run each missing step in one transaction and
@@ -156,6 +156,15 @@ internal sealed class V4ToV5 : Migration
     public override string Name => "player records and club history";
 
     public override void Apply(SqliteConnection c, SqliteTransaction tx) => Sql.Exec(c, SaveSchema.Heritage, tx);
+}
+
+/// <summary>v10 to v11, buildings on the estate: there are none yet.</summary>
+internal sealed class V10ToV11 : Migration
+{
+    public override int From => 10;
+    public override string Name => "estate buildings";
+
+    public override void Apply(SqliteConnection c, SqliteTransaction tx) => Sql.Exec(c, SaveSchema.EstateBuilding, tx);
 }
 
 /// <summary>v9 to v10, land: no club has bought any yet.</summary>

@@ -150,6 +150,17 @@ public sealed class LandHolding
     public DateOnly Bought;
 }
 
+/// <summary>A building on the club's land: what, where (its top-left square), which way round, when built.</summary>
+public sealed class EstateBuilding
+{
+    public required string Key { get; init; }
+    public int X, Y;
+    /// <summary>Turned a quarter, so its width and depth swap.</summary>
+    public bool Turned;
+    public DateOnly Built;
+    public double Condition = 1;
+}
+
 /// <summary>A seller who turned down an offer and won't talk again until a date.</summary>
 public sealed class LandTalk
 {
@@ -256,6 +267,8 @@ public sealed class Club
     public List<LandHolding> Land = [];
     /// <summary>Sellers who turned the club down, and until when.</summary>
     public List<LandTalk> LandTalks = [];
+    /// <summary>Buildings on the club's land.</summary>
+    public List<EstateBuilding> Buildings = [];
     /// <summary>The ground rules of its division the ground doesn't meet, in catalogue order.</summary>
     public List<GroundIssue> GroundIssues = [];
     /// <summary>Key staff by role (index = (int)StaffRole); null is a vacancy.</summary>

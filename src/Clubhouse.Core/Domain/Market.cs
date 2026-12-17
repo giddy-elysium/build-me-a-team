@@ -27,7 +27,7 @@ public enum ProjectStatus : byte { InProgress, Complete, Rejected }
 /// What a stadium project does: more seats, a second tier, a roof, filling an empty corner, a fitting (floodlights, a
 /// screen, the exterior), or the next level of a facility.
 /// </summary>
-public enum StadiumWork : byte { Expand, Tier, Roof, Corner, Floodlights, Screen, Exterior, Facility }
+public enum StadiumWork : byte { Expand, Tier, Roof, Corner, Floodlights, Screen, Exterior, Facility, Building }
 
 /// <summary>What changed in a part of the ground (more kinds come with the estate, renaming and relocation).</summary>
 public enum InfraChangeKind : byte { Expanded, SecondTier, Roof, CornerFilled, Floodlights, Screen, Exterior }

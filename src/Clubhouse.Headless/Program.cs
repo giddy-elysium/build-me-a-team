@@ -193,7 +193,7 @@ void RunSimulate()
     Console.WriteLine($"Structural checks: {(problems.Count == 0 ? "OK" : string.Join("; ", problems))}");
     var moves = world.Transfers.Where(t => t.Kind == TransferKind.Permanent).ToList();
     Console.WriteLine($"\nTransfers: {moves.Count} between clubs (£{moves.Sum(t => t.Fee) / 1e6:0.0}m), {world.Transfers.Count(t => t.Kind == TransferKind.Loan)} loans, " +
-                      $"{world.Projects.Count(p => p.Status == ProjectStatus.Complete && p.Work != StadiumWork.Facility)} stand expansions. Biggest fees:");
+                      $"{world.Projects.Count(p => p.Status == ProjectStatus.Complete && Clubhouse.Core.Clubs.Stadium.IsGroundProject(p))} stand expansions. Biggest fees:");
     foreach (var t in moves.OrderByDescending(t => t.Fee).ThenBy(t => t.Id).Take(5))
         Console.WriteLine($"  {t.Date:yyyy-MM-dd}  {world.Player(t.Player).FullName,-24} {world.Club(t.From!.Value).Name,-18} -> {world.Club(t.To).Name,-18} £{t.Fee:N0}");
     Console.WriteLine($"World hash: {world.ComputeHash():X16}");

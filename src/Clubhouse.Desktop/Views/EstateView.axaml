@@ -40,6 +40,41 @@
             <Button Name="Buy" Classes="primary sm" Content="Make the offer" Command="{Binding BuyCommand}" IsEnabled="{Binding CanOffer}" />
           </StackPanel>
           <Border Classes="note" c:Kind.Class="{Binding FeedbackKind}" IsVisible="{Binding HasFeedback}"><TextBlock Text="{Binding Feedback}" TextWrapping="Wrap" /></Border>
+
+          <!-- Buildings on the club's land -->
+          <TextBlock Classes="label" Text="THE CLUB'S BUILDINGS" Margin="0,8,0,0" />
+          <TextBlock Classes="small muted" Text="Nothing built on the club's land yet." IsVisible="{Binding !Buildings.Count}" />
+          <ItemsControl Name="Buildings" ItemsSource="{Binding Buildings}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="vm:OwnedBuildingRow">
+                <Grid ColumnDefinitions="*,Auto" Margin="0,3">
+                  <StackPanel>
+                    <TextBlock Classes="small" Text="{Binding Name}" />
+                    <TextBlock Classes="caption muted" Text="{Binding Status}" />
+                  </StackPanel>
+                  <Button Grid.Column="1" Classes="sm" Content="{Binding DemolishLabel}" Command="{Binding Demolish}"
+                          IsVisible="{Binding CanDemolish}" VerticalAlignment="Center" />
+                </Grid>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+          <TextBlock Classes="label" Text="BUILD" Margin="0,8,0,0" />
+          <ItemsControl Name="BuildingOptions" ItemsSource="{Binding BuildingOptions}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="vm:BuildingOption">
+                <StackPanel Spacing="2" Margin="0,4">
+                  <Grid ColumnDefinitions="*,Auto">
+                    <TextBlock Classes="small" Text="{Binding Name}" VerticalAlignment="Center" />
+                    <Button Grid.Column="1" Classes="sm" Content="Place" Command="{Binding Place}" />
+                  </Grid>
+                  <TextBlock Classes="caption muted" Text="{Binding About}" TextWrapping="Wrap" />
+                  <TextBlock Classes="caption muted" TextWrapping="Wrap"><Run Text="{Binding Size}" /><Run Text=" · " /><Run Text="{Binding Cost}" /><Run Text=" · " /><Run Text="{Binding Upkeep}" /></TextBlock>
+                  <TextBlock Classes="caption" Text="{Binding Gives}" TextWrapping="Wrap" />
+                  <TextBlock Classes="caption muted" Text="{Binding Needs}" TextWrapping="Wrap" />
+                </StackPanel>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
         </StackPanel>
       </ScrollViewer>
     </Border>
@@ -74,6 +109,12 @@
           <TextBlock Classes="card-title" Text="The estate" VerticalAlignment="Center" />
           <ComboBox Name="Overlay" ItemsSource="{Binding Overlays}" SelectedItem="{Binding Overlay}" MinWidth="140" />
         </StackPanel>
+        <Border DockPanel.Dock="Top" Classes="note" c:Kind.Class="neutral" Margin="0,0,0,8" IsVisible="{Binding IsPlacing}">
+          <Grid ColumnDefinitions="*,Auto">
+            <TextBlock Text="{Binding PlacingNote}" TextWrapping="Wrap" VerticalAlignment="Center" />
+            <Button Grid.Column="1" Name="CancelPlacing" Classes="sm" Content="Cancel" Command="{Binding CancelPlacingCommand}" Margin="8,0,0,0" />
+          </Grid>
+        </Border>
         <TextBlock DockPanel.Dock="Bottom" Classes="caption muted" TextWrapping="Wrap" Margin="0,8,0,0"
                    Text="Houses are beige, shops orange, industry lilac, parks and woodland green, open land pale green, water blue; roads are grey and the railway dark. The ground is in the middle." />
         <c:EstateCanvas Name="Map" Drawing="{Binding Drawing}" />

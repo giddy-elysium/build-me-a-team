@@ -40,6 +40,10 @@ public static class FacilityEffects
             foreach (var e in def.Level(Math.Min(f.Level, def.MaxLevel)).Gives)
                 if (e.Channel == channel) sum += e.Amount * FacilityMaintenance.EffectShare(f.Condition);
         }
+        foreach (var b in club.Buildings)
+            if (cat.FindBuilding(b.Key) is { } def)
+                foreach (var e in def.Gives)
+                    if (e.Channel == channel) sum += e.Amount * FacilityMaintenance.EffectShare(b.Condition);
         return sum;
     }
 
@@ -54,6 +58,10 @@ public static class FacilityEffects
             foreach (var e in def.Level(Math.Min(f.Level, def.MaxLevel)).Gives)
                 sums[e.Channel] = sums.GetValueOrDefault(e.Channel) + e.Amount * FacilityMaintenance.EffectShare(f.Condition);
         }
+        foreach (var b in club.Buildings)
+            if (cat.FindBuilding(b.Key) is { } def)
+                foreach (var e in def.Gives)
+                    sums[e.Channel] = sums.GetValueOrDefault(e.Channel) + e.Amount * FacilityMaintenance.EffectShare(b.Condition);
         return sums;
     }
 
@@ -85,8 +93,8 @@ public static class FacilityEffects
     /// <summary>Running costs times this; savings never take off more than half.</summary>
     public static double RunningCostFactor(Club club) => Math.Max(0.5, 1 + Of(club, "costs.operating"));
 
-    /// <summary>A month's facility upkeep, in pounds.</summary>
-    public static long MonthlyUpkeep(Club club) => StadiumFacilities.UpkeepPerYear(club) / 12;
+    /// <summary>A month's upkeep of the facilities and the buildings on the club's land, in pounds.</summary>
+    public static long MonthlyUpkeep(Club club) => (StadiumFacilities.UpkeepPerYear(club) + Estate.EstateBuildings.UpkeepPerYear(club)) / 12;
 
     /// <summary>The channels that change the game today; the rest wait for the systems they belong to.</summary>
     public static readonly IReadOnlySet<string> Live = new HashSet<string>
@@ -110,9 +118,10 @@ public static class FacilityEffects
         var bare = Stadium.CopyGround(club);
         bare.Reputation = club.Reputation;
         bare.Facilities.Clear();
+        bare.Buildings.Clear();
         long revenue = Simulation.Economics.ProjectedSeasonRevenue(club, comp);
         long income = revenue - Simulation.Economics.ProjectedSeasonRevenue(bare, comp);
         long savings = (long)Math.Round(revenue * Simulation.Economics.RunningCostShare * (1 - RunningCostFactor(club)));
-        return new SeasonWorth(income, savings, StadiumFacilities.UpkeepPerYear(club));
+        return new SeasonWorth(income, savings, StadiumFacilities.UpkeepPerYear(club) + Estate.EstateBuildings.UpkeepPerYear(club));
     }
 }

@@ -39,6 +39,8 @@ namespace Clubhouse.Core.Sessions;
 [JsonDerivedType(typeof(RefurbishFacility), "refurbish-facility")]
 [JsonDerivedType(typeof(SetMaintenance), "set-maintenance")]
 [JsonDerivedType(typeof(BuyLand), "buy-land")]
+[JsonDerivedType(typeof(BuildOnEstate), "build-on-estate")]
+[JsonDerivedType(typeof(Demolish), "demolish")]
 [JsonDerivedType(typeof(MarkRead), "mark-read")]
 [JsonDerivedType(typeof(RenewContract), "renew")]
 [JsonDerivedType(typeof(PlayMatch), "play-match")]
@@ -232,6 +234,20 @@ public sealed record BuyLand(int Parcel, long Offer) : GameCommand
 {
     internal override CommandResult Run(GameSession s)
         => s.World.Career?.Club is { } club ? Clubhouse.Core.Estate.LandDeals.Offer(s.World, club, Parcel, Offer) : NoClub();
+}
+
+/// <summary>Put up a building on the club's land, with its top-left corner on a square, turned or not.</summary>
+public sealed record BuildOnEstate(string Key, int X, int Y, bool Turned) : GameCommand
+{
+    internal override CommandResult Run(GameSession s)
+        => s.World.Career?.Club is { } club ? Clubhouse.Core.Estate.EstateBuildings.Build(s.World, club, Key, X, Y, Turned) : NoClub();
+}
+
+/// <summary>Knock down the building that covers a square of the club's land.</summary>
+public sealed record Demolish(int X, int Y) : GameCommand
+{
+    internal override CommandResult Run(GameSession s)
+        => s.World.Career?.Club is { } club ? Clubhouse.Core.Estate.EstateBuildings.Demolish(s.World, club, X, Y) : NoClub();
 }
 
 /// <summary>Choose how well the facilities are looked after, and whether the operations team repairs them.</summary>

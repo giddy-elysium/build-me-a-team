@@ -32,7 +32,7 @@ public sealed class FacilityTests
     public void Catalogue_facilities()
     {
         var cat = Catalogue.Current;
-        Assert.Equal(3, cat.Version);
+        Assert.Equal(4, cat.Version);
         Assert.Empty(cat.Check());
         Assert.Equal(7, Catalogue.Categories.Count);
         Assert.All(Catalogue.Categories, c => Assert.True(cat.Facilities.Count(f => f.Category == c.Key) >= 3, c.Name));

@@ -65,6 +65,19 @@ public sealed record GroundRule(string Key, int Tier, string Name, string Kind, 
                                 string? Facility = null, int Entry = 0);
 
 /// <summary>
+/// A building that can be put up on the club's land round the ground: its footprint in squares (turned either way when
+/// placed), what it costs and takes to build, its upkeep a year, and what it gives through the modifier channels.
+/// </summary>
+/// <param name="Label">A short name for the map.</param>
+/// <param name="NeedsRoad">It must have a road next to one of its squares.</param>
+/// <param name="NearGround">It must be within this many squares of the ground (0: anywhere).</param>
+public sealed record BuildingDef(string Key, string Name, string Label, string About, int W, int H, long Cost, int Days, long Upkeep,
+                                 bool NeedsRoad = false, int NearGround = 0, IReadOnlyList<FacilityEffect>? Effects = null)
+{
+    public IReadOnlyList<FacilityEffect> Gives => Effects ?? [];
+}
+
+/// <summary>
 /// The infrastructure catalogue: what can be built, as data shipped with the game (Content/infrastructure.json).
 /// Saves refer to entries by key; <see cref="Aliases"/> maps keys from older catalogues to their replacements.
 /// </summary>
@@ -74,6 +87,8 @@ public sealed class Catalogue
     public required IReadOnlyDictionary<string, string> Aliases { get; init; }
     public required IReadOnlyList<StandSectionDef> StandSections { get; init; }
     public required IReadOnlyList<FacilityDef> Facilities { get; init; }
+    /// <summary>Buildings for the club's land round the ground.</summary>
+    public IReadOnlyList<BuildingDef> Buildings { get; init; } = [];
     /// <summary>The leagues' ground rules, by division.</summary>
     public IReadOnlyList<GroundRule> GroundRules { get; init; } = [];
 
@@ -116,6 +131,13 @@ public sealed class Catalogue
     public FacilityDef Facility(string key)
         => Find(key) ?? throw new KeyNotFoundException($"The catalogue has no facility '{key}'.");
 
+    /// <summary>A building by key (or old key), or null if the catalogue no longer has it.</summary>
+    public BuildingDef? FindBuilding(string key)
+    {
+        string k = Resolve(key);
+        return Buildings.FirstOrDefault(b => b.Key == k);
+    }
+
     /// <summary>A facility by key (or old key), or null if the catalogue no longer has it.</summary>
     public FacilityDef? Find(string key)
     {
@@ -138,7 +160,7 @@ public sealed class Catalogue
     };
 
     sealed record Dto(int Version, Dictionary<string, string>? Aliases, List<StandSectionDef>? StandSections, List<FacilityDef>? Facilities,
-                      List<GroundRule>? GroundRules = null);
+                      List<GroundRule>? GroundRules = null, List<BuildingDef>? Buildings = null);
 
     /// <summary>Read and check a catalogue. Throws <see cref="FormatException"/> naming every problem found.</summary>
     public static Catalogue Parse(string json)
@@ -159,6 +181,7 @@ public sealed class Catalogue
             StandSections = dto.StandSections ?? [],
             Facilities = dto.Facilities ?? [],
             GroundRules = dto.GroundRules ?? [],
+            Buildings = dto.Buildings ?? [],
         };
         var problems = cat.Check();
         if (problems.Count > 0) throw new FormatException("The catalogue has problems: " + string.Join(" ", problems));
@@ -183,7 +206,8 @@ public sealed class Catalogue
         }
         CheckFacilities(problems);
         CheckGroundRules(problems);
-        var keys = StandSections.Select(s => s.Key).Concat(Facilities.Select(f => f.Key)).ToHashSet();
+        CheckBuildings(problems);
+        var keys = StandSections.Select(s => s.Key).Concat(Facilities.Select(f => f.Key)).Concat(Buildings.Select(b => b.Key)).ToHashSet();
         foreach (var (from, to) in Aliases)
         {
             if (keys.Contains(from)) problems.Add($"Alias '{from}' hides an entry with the same key.");
@@ -233,6 +257,26 @@ public sealed class Catalogue
                     foreach (var n in f.Level(level).Needs)
                         if (byKey.TryGetValue(n.Key, out var need) && need.Start is { Count: > 0 } && need.StartLevel(tier) < n.Level)
                             problems.Add($"In division {tier}, '{f.Key}' starts at level {f.StartLevel(tier)} but '{n.Key}' starts below level {n.Level}.");
+    }
+
+    void CheckBuildings(List<string> problems)
+    {
+        var channels = Channels.Select(c => c.Key).ToHashSet();
+        var others = StandSections.Select(s => s.Key).Concat(Facilities.Select(f => f.Key)).ToHashSet();
+        foreach (var dup in Buildings.GroupBy(b => b.Key).Where(g => g.Count() > 1))
+            problems.Add($"Building '{dup.Key}' is listed {dup.Count()} times.");
+        foreach (var b in Buildings)
+        {
+            string at = $"Building '{b.Key}'";
+            if (string.IsNullOrWhiteSpace(b.Key) || string.IsNullOrWhiteSpace(b.Name) || string.IsNullOrWhiteSpace(b.Label) || string.IsNullOrWhiteSpace(b.About))
+                problems.Add("A building has no key, name, label or description.");
+            if (others.Contains(b.Key)) problems.Add($"{at} has the same key as a stand section or facility.");
+            if (b.W is < 1 or > 6 || b.H is < 1 or > 6) problems.Add($"{at} must cover 1 to 6 squares each way.");
+            if (b.Cost <= 0 || b.Days <= 0 || b.Upkeep < 0) problems.Add($"{at} needs a cost and a building time above zero, and upkeep of zero or more.");
+            if (b.NearGround < 0) problems.Add($"{at} has a distance from the ground below zero.");
+            foreach (var e in b.Gives)
+                if (!channels.Contains(e.Channel)) problems.Add($"{at} feeds '{e.Channel}', which isn't a channel.");
+        }
     }
 
     void CheckGroundRules(List<string> problems)
