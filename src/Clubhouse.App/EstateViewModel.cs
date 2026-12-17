@@ -6,6 +6,9 @@ using CommunityToolkit.Mvvm.ComponentModel;
 
 namespace Clubhouse.App;
 
+/// <summary>A plot on the market: what it is, its size, how far from the ground, the asking price, and a link to pick it.</summary>
+public sealed record PlotRow(string Use, string Size, string Distance, string Asking, CommunityToolkit.Mvvm.Input.IRelayCommand Pick);
+
 /// <summary>How the estate map colours the land.</summary>
 public enum EstateOverlay { Use, Ownership, Value }
 
@@ -37,7 +40,8 @@ public sealed record EstateDrawing(EstateMap Map, EstateOverlay Overlay, IReadOn
 
 /// <summary>
 /// Estate: the land round the ground, as a map. The ground sits in the middle; round it are streets, houses, shops,
-/// industry, parks and open land, more built up in a city than in the country. Pick a plot to see what it is.
+/// industry, parks and open land, more built up in a city than in the country. Pick a plot to see what it is and what
+/// it is worth, and make an offer for one that is for sale; the plots on the market are listed under the map.
 /// </summary>
 public sealed partial class EstateViewModel(ShellViewModel shell) : ActionPage(shell)
 {
@@ -58,6 +62,17 @@ public sealed partial class EstateViewModel(ShellViewModel shell) : ActionPage(s
     [ObservableProperty] public partial string PlotTitle { get; set; } = "";
     [ObservableProperty] public partial string PlotNote { get; set; } = "";
     public bool HasPlot => _selected is not null;
+
+    // Buying the chosen plot.
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(CanOffer))] public partial bool ForSaleNow { get; set; }
+    [ObservableProperty] public partial string SaleNote { get; set; } = "";
+    [ObservableProperty] public partial string SaleKind { get; set; } = "neutral";
+    /// <summary>Offers as shares of the asking price.</summary>
+    public ObservableCollection<Choice> Offers { get; } = [];
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(CanOffer))] public partial Choice? Offer { get; set; }
+    public bool CanOffer => ForSaleNow && Offer is not null;
+    /// <summary>The plots on the market, nearest the ground first.</summary>
+    public ObservableCollection<PlotRow> Market { get; } = [];
 
     partial void OnOverlayChanged(Choice? value)
     {
@@ -88,18 +103,29 @@ public sealed partial class EstateViewModel(ShellViewModel shell) : ActionPage(s
         var inv = CultureInfo.InvariantCulture;
         Overlay ??= Overlays[0];
 
-        var owned = new HashSet<int>();
-        var forSale = map.Parcels.Where(p => p.ForSale).Select(p => p.Id).ToHashSet();
+        var owned = club.Land.Select(l => l.Parcel).ToHashSet();
+        var forSale = map.Parcels.Where(p => p.ForSale && !owned.Contains(p.Id)).Select(p => p.Id).ToHashSet();
         var values = map.Parcels.ToDictionary(p => p.Id, p => LandValue.PerSquare(world, club, map, p));
         Tiles.Add(new StatTile("Setting", EstateMap.Name(map.Setting), SettingNote(map.Setting) + (map.HasRail ? "; a railway runs past" : "")));
-        Tiles.Add(new StatTile("Land owned", $"{map.Ground.W * map.Ground.H} squares", "The ground itself"));
+        int squares = map.Ground.W * map.Ground.H + club.Land.Sum(l => map.Parcels[l.Parcel].Area);
+        Tiles.Add(new StatTile("Land owned", $"{squares} squares", club.Land.Count == 0 ? "The ground itself"
+            : $"The ground and {club.Land.Count} plots, worth {Format.Money(LandDeals.Value(world, club))}"));
         Tiles.Add(new StatTile("For sale", forSale.Count.ToString(inv), $"Plots on the market, of {map.Parcels.Count}"));
         Tiles.Add(new StatTile("Land market", LandValue.Trend(world), $"Prices at {LandValue.Market(world):0%} of their average"));
 
         Drawing = new EstateDrawing(map, (EstateOverlay)(Overlay?.Value ?? 0), owned, forSale, values, [], _selected,
             (x, y) => Tip(map, x, y, owned, p => LandValue.Of(world, club, map, p)), Pick);
 
-        PlotTitle = PlotNote = "";
+        Market.Clear();
+        foreach (var p in map.Parcels.Where(p => forSale.Contains(p.Id)).OrderBy(map.DistanceToGround).ThenBy(p => p.Id).Take(12))
+        {
+            int pid = p.Id;
+            Market.Add(new PlotRow(EstateMap.Name(p.Use), $"{p.Area} squares", Distance(map.DistanceToGround(p)),
+                Format.Money(LandValue.Asking(world, club, map, p)), new CommunityToolkit.Mvvm.Input.RelayCommand(() => Pick(pid))));
+        }
+
+        PlotTitle = PlotNote = SaleNote = "";
+        ForSaleNow = false;
         if (_selected is int sel && sel < map.Parcels.Count)
         {
             var p = map.Parcels[sel];
@@ -109,8 +135,51 @@ public sealed partial class EstateViewModel(ShellViewModel shell) : ActionPage(s
             Facts.Add(new FactRow("From the ground", Distance(map.DistanceToGround(p))));
             Facts.Add(new FactRow("Road", map.HasRoad(p) ? "On a road" : "No road access"));
             Facts.Add(new FactRow("Status", Status(p, owned)));
-            PlotNote = p.Protected ? "Protected land: it can be bought, but never built on." : "";
+            PlotNote = p.Protected ? "Protected land: it isn't for sale and can't be built on." : "";
+            DescribeSale(world, club, map, p);
         }
+    }
+
+    /// <summary>The asking price, the offers to choose from, and whether the board must agree.</summary>
+    void DescribeSale(World world, Club club, EstateMap map, Parcel p)
+    {
+        string? why = LandDeals.CantBuy(world, club, p);
+        if (why is not null)
+        {
+            SaleNote = LandDeals.Owns(club, p.Id) ? $"Bought for {Format.Money(club.Land.First(l => l.Parcel == p.Id).Price)}." : why;
+            SaleKind = LandDeals.Owns(club, p.Id) ? "good" : "neutral";
+            Offers.Clear();
+            Offer = null;
+            return;
+        }
+        ForSaleNow = true;
+        long asking = LandValue.Asking(world, club, map, p);
+        int keep = Offer?.Value ?? 100;
+        Offers.Clear();
+        foreach (int share in new[] { 100, 95, 90, 85 })
+        {
+            long amount = (long)Math.Round(asking * share / 100.0 / 1000) * 1000;
+            Offers.Add(new Choice(share, share == 100 ? $"The asking price, {Format.Money(amount)}" : $"{share}% of it, {Format.Money(amount)}"));
+        }
+        Offer = Offers.FirstOrDefault(o => o.Value == keep) ?? Offers[0];
+        long authority = Clubhouse.Core.Clubs.Stadium.Authority(world.Tier(club.Id));
+        if (asking > club.Balance) (SaleNote, SaleKind) = ($"The club has {Format.Money(club.Balance)}, not enough to pay the asking price.", "bad");
+        else if (asking <= authority) (SaleNote, SaleKind) = ($"Asking {Format.Money(asking)}, within your authority of {Format.Money(authority)}. Offer less and the seller may say no, and won't talk again for {LandDeals.CoolingOffDays} days.", "good");
+        else
+        {
+            var (ok, reason) = Clubhouse.Core.Clubs.Stadium.BoardDecision(world, club.Id, asking);
+            (SaleNote, SaleKind) = ($"Asking {Format.Money(asking)}: above your {Format.Money(authority)} authority, so the board decides. {reason}", ok ? "warn" : "bad");
+        }
+    }
+
+    [CommunityToolkit.Mvvm.Input.RelayCommand]
+    async Task Buy()
+    {
+        if (_world is not { } world || _selected is not int sel || Offer is not { } offer || world.Career?.Club is not { } id) return;
+        var club = world.Club(id);
+        var map = EstateMap.Of(world, club);
+        long amount = (long)Math.Round(LandValue.Asking(world, club, map, map.Parcels[sel]) * offer.Value / 100.0 / 1000) * 1000;
+        await Act(new Clubhouse.Core.Sessions.BuyLand(sel, amount));
     }
 
     static string SettingNote(Setting s) => s switch

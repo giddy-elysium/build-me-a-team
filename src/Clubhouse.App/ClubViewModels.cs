@@ -64,6 +64,7 @@ public sealed partial class FinancesViewModel : PageViewModel
         FinanceCategory.MatchdaySpending => "Match-day spending",
         FinanceCategory.FacilityUpkeep => "Facility upkeep",
         FinanceCategory.Fines => "League fines",
+        FinanceCategory.LandPurchase => "Land",
         _ => "Running costs",
     };
 

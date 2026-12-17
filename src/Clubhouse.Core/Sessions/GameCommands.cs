@@ -38,6 +38,7 @@ namespace Clubhouse.Core.Sessions;
 [JsonDerivedType(typeof(RepairFacility), "repair-facility")]
 [JsonDerivedType(typeof(RefurbishFacility), "refurbish-facility")]
 [JsonDerivedType(typeof(SetMaintenance), "set-maintenance")]
+[JsonDerivedType(typeof(BuyLand), "buy-land")]
 [JsonDerivedType(typeof(MarkRead), "mark-read")]
 [JsonDerivedType(typeof(RenewContract), "renew")]
 [JsonDerivedType(typeof(PlayMatch), "play-match")]
@@ -224,6 +225,13 @@ public sealed record RefurbishFacility(string Key) : GameCommand
 {
     internal override CommandResult Run(GameSession s)
         => s.World.Career?.Club is { } club ? FacilityMaintenance.Refurbish(s.World, club, Key) : NoClub();
+}
+
+/// <summary>Offer for a plot of the estate (its id on the club's map).</summary>
+public sealed record BuyLand(int Parcel, long Offer) : GameCommand
+{
+    internal override CommandResult Run(GameSession s)
+        => s.World.Career?.Club is { } club ? Clubhouse.Core.Estate.LandDeals.Offer(s.World, club, Parcel, Offer) : NoClub();
 }
 
 /// <summary>Choose how well the facilities are looked after, and whether the operations team repairs them.</summary>

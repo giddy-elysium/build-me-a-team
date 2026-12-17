@@ -99,6 +99,7 @@ public static class SaveFile
                 Sql.Exec(conn, SaveSchema.FacilityCare, tx);
                 Sql.Exec(conn, SaveSchema.GroundIssue, tx);
                 Sql.Exec(conn, SaveSchema.Estate, tx);
+                Sql.Exec(conn, SaveSchema.Land, tx);
                 WriteWorld(conn, tx, world, meta);
                 Sql.Exec(conn, SaveSchema.Indexes, tx);
                 if (timings is not null) { timings.Rows = sw.Elapsed.TotalMilliseconds; sw.Restart(); }
@@ -261,6 +262,8 @@ public static class SaveFile
         using (var care = T("facility_care", 3))
         using (var issue = T("ground_issue", 6))
         using (var estate = T("estate", 3))
+        using (var land = T("land", 5))
+        using (var talk = T("land_talk", 4))
         using (var board = T("board", 18))
         using (var obj = T("board_objective", 7))
             foreach (var cl in w.Clubs)
@@ -274,6 +277,8 @@ public static class SaveFile
                 ground.Row(cl.Id.Value, cl.Ground.Floodlights, cl.Ground.Screens, cl.Ground.Exterior);
                 care.Row(cl.Id.Value, (long)cl.Maintenance, cl.MaintenanceDelegated);
                 estate.Row(cl.Id.Value, (long)cl.Setting, (long)Clubhouse.Core.Estate.EstateGenerator.Version);
+                for (int i = 0; i < cl.Land.Count; i++) land.Row(cl.Id.Value, i, cl.Land[i].Parcel, cl.Land[i].Price, cl.Land[i].Bought);
+                for (int i = 0; i < cl.LandTalks.Count; i++) talk.Row(cl.Id.Value, i, cl.LandTalks[i].Parcel, cl.LandTalks[i].Until);
                 for (int i = 0; i < cl.GroundIssues.Count; i++)
                 {
                     var g = cl.GroundIssues[i];
@@ -562,6 +567,10 @@ public static class SaveFile
                 throw new InvalidDataException($"This save's estates were made by map generator {r.GetInt32(2)}; this version makes them with {Clubhouse.Core.Estate.EstateGenerator.Version}.");
             w.Clubs[r.GetInt32(0)].Setting = (Clubhouse.Core.Estate.Setting)r.GetInt32(1);
         }
+        foreach (var r in Sql.Rows(c, "SELECT club_id, parcel, price, bought FROM land ORDER BY club_id, ord"))
+            w.Clubs[r.GetInt32(0)].Land.Add(new LandHolding { Parcel = r.GetInt32(1), Price = r.GetInt64(2), Bought = r.Date(3) });
+        foreach (var r in Sql.Rows(c, "SELECT club_id, parcel, until FROM land_talk ORDER BY club_id, ord"))
+            w.Clubs[r.GetInt32(0)].LandTalks.Add(new LandTalk { Parcel = r.GetInt32(1), Until = r.Date(2) });
         foreach (var r in Sql.Rows(c, "SELECT club_id, rule, since, deadline, enforced FROM ground_issue ORDER BY club_id, ord"))
             w.Clubs[r.GetInt32(0)].GroundIssues.Add(new GroundIssue
             {

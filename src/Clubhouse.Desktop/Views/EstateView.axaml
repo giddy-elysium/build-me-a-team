@@ -30,9 +30,41 @@
           <Border Classes="note" c:Kind.Class="neutral" IsVisible="{Binding PlotNote, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
             <TextBlock Text="{Binding PlotNote}" TextWrapping="Wrap" />
           </Border>
+          <!-- Buying it -->
+          <Border Classes="note" c:Kind.Class="{Binding SaleKind}" IsVisible="{Binding SaleNote, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+            <TextBlock Text="{Binding SaleNote}" TextWrapping="Wrap" />
+          </Border>
+          <StackPanel Spacing="8" IsVisible="{Binding ForSaleNow}">
+            <TextBlock Classes="label" Text="OFFER" />
+            <ComboBox Name="Offer" ItemsSource="{Binding Offers}" SelectedItem="{Binding Offer}" HorizontalAlignment="Stretch" />
+            <Button Name="Buy" Classes="primary sm" Content="Make the offer" Command="{Binding BuyCommand}" IsEnabled="{Binding CanOffer}" />
+          </StackPanel>
           <Border Classes="note" c:Kind.Class="{Binding FeedbackKind}" IsVisible="{Binding HasFeedback}"><TextBlock Text="{Binding Feedback}" TextWrapping="Wrap" /></Border>
         </StackPanel>
       </ScrollViewer>
+    </Border>
+
+    <!-- The plots on the market -->
+    <Border DockPanel.Dock="Bottom" Classes="card" Margin="0,16,0,0" IsVisible="{Binding Drawing, Converter={x:Static ObjectConverters.IsNotNull}}">
+      <StackPanel Spacing="6">
+        <TextBlock Classes="card-title" Text="On the market" />
+        <TextBlock Classes="small muted" Text="Nothing for sale round the ground at the moment." IsVisible="{Binding !Market.Count}" />
+        <ItemsControl Name="Market" ItemsSource="{Binding Market}">
+          <ItemsControl.ItemsPanel><ItemsPanelTemplate><UniformGrid Columns="2" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+          <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="vm:PlotRow">
+              <Grid ColumnDefinitions="*,Auto,Auto" Margin="0,3,16,3">
+                <StackPanel>
+                  <TextBlock Classes="small" Text="{Binding Use}" />
+                  <TextBlock Classes="caption muted"><Run Text="{Binding Size}" /><Run Text=", " /><Run Text="{Binding Distance}" /></TextBlock>
+                </StackPanel>
+                <TextBlock Grid.Column="1" Classes="small" Text="{Binding Asking}" VerticalAlignment="Center" Margin="8,0" />
+                <Button Grid.Column="2" Classes="sm" Content="Show" Command="{Binding Pick}" VerticalAlignment="Center" />
+              </Grid>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+      </StackPanel>
     </Border>
 
     <!-- The map -->

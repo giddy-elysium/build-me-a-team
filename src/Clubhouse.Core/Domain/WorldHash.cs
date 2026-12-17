@@ -112,6 +112,10 @@ public static class WorldHash
         foreach (var f in c.Facilities) { h.Add(f.Key); h.Add(f.Level); h.Add(f.Condition); h.Add(Day(f.Built)); }
         h.Add((int)c.Maintenance); h.Add(c.MaintenanceDelegated);
         h.Add((int)c.Setting);
+        h.Add(c.Land.Count);
+        foreach (var l in c.Land) { h.Add(l.Parcel); h.Add(l.Price); h.Add(l.Bought.DayNumber); }
+        h.Add(c.LandTalks.Count);
+        foreach (var l in c.LandTalks) { h.Add(l.Parcel); h.Add(l.Until.DayNumber); }
         h.Add(c.GroundIssues.Count);
         foreach (var i in c.GroundIssues) { h.Add(i.Rule); h.Add(i.Since.DayNumber); h.Add(i.Deadline.DayNumber); h.Add(i.Enforced); }
         foreach (var s in c.Stands)

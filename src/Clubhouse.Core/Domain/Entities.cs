@@ -142,6 +142,21 @@ public sealed class Facility
     public DateOnly? Built;
 }
 
+/// <summary>A plot of the estate the club has bought: which, for how much, when.</summary>
+public sealed class LandHolding
+{
+    public required int Parcel { get; init; }
+    public long Price;
+    public DateOnly Bought;
+}
+
+/// <summary>A seller who turned down an offer and won't talk again until a date.</summary>
+public sealed class LandTalk
+{
+    public required int Parcel { get; init; }
+    public DateOnly Until;
+}
+
 /// <summary>A ground rule the club's ground doesn't meet: since when, by when it must, and whether the league now enforces it.</summary>
 public sealed class GroundIssue
 {
@@ -237,6 +252,10 @@ public sealed class Club
     public bool MaintenanceDelegated = true;
     /// <summary>The kind of place the ground is in, which sets how built up the land round it is (see <see cref="Estate.EstateMap"/>).</summary>
     public Estate.Setting Setting = Estate.Setting.Town;
+    /// <summary>Plots of the estate the club has bought (the ground itself is always the club's).</summary>
+    public List<LandHolding> Land = [];
+    /// <summary>Sellers who turned the club down, and until when.</summary>
+    public List<LandTalk> LandTalks = [];
     /// <summary>The ground rules of its division the ground doesn't meet, in catalogue order.</summary>
     public List<GroundIssue> GroundIssues = [];
     /// <summary>Key staff by role (index = (int)StaffRole); null is a vacancy.</summary>
@@ -276,6 +295,8 @@ public enum FinanceCategory : byte
     FacilityUpkeep,
     /// <summary>Fines from the league for a ground that breaks its rules.</summary>
     Fines,
+    /// <summary>Land bought round the ground.</summary>
+    LandPurchase,
 }
 
 public readonly record struct FinanceTxn(DateOnly Date, ClubId Club, FinanceCategory Category, long Amount, string? OpKey);
