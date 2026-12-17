@@ -265,9 +265,9 @@ public sealed class Catalogue
             if (!categories.Contains(f.Category)) problems.Add($"Facility '{f.Key}' is in category '{f.Category}', which isn't a facility category.");
             if (f.Levels is null || f.Levels.Count == 0) { problems.Add($"Facility '{f.Key}' has no levels."); continue; }
             if (f.Start is null || f.Start.Count == 0) problems.Add($"Facility '{f.Key}' has no starting levels.");
+            else if (f.Start.Any(l => l < 0 || l > f.Levels.Count)) problems.Add($"Facility '{f.Key}' starts at a level it doesn't have.");
             if (f.SiteLimit < 0 || f.SiteLimit > f.Levels.Count) problems.Add($"Facility '{f.Key}' has room at the stadium for a level it doesn't have.");
             if (f.SiteLimit > 0 && Categories.Any(c => c.Key == f.Category)) problems.Add($"Facility '{f.Key}' is at the stadium, so it can't need a training ground.");
-            else if (f.Start.Any(l => l < 0 || l > f.Levels.Count)) problems.Add($"Facility '{f.Key}' starts at a level it doesn't have.");
             for (int i = 0; i < f.Levels.Count; i++)
             {
                 var l = f.Levels[i];

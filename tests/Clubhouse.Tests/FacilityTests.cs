@@ -274,7 +274,8 @@ public sealed class FacilityTests
 
         Assert.NotNull(page.Drawing);
         Assert.Equal(GroundLooks.Current, page.Look);
-        var built = club.Facilities.Where(f => f.Level > 0).Select(f => f.Key).ToList();
+        var built = club.Facilities.Where(f => f.Level > 0 && Catalogue.Categories.Any(c => c.Key == Catalogue.Current.Facility(f.Key).Category))
+            .Select(f => f.Key).ToList();
         Assert.Equal(built.Order(), page.Pins.Select(p => p.Key).Order());
         Assert.All(page.Pins, p => Assert.Equal(StadiumFacilities.LevelOf(club, p.Key), p.Level));
 

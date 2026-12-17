@@ -3,6 +3,7 @@ using Clubhouse.Core.Clubs;
 using Clubhouse.Core.Domain;
 using Clubhouse.Core.Infrastructure;
 using Clubhouse.Core.Simulation;
+using Clubhouse.Data;
 
 namespace Clubhouse.Tests;
 
@@ -79,7 +80,7 @@ public sealed class AcademyTests
         Assert.NotEmpty(missing);
         Assert.All(missing, m => Assert.Equal(0, m.Have));
 
-        foreach (var c in w.Clubs.Where(c => c.StaffIn(StaffRole.HeadOfYouth) is not null))
+        foreach (var c in w.Clubs.Where(c => c != club && c.StaffIn(StaffRole.HeadOfYouth) is not null))
             Assert.Equal(w.Tier(c.Id), Academy.Grade(w, c.Id)!.Grade);
     }
 

@@ -253,7 +253,7 @@ public sealed partial class FacilitiesViewModel(ShellViewModel shell, FacilityPa
                 int level = StadiumFacilities.LevelOf(club, def.Key);
                 var mine = club.Facilities.FirstOrDefault(f => f.Key == def.Key);
                 var (next, nextWhy) = StadiumFacilities.Next(world, id, def.Key);
-                var (status, kind) = StadiumFacilities.Building(world, id, def.Key) is { } p
+                var (status, statusKind) = StadiumFacilities.Building(world, id, def.Key) is { } p
                         ? (p.Section == FacilityMaintenance.Refurbishment ? $"Refurbishing, ready {Format.ShortDate(p.End)}" : $"Building, ready {Format.ShortDate(p.End)}", "info")
                     : mine is { Level: > 0 } && mine.Condition < FacilityMaintenance.WornOut ? ("Worn out", "bad")
                     : level >= def.MaxLevel ? ("Top level", "good")
@@ -261,7 +261,7 @@ public sealed partial class FacilitiesViewModel(ShellViewModel shell, FacilityPa
                     : (level == 0 ? "Can be built" : "Can be upgraded", "neutral");
                 string facilityKey = def.Key;
                 var row = new FacilityRow(def.Key, def.Name, level, def.MaxLevel, level == 0 ? "" : def.Level(level).Name,
-                    mine is null ? "" : $"{mine.Condition:0%}", status, kind)
+                    mine is null ? "" : $"{mine.Condition:0%}", status, statusKind)
                 { Pick = new RelayCommand(() => Selected = Find(facilityKey)) };
                 rows.Add(row);
                 if (level > 0 && kind == FacilityPage.Stadium)

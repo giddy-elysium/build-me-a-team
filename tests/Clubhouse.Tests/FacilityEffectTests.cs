@@ -15,6 +15,7 @@ public sealed class FacilityEffectTests
     {
         var (w, sim, club) = TestWorlds.WithCareer();
         club.Facilities.Clear();
+        club.TrainingGround = null;
         return (w, sim, club);
     }
 
@@ -136,6 +137,7 @@ public sealed class FacilityEffectTests
         Assert.Equal(count, club.Facilities.Count);   // the club's own facilities are untouched
 
         club.Facilities.Clear();
+        club.TrainingGround = null;
         Assert.Equal(default, FacilityEffects.Season(club, comp));
     }
 
