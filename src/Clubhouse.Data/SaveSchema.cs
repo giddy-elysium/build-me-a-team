@@ -8,7 +8,7 @@ namespace Clubhouse.Data;
 /// </summary>
 internal static class SaveSchema
 {
-    public const int Version = 12;
+    public const int Version = 13;
 
     /// <summary>Buildings on each club's land (v11): what, where, which way round, when built, condition.</summary>
     public const string EstateBuilding = """

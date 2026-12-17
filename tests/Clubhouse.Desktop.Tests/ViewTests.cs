@@ -329,7 +329,7 @@ public sealed class ViewTests : IDisposable
         window.Show();
         Dispatcher.UIThread.RunJobs();
         Assert.NotEmpty(gallery.Swatches);
-        Assert.Equal(36, gallery.Icons.Count);
+        Assert.Equal(37, gallery.Icons.Count);
         Assert.Equal(23, gallery.GameIcons.Count);
         Assert.Equal(gallery.Icons.Count, gallery.GetVisualDescendants().OfType<Controls.LineIcon>().Count(i => i.DataContext is IconEntry));
 

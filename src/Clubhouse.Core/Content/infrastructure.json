@@ -1,5 +1,5 @@
 {
-  "version": 5,
+  "version": 6,
   "aliases": {},
   "standSections": [
     {
@@ -8031,6 +8031,1096 @@
           ]
         }
       ]
+    },
+    {
+      "key": "academy-pitches",
+      "name": "Academy pitches",
+      "category": "academy",
+      "about": "Pitches for the youth teams: borrowed school fields at first, then the academy's own pitches and an indoor hall.",
+      "start": [
+        8,
+        6,
+        3,
+        1
+      ],
+      "levels": [
+        {
+          "name": "Borrowed school fields",
+          "cost": 20000,
+          "days": 30,
+          "upkeep": 1500,
+          "staff": 1,
+          "lifespan": 20,
+          "effects": [
+            {
+              "channel": "youth.intake.quality",
+              "amount": 0.0189
+            }
+          ]
+        },
+        {
+          "name": "A pitch of its own",
+          "cost": 31000,
+          "days": 38,
+          "upkeep": 3500,
+          "staff": 1,
+          "lifespan": 20,
+          "effects": [
+            {
+              "channel": "youth.intake.quality",
+              "amount": 0.035
+            }
+          ]
+        },
+        {
+          "name": "Two pitches",
+          "cost": 48000,
+          "days": 45,
+          "upkeep": 6500,
+          "staff": 2,
+          "lifespan": 20,
+          "effects": [
+            {
+              "channel": "youth.intake.quality",
+              "amount": 0.0486
+            }
+          ]
+        },
+        {
+          "name": "Two pitches, one floodlit",
+          "cost": 74000,
+          "days": 52,
+          "upkeep": 12000,
+          "staff": 2,
+          "lifespan": 20,
+          "effects": [
+            {
+              "channel": "youth.intake.quality",
+              "amount": 0.06
+            }
+          ]
+        },
+        {
+          "name": "Three pitches",
+          "cost": 115000,
+          "days": 60,
+          "upkeep": 20000,
+          "staff": 2,
+          "lifespan": 20,
+          "effects": [
+            {
+              "channel": "youth.intake.quality",
+              "amount": 0.0697
+            }
+          ]
+        },
+        {
+          "name": "Three pitches and an all-weather one",
+          "cost": 179000,
+          "days": 68,
+          "upkeep": 32000,
+          "staff": 3,
+          "lifespan": 20,
+          "effects": [
+            {
+              "channel": "youth.intake.quality",
+              "amount": 0.0779
+            }
+          ]
+        },
+        {
+          "name": "Four pitches",
+          "cost": 277000,
+          "days": 75,
+          "upkeep": 53000,
+          "staff": 3,
+          "lifespan": 20,
+          "effects": [
+            {
+              "channel": "youth.intake.quality",
+              "amount": 0.0849
+            }
+          ]
+        },
+        {
+          "name": "Four pitches and a small indoor pitch",
+          "cost": 430000,
+          "days": 82,
+          "upkeep": 82000,
+          "staff": 4,
+          "lifespan": 20,
+          "effects": [
+            {
+              "channel": "youth.intake.quality",
+              "amount": 0.0908
+            }
+          ]
+        },
+        {
+          "name": "Five pitches and an indoor hall",
+          "cost": 666000,
+          "days": 90,
+          "upkeep": 127000,
+          "staff": 4,
+          "lifespan": 20,
+          "effects": [
+            {
+              "channel": "youth.intake.quality",
+              "amount": 0.0958
+            }
+          ]
+        },
+        {
+          "name": "Six pitches and a full-size indoor pitch",
+          "cost": 1033000,
+          "days": 98,
+          "upkeep": 196000,
+          "staff": 4,
+          "lifespan": 20,
+          "effects": [
+            {
+              "channel": "youth.intake.quality",
+              "amount": 0.1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "key": "academy-coaching",
+      "name": "Academy coaching",
+      "category": "academy",
+      "about": "Coaches for every age group, from volunteers on a Saturday morning to full-time coaches with their own analysts.",
+      "start": [
+        8,
+        5,
+        3,
+        1
+      ],
+      "levels": [
+        {
+          "name": "Volunteers at weekends",
+          "cost": 15000,
+          "days": 20,
+          "upkeep": 1000,
+          "staff": 1,
+          "lifespan": 15,
+          "effects": [
+            {
+              "channel": "youth.intake.quality",
+              "amount": 0.0265
+            },
+            {
+              "channel": "youth.retention",
+              "amount": 0.0095
+            }
+          ]
+        },
+        {
+          "name": "A part-time coach",
+          "cost": 23000,
+          "days": 25,
+          "upkeep": 2500,
+          "staff": 2,
+          "lifespan": 15,
+          "effects": [
+            {
+              "channel": "youth.intake.quality",
+              "amount": 0.049
+            },
+            {
+              "channel": "youth.retention",
+              "amount": 0.0175
+            }
+          ]
+        },
+        {
+          "name": "Part-time coaches for the older groups",
+          "cost": 36000,
+          "days": 30,
+          "upkeep": 5000,
+          "staff": 3,
+          "lifespan": 15,
+          "effects": [
+            {
+              "channel": "youth.intake.quality",
+              "amount": 0.068
+            },
+            {
+              "channel": "youth.retention",
+              "amount": 0.0243
+            }
+          ]
+        },
+        {
+          "name": "A full-time youth coach",
+          "cost": 56000,
+          "days": 35,
+          "upkeep": 9000,
+          "staff": 4,
+          "lifespan": 15,
+          "effects": [
+            {
+              "channel": "youth.intake.quality",
+              "amount": 0.084
+            },
+            {
+              "channel": "youth.retention",
+              "amount": 0.03
+            }
+          ]
+        },
+        {
+          "name": "Coaches for each age group",
+          "cost": 87000,
+          "days": 40,
+          "upkeep": 15000,
+          "staff": 5,
+          "lifespan": 15,
+          "effects": [
+            {
+              "channel": "youth.intake.quality",
+              "amount": 0.0976
+            },
+            {
+              "channel": "youth.retention",
+              "amount": 0.0348
+            }
+          ]
+        },
+        {
+          "name": "Full-time coaches for each age group",
+          "cost": 134000,
+          "days": 45,
+          "upkeep": 24000,
+          "staff": 6,
+          "lifespan": 15,
+          "effects": [
+            {
+              "channel": "youth.intake.quality",
+              "amount": 0.1091
+            },
+            {
+              "channel": "youth.retention",
+              "amount": 0.039
+            }
+          ]
+        },
+        {
+          "name": "Specialist coaches",
+          "cost": 208000,
+          "days": 50,
+          "upkeep": 40000,
+          "staff": 7,
+          "lifespan": 15,
+          "effects": [
+            {
+              "channel": "youth.intake.quality",
+              "amount": 0.1189
+            },
+            {
+              "channel": "youth.retention",
+              "amount": 0.0425
+            }
+          ]
+        },
+        {
+          "name": "Coaches with their own analyst",
+          "cost": 322000,
+          "days": 55,
+          "upkeep": 61000,
+          "staff": 8,
+          "lifespan": 15,
+          "effects": [
+            {
+              "channel": "youth.intake.quality",
+              "amount": 0.1271
+            },
+            {
+              "channel": "youth.retention",
+              "amount": 0.0454
+            }
+          ]
+        },
+        {
+          "name": "A coaching department",
+          "cost": 500000,
+          "days": 60,
+          "upkeep": 95000,
+          "staff": 9,
+          "lifespan": 15,
+          "effects": [
+            {
+              "channel": "youth.intake.quality",
+              "amount": 0.1341
+            },
+            {
+              "channel": "youth.retention",
+              "amount": 0.0479
+            }
+          ]
+        },
+        {
+          "name": "An elite coaching programme",
+          "cost": 775000,
+          "days": 65,
+          "upkeep": 147000,
+          "staff": 10,
+          "lifespan": 15,
+          "effects": [
+            {
+              "channel": "youth.intake.quality",
+              "amount": 0.14
+            },
+            {
+              "channel": "youth.retention",
+              "amount": 0.05
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "key": "academy-building",
+      "name": "Academy building",
+      "category": "academy",
+      "about": "A base for the academy: a room in the stand, then changing rooms, classrooms and offices of its own.",
+      "start": [
+        7,
+        5,
+        2,
+        1
+      ],
+      "levels": [
+        {
+          "name": "A room in the stand",
+          "cost": 30000,
+          "days": 40,
+          "upkeep": 2500,
+          "staff": 1,
+          "lifespan": 25,
+          "effects": [
+            {
+              "channel": "youth.intake.quality",
+              "amount": 0.0095
+            },
+            {
+              "channel": "youth.retention",
+              "amount": 0.0113
+            }
+          ]
+        },
+        {
+          "name": "Two rooms in the stand",
+          "cost": 46000,
+          "days": 50,
+          "upkeep": 5500,
+          "staff": 1,
+          "lifespan": 25,
+          "effects": [
+            {
+              "channel": "youth.intake.quality",
+              "amount": 0.0175
+            },
+            {
+              "channel": "youth.retention",
+              "amount": 0.021
+            }
+          ]
+        },
+        {
+          "name": "A portable classroom",
+          "cost": 72000,
+          "days": 60,
+          "upkeep": 10000,
+          "staff": 2,
+          "lifespan": 25,
+          "effects": [
+            {
+              "channel": "youth.intake.quality",
+              "amount": 0.0243
+            },
+            {
+              "channel": "youth.retention",
+              "amount": 0.0292
+            }
+          ]
+        },
+        {
+          "name": "A changing block",
+          "cost": 112000,
+          "days": 70,
+          "upkeep": 18000,
+          "staff": 2,
+          "lifespan": 25,
+          "effects": [
+            {
+              "channel": "youth.intake.quality",
+              "amount": 0.03
+            },
+            {
+              "channel": "youth.retention",
+              "amount": 0.036
+            }
+          ]
+        },
+        {
+          "name": "An academy clubhouse",
+          "cost": 173000,
+          "days": 80,
+          "upkeep": 30000,
+          "staff": 2,
+          "lifespan": 25,
+          "effects": [
+            {
+              "channel": "youth.intake.quality",
+              "amount": 0.0348
+            },
+            {
+              "channel": "youth.retention",
+              "amount": 0.0418
+            }
+          ]
+        },
+        {
+          "name": "An academy building",
+          "cost": 268000,
+          "days": 90,
+          "upkeep": 48000,
+          "staff": 3,
+          "lifespan": 25,
+          "effects": [
+            {
+              "channel": "youth.intake.quality",
+              "amount": 0.039
+            },
+            {
+              "channel": "youth.retention",
+              "amount": 0.0467
+            }
+          ]
+        },
+        {
+          "name": "An academy building with a gym",
+          "cost": 416000,
+          "days": 100,
+          "upkeep": 79000,
+          "staff": 3,
+          "lifespan": 25,
+          "effects": [
+            {
+              "channel": "youth.intake.quality",
+              "amount": 0.0425
+            },
+            {
+              "channel": "youth.retention",
+              "amount": 0.0509
+            }
+          ]
+        },
+        {
+          "name": "An academy building with classrooms",
+          "cost": 645000,
+          "days": 110,
+          "upkeep": 123000,
+          "staff": 4,
+          "lifespan": 25,
+          "effects": [
+            {
+              "channel": "youth.intake.quality",
+              "amount": 0.0454
+            },
+            {
+              "channel": "youth.retention",
+              "amount": 0.0545
+            }
+          ]
+        },
+        {
+          "name": "An academy centre",
+          "cost": 999000,
+          "days": 120,
+          "upkeep": 190000,
+          "staff": 4,
+          "lifespan": 25,
+          "effects": [
+            {
+              "channel": "youth.intake.quality",
+              "amount": 0.0479
+            },
+            {
+              "channel": "youth.retention",
+              "amount": 0.0575
+            }
+          ]
+        },
+        {
+          "name": "An academy campus",
+          "cost": 1549000,
+          "days": 130,
+          "upkeep": 294000,
+          "staff": 4,
+          "lifespan": 25,
+          "effects": [
+            {
+              "channel": "youth.intake.quality",
+              "amount": 0.05
+            },
+            {
+              "channel": "youth.retention",
+              "amount": 0.06
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "key": "youth-scouting",
+      "name": "Youth scouting",
+      "category": "recruitment",
+      "about": "Finding young players: word of mouth at first, then part-time scouts at local games, then a recruitment team covering the region and beyond.",
+      "start": [
+        8,
+        6,
+        3,
+        1
+      ],
+      "levels": [
+        {
+          "name": "Word of mouth",
+          "cost": 10000,
+          "days": 15,
+          "upkeep": 1000,
+          "staff": 1,
+          "lifespan": 10,
+          "effects": [
+            {
+              "channel": "youth.intake.reach",
+              "amount": 0.0567
+            }
+          ]
+        },
+        {
+          "name": "A part-time scout",
+          "cost": 16000,
+          "days": 19,
+          "upkeep": 2000,
+          "staff": 2,
+          "lifespan": 10,
+          "effects": [
+            {
+              "channel": "youth.intake.reach",
+              "amount": 0.105
+            }
+          ]
+        },
+        {
+          "name": "Two part-time scouts",
+          "cost": 24000,
+          "days": 22,
+          "upkeep": 3500,
+          "staff": 3,
+          "lifespan": 10,
+          "effects": [
+            {
+              "channel": "youth.intake.reach",
+              "amount": 0.1458
+            }
+          ]
+        },
+        {
+          "name": "Scouts at local leagues",
+          "cost": 37000,
+          "days": 26,
+          "upkeep": 6000,
+          "staff": 4,
+          "lifespan": 10,
+          "effects": [
+            {
+              "channel": "youth.intake.reach",
+              "amount": 0.18
+            }
+          ]
+        },
+        {
+          "name": "A youth recruitment officer",
+          "cost": 58000,
+          "days": 30,
+          "upkeep": 10000,
+          "staff": 4,
+          "lifespan": 10,
+          "effects": [
+            {
+              "channel": "youth.intake.reach",
+              "amount": 0.2091
+            }
+          ]
+        },
+        {
+          "name": "A recruitment officer and scouts",
+          "cost": 89000,
+          "days": 34,
+          "upkeep": 16000,
+          "staff": 5,
+          "lifespan": 10,
+          "effects": [
+            {
+              "channel": "youth.intake.reach",
+              "amount": 0.2337
+            }
+          ]
+        },
+        {
+          "name": "Scouts across the region",
+          "cost": 139000,
+          "days": 38,
+          "upkeep": 26000,
+          "staff": 6,
+          "lifespan": 10,
+          "effects": [
+            {
+              "channel": "youth.intake.reach",
+              "amount": 0.2547
+            }
+          ]
+        },
+        {
+          "name": "A regional recruitment team",
+          "cost": 215000,
+          "days": 41,
+          "upkeep": 41000,
+          "staff": 7,
+          "lifespan": 10,
+          "effects": [
+            {
+              "channel": "youth.intake.reach",
+              "amount": 0.2724
+            }
+          ]
+        },
+        {
+          "name": "A national network",
+          "cost": 333000,
+          "days": 45,
+          "upkeep": 63000,
+          "staff": 8,
+          "lifespan": 10,
+          "effects": [
+            {
+              "channel": "youth.intake.reach",
+              "amount": 0.2874
+            }
+          ]
+        },
+        {
+          "name": "A recruitment department with data",
+          "cost": 516000,
+          "days": 49,
+          "upkeep": 98000,
+          "staff": 8,
+          "lifespan": 10,
+          "effects": [
+            {
+              "channel": "youth.intake.reach",
+              "amount": 0.3
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "key": "education-welfare",
+      "name": "Education and welfare",
+      "category": "recruitment",
+      "about": "Schooling, welfare and life skills for the academy's players, which keeps them, and their parents, happy to stay.",
+      "start": [
+        7,
+        5,
+        2,
+        1
+      ],
+      "levels": [
+        {
+          "name": "A welfare officer",
+          "cost": 10000,
+          "days": 20,
+          "upkeep": 1000,
+          "staff": 1,
+          "lifespan": 15,
+          "effects": [
+            {
+              "channel": "youth.retention",
+              "amount": 0.0284
+            },
+            {
+              "channel": "youth.intake.reach",
+              "amount": 0.0095
+            }
+          ]
+        },
+        {
+          "name": "Help with homework",
+          "cost": 16000,
+          "days": 25,
+          "upkeep": 2000,
+          "staff": 1,
+          "lifespan": 15,
+          "effects": [
+            {
+              "channel": "youth.retention",
+              "amount": 0.0525
+            },
+            {
+              "channel": "youth.intake.reach",
+              "amount": 0.0175
+            }
+          ]
+        },
+        {
+          "name": "A tutor",
+          "cost": 24000,
+          "days": 30,
+          "upkeep": 3500,
+          "staff": 2,
+          "lifespan": 15,
+          "effects": [
+            {
+              "channel": "youth.retention",
+              "amount": 0.0729
+            },
+            {
+              "channel": "youth.intake.reach",
+              "amount": 0.0243
+            }
+          ]
+        },
+        {
+          "name": "A link with a local school",
+          "cost": 37000,
+          "days": 35,
+          "upkeep": 6000,
+          "staff": 2,
+          "lifespan": 15,
+          "effects": [
+            {
+              "channel": "youth.retention",
+              "amount": 0.09
+            },
+            {
+              "channel": "youth.intake.reach",
+              "amount": 0.03
+            }
+          ]
+        },
+        {
+          "name": "An education officer",
+          "cost": 58000,
+          "days": 40,
+          "upkeep": 10000,
+          "staff": 3,
+          "lifespan": 15,
+          "effects": [
+            {
+              "channel": "youth.retention",
+              "amount": 0.1045
+            },
+            {
+              "channel": "youth.intake.reach",
+              "amount": 0.0348
+            }
+          ]
+        },
+        {
+          "name": "Education and welfare staff",
+          "cost": 89000,
+          "days": 45,
+          "upkeep": 16000,
+          "staff": 3,
+          "lifespan": 15,
+          "effects": [
+            {
+              "channel": "youth.retention",
+              "amount": 0.1168
+            },
+            {
+              "channel": "youth.intake.reach",
+              "amount": 0.039
+            }
+          ]
+        },
+        {
+          "name": "A partnership with a college",
+          "cost": 139000,
+          "days": 50,
+          "upkeep": 26000,
+          "staff": 4,
+          "lifespan": 15,
+          "effects": [
+            {
+              "channel": "youth.retention",
+              "amount": 0.1273
+            },
+            {
+              "channel": "youth.intake.reach",
+              "amount": 0.0425
+            }
+          ]
+        },
+        {
+          "name": "Life-skills programme",
+          "cost": 215000,
+          "days": 55,
+          "upkeep": 41000,
+          "staff": 4,
+          "lifespan": 15,
+          "effects": [
+            {
+              "channel": "youth.retention",
+              "amount": 0.1362
+            },
+            {
+              "channel": "youth.intake.reach",
+              "amount": 0.0454
+            }
+          ]
+        },
+        {
+          "name": "A full-time education team",
+          "cost": 333000,
+          "days": 60,
+          "upkeep": 63000,
+          "staff": 5,
+          "lifespan": 15,
+          "effects": [
+            {
+              "channel": "youth.retention",
+              "amount": 0.1437
+            },
+            {
+              "channel": "youth.intake.reach",
+              "amount": 0.0479
+            }
+          ]
+        },
+        {
+          "name": "A school of the academy's own",
+          "cost": 516000,
+          "days": 65,
+          "upkeep": 98000,
+          "staff": 5,
+          "lifespan": 15,
+          "effects": [
+            {
+              "channel": "youth.retention",
+              "amount": 0.15
+            },
+            {
+              "channel": "youth.intake.reach",
+              "amount": 0.05
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "key": "boarding",
+      "name": "Boarding",
+      "category": "recruitment",
+      "about": "Somewhere to live for young players from further away: host families first, then a boarding house of the academy's own.",
+      "start": [
+        6,
+        3,
+        0,
+        0
+      ],
+      "levels": [
+        {
+          "name": "Host families",
+          "cost": 40000,
+          "days": 40,
+          "upkeep": 3000,
+          "staff": 1,
+          "lifespan": 25,
+          "requires": [
+            {
+              "key": "education-welfare",
+              "level": 2
+            }
+          ],
+          "effects": [
+            {
+              "channel": "youth.intake.reach",
+              "amount": 0.0284
+            },
+            {
+              "channel": "youth.retention",
+              "amount": 0.0113
+            }
+          ]
+        },
+        {
+          "name": "More host families",
+          "cost": 62000,
+          "days": 50,
+          "upkeep": 7000,
+          "staff": 1,
+          "lifespan": 25,
+          "effects": [
+            {
+              "channel": "youth.intake.reach",
+              "amount": 0.0525
+            },
+            {
+              "channel": "youth.retention",
+              "amount": 0.021
+            }
+          ]
+        },
+        {
+          "name": "A shared house",
+          "cost": 96000,
+          "days": 60,
+          "upkeep": 13000,
+          "staff": 2,
+          "lifespan": 25,
+          "effects": [
+            {
+              "channel": "youth.intake.reach",
+              "amount": 0.0729
+            },
+            {
+              "channel": "youth.retention",
+              "amount": 0.0292
+            }
+          ]
+        },
+        {
+          "name": "Two shared houses",
+          "cost": 149000,
+          "days": 70,
+          "upkeep": 24000,
+          "staff": 2,
+          "lifespan": 25,
+          "effects": [
+            {
+              "channel": "youth.intake.reach",
+              "amount": 0.09
+            },
+            {
+              "channel": "youth.retention",
+              "amount": 0.036
+            }
+          ]
+        },
+        {
+          "name": "A small boarding house",
+          "cost": 231000,
+          "days": 80,
+          "upkeep": 41000,
+          "staff": 2,
+          "lifespan": 25,
+          "effects": [
+            {
+              "channel": "youth.intake.reach",
+              "amount": 0.1045
+            },
+            {
+              "channel": "youth.retention",
+              "amount": 0.0418
+            }
+          ]
+        },
+        {
+          "name": "A boarding house",
+          "cost": 358000,
+          "days": 90,
+          "upkeep": 64000,
+          "staff": 3,
+          "lifespan": 25,
+          "effects": [
+            {
+              "channel": "youth.intake.reach",
+              "amount": 0.1168
+            },
+            {
+              "channel": "youth.retention",
+              "amount": 0.0467
+            }
+          ]
+        },
+        {
+          "name": "A boarding house with a warden",
+          "cost": 555000,
+          "days": 100,
+          "upkeep": 105000,
+          "staff": 3,
+          "lifespan": 25,
+          "effects": [
+            {
+              "channel": "youth.intake.reach",
+              "amount": 0.1273
+            },
+            {
+              "channel": "youth.retention",
+              "amount": 0.0509
+            }
+          ]
+        },
+        {
+          "name": "A larger boarding house",
+          "cost": 860000,
+          "days": 110,
+          "upkeep": 163000,
+          "staff": 4,
+          "lifespan": 25,
+          "effects": [
+            {
+              "channel": "youth.intake.reach",
+              "amount": 0.1362
+            },
+            {
+              "channel": "youth.retention",
+              "amount": 0.0545
+            }
+          ]
+        },
+        {
+          "name": "A boarding house and families",
+          "cost": 1333000,
+          "days": 120,
+          "upkeep": 253000,
+          "staff": 4,
+          "lifespan": 25,
+          "effects": [
+            {
+              "channel": "youth.intake.reach",
+              "amount": 0.1437
+            },
+            {
+              "channel": "youth.retention",
+              "amount": 0.0575
+            }
+          ]
+        },
+        {
+          "name": "A boarding school",
+          "cost": 2066000,
+          "days": 130,
+          "upkeep": 393000,
+          "staff": 4,
+          "lifespan": 25,
+          "effects": [
+            {
+              "channel": "youth.intake.reach",
+              "amount": 0.15
+            },
+            {
+              "channel": "youth.retention",
+              "amount": 0.06
+            }
+          ]
+        }
+      ]
     }
   ],
   "groundRules": [
@@ -8068,5 +9158,14 @@
     {"key": "training-pitch", "name": "Training pitch", "label": "Pitch", "about": "A full-size pitch for the first team to train on.", "w": 3, "h": 2, "cost": 400000, "days": 120, "upkeep": 30000, "needsRoad": false, "nearGround": 0, "effects": [{"channel": "training.development", "amount": 0.04}, {"channel": "training.injury", "amount": -0.03}]},
     {"key": "academy-centre", "name": "Academy centre", "label": "Academy", "about": "A centre of excellence: classrooms, pitches and a gym for the academy.", "w": 3, "h": 3, "cost": 1800000, "days": 300, "upkeep": 250000, "needsRoad": true, "nearGround": 0, "effects": [{"channel": "youth.intake.quality", "amount": 0.08}, {"channel": "youth.retention", "amount": 0.05}]},
     {"key": "community-pitch", "name": "Community pitch", "label": "Comm.", "about": "A floodlit all-weather pitch for local teams and schools.", "w": 2, "h": 2, "cost": 250000, "days": 75, "upkeep": 20000, "needsRoad": false, "nearGround": 0, "effects": [{"channel": "community.engagement", "amount": 0.06}, {"channel": "youth.intake.reach", "amount": 0.03}]}
+  ],
+  "academyGrades": [
+    {"grade": 1, "name": "Category 1", "about": "The top standard: a full-time academy with coaches for every age group, its own building and boarding for players from further away.", "prospects": 2, "level": 0.4, "needsHead": true,
+     "requires": [{"key": "academy-pitches", "level": 7}, {"key": "academy-coaching", "level": 7}, {"key": "academy-building", "level": 6}, {"key": "youth-scouting", "level": 6}, {"key": "education-welfare", "level": 6}, {"key": "boarding", "level": 3}]},
+    {"grade": 2, "name": "Category 2", "about": "A full-time academy with its own pitches, building and education programme.", "prospects": 1, "level": 0.2, "needsHead": true,
+     "requires": [{"key": "academy-pitches", "level": 5}, {"key": "academy-coaching", "level": 5}, {"key": "academy-building", "level": 4}, {"key": "youth-scouting", "level": 4}, {"key": "education-welfare", "level": 4}]},
+    {"grade": 3, "name": "Category 3", "about": "A part-time academy with a pitch and coaches of its own.", "prospects": 0, "level": 0,
+     "requires": [{"key": "academy-pitches", "level": 2}, {"key": "academy-coaching", "level": 2}, {"key": "youth-scouting", "level": 2}, {"key": "education-welfare", "level": 1}]},
+    {"grade": 4, "name": "Category 4", "about": "A youth set-up run by volunteers, with what it can borrow.", "prospects": 0, "level": -0.2}
   ]
 }

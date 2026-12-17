@@ -79,6 +79,20 @@ public sealed record BuildingDef(string Key, string Name, string Label, string A
 }
 
 /// <summary>
+/// A standard for youth academies, as the league grades them: the facility levels an academy needs to meet it, whether
+/// it needs a head of youth development, and what meeting it gives the March intake.
+/// </summary>
+/// <param name="Grade">1 is the top standard; higher numbers are lower standards. The last needs nothing.</param>
+/// <param name="Prospects">Extra young players in each year's intake.</param>
+/// <param name="Level">Added to the level of every young player in the intake.</param>
+/// <param name="NeedsHead">The academy needs a head of youth development to meet it.</param>
+public sealed record AcademyGrade(int Grade, string Name, string About, int Prospects, double Level, bool NeedsHead = false,
+                                  IReadOnlyList<FacilityNeed>? Requires = null)
+{
+    public IReadOnlyList<FacilityNeed> Needs => Requires ?? [];
+}
+
+/// <summary>
 /// The infrastructure catalogue: what can be built, as data shipped with the game (Content/infrastructure.json).
 /// Saves refer to entries by key; <see cref="Aliases"/> maps keys from older catalogues to their replacements.
 /// </summary>
@@ -92,6 +106,8 @@ public sealed class Catalogue
     public IReadOnlyList<BuildingDef> Buildings { get; init; } = [];
     /// <summary>The leagues' ground rules, by division.</summary>
     public IReadOnlyList<GroundRule> GroundRules { get; init; } = [];
+    /// <summary>The standards for youth academies, top first.</summary>
+    public IReadOnlyList<AcademyGrade> AcademyGrades { get; init; } = [];
 
     /// <summary>The ground rules of a division.</summary>
     public IEnumerable<GroundRule> RulesFor(int tier) => GroundRules.Where(r => r.Tier == tier);
@@ -108,8 +124,12 @@ public sealed class Catalogue
     public static readonly IReadOnlyList<(string Key, string Name)> TrainingCategories =
         [("training", "Training facilities"), ("medical", "Fitness and medical")];
 
-    /// <summary>Every facility category: the stadium's and the training centre's.</summary>
-    public static IEnumerable<(string Key, string Name)> AllCategories => Categories.Concat(TrainingCategories);
+    /// <summary>The youth academy's facility categories, as the Youth academy page lists them.</summary>
+    public static readonly IReadOnlyList<(string Key, string Name)> AcademyCategories =
+        [("academy", "Academy facilities"), ("recruitment", "Recruitment and welfare")];
+
+    /// <summary>Every facility category: the stadium's, the training centre's and the academy's.</summary>
+    public static IEnumerable<(string Key, string Name)> AllCategories => Categories.Concat(TrainingCategories).Concat(AcademyCategories);
 
     /// <summary>
     /// The modifier channels facilities feed, and what each means in words. Each system reads its own channel; ten of a
@@ -168,7 +188,7 @@ public sealed class Catalogue
     };
 
     sealed record Dto(int Version, Dictionary<string, string>? Aliases, List<StandSectionDef>? StandSections, List<FacilityDef>? Facilities,
-                      List<GroundRule>? GroundRules = null, List<BuildingDef>? Buildings = null);
+                      List<GroundRule>? GroundRules = null, List<BuildingDef>? Buildings = null, List<AcademyGrade>? AcademyGrades = null);
 
     /// <summary>Read and check a catalogue. Throws <see cref="FormatException"/> naming every problem found.</summary>
     public static Catalogue Parse(string json)
@@ -190,6 +210,7 @@ public sealed class Catalogue
             Facilities = dto.Facilities ?? [],
             GroundRules = dto.GroundRules ?? [],
             Buildings = dto.Buildings ?? [],
+            AcademyGrades = [.. (dto.AcademyGrades ?? []).OrderBy(g => g.Grade)],
         };
         var problems = cat.Check();
         if (problems.Count > 0) throw new FormatException("The catalogue has problems: " + string.Join(" ", problems));
@@ -215,6 +236,7 @@ public sealed class Catalogue
         CheckFacilities(problems);
         CheckGroundRules(problems);
         CheckBuildings(problems);
+        CheckAcademyGrades(problems);
         var keys = StandSections.Select(s => s.Key).Concat(Facilities.Select(f => f.Key)).Concat(Buildings.Select(b => b.Key)).ToHashSet();
         foreach (var (from, to) in Aliases)
         {
@@ -284,6 +306,26 @@ public sealed class Catalogue
             if (b.NearGround < 0) problems.Add($"{at} has a distance from the ground below zero.");
             foreach (var e in b.Gives)
                 if (!channels.Contains(e.Channel)) problems.Add($"{at} feeds '{e.Channel}', which isn't a channel.");
+        }
+    }
+
+    void CheckAcademyGrades(List<string> problems)
+    {
+        if (AcademyGrades.Count == 0) return;
+        if (!AcademyGrades.Select(g => g.Grade).SequenceEqual(Enumerable.Range(1, AcademyGrades.Count)))
+            problems.Add("The academy grades must be numbered 1, 2, 3 and so on, once each.");
+        if (AcademyGrades[^1].Needs.Count > 0 || AcademyGrades[^1].NeedsHead)
+            problems.Add($"The lowest academy grade ({AcademyGrades[^1].Name}) must need nothing, so every academy meets one.");
+        foreach (var g in AcademyGrades)
+        {
+            string at = $"Academy grade {g.Grade}";
+            if (string.IsNullOrWhiteSpace(g.Name) || string.IsNullOrWhiteSpace(g.About)) problems.Add($"{at} has no name or description.");
+            if (g.Prospects < 0) problems.Add($"{at} takes prospects away.");
+            foreach (var n in g.Needs)
+            {
+                if (Find(n.Key) is not { } def) problems.Add($"{at} needs '{n.Key}', which isn't a facility.");
+                else if (n.Level < 1 || n.Level > def.MaxLevel) problems.Add($"{at} needs '{n.Key}' at level {n.Level}, which it doesn't have.");
+            }
         }
     }
 

@@ -38,7 +38,7 @@ public sealed record FacilityGroup(string Name, string Summary, IReadOnlyList<Fa
 public sealed record FactRow(string Label, string Value);
 
 /// <summary>Which facilities a facilities page shows: the stadium's, or the training centre's.</summary>
-public enum FacilityPage { Stadium, Training }
+public enum FacilityPage { Stadium, Training, Academy }
 
 /// <summary>
 /// Facilities: the stadium's facilities in seven categories (pitch, players, media, safety, supporters, corporate and
@@ -46,7 +46,8 @@ public enum FacilityPage { Stadium, Training }
 /// its next level, repair it or refurbish it; facilities build alongside each other and alongside work on the stands.
 /// The ground is drawn at the top with a pin on each facility you can see, which picks it too. A card sets how well the
 /// facilities are looked after, and whether the operations team repairs them. The same page, without the drawing, is
-/// the Training centre: the training and medical facilities, with what they do for the players.
+/// the Training centre (the training and medical facilities, with what they do for the players) and the Youth academy
+/// (the academy's facilities, its grade, and what they do for the youth intake).
 /// </summary>
 public sealed partial class FacilitiesViewModel(ShellViewModel shell, FacilityPage kind = FacilityPage.Stadium) : ActionPage(shell)
 {
@@ -57,11 +58,12 @@ public sealed partial class FacilitiesViewModel(ShellViewModel shell, FacilityPa
 
     /// <summary>Which facilities the page shows.</summary>
     public FacilityPage Kind => kind;
-    public override string Title => kind switch { FacilityPage.Training => "Training centre", _ => "Facilities" };
+    public override string Title => kind switch { FacilityPage.Training => "Training centre", FacilityPage.Academy => "Youth academy", _ => "Facilities" };
     /// <summary>All categories, or one.</summary>
     public override IReadOnlyList<string> SubTabs => kind switch
     {
         FacilityPage.Training => ["All", "Training", "Fitness and medical"],
+        FacilityPage.Academy => ["All", "Academy", "Recruitment and welfare"],
         _ => ["All", "Pitch", "Players", "Media", "Safety", "Supporters", "Corporate", "Sustainability"],
     };
 
@@ -69,11 +71,17 @@ public sealed partial class FacilitiesViewModel(ShellViewModel shell, FacilityPa
     IReadOnlyList<(string Key, string Name)> Categories => kind switch
     {
         FacilityPage.Training => Catalogue.TrainingCategories,
+        FacilityPage.Academy => Catalogue.AcademyCategories,
         _ => Catalogue.Categories,
     };
 
     /// <summary>The card's title for what the facilities do.</summary>
-    public string EffectsTitle => kind switch { FacilityPage.Training => "What the training centre does", _ => "What the facilities do" };
+    public string EffectsTitle => kind switch
+    {
+        FacilityPage.Training => "What the training centre does",
+        FacilityPage.Academy => "What the academy does",
+        _ => "What the facilities do",
+    };
     /// <summary>A note under what the facilities do: a department with nobody in charge, or a crowded training ground.</summary>
     [ObservableProperty] public partial string Note { get; set; } = "";
     [ObservableProperty] public partial string NoteKind { get; set; } = "neutral";
@@ -207,7 +215,8 @@ public sealed partial class FacilitiesViewModel(ShellViewModel shell, FacilityPa
             Drawing = null;
             _drawn = null;
             Later = "";
-            DescribeTraining(world, id);
+            if (kind == FacilityPage.Training) DescribeTraining(world, id);
+            else DescribeAcademy(world, id);
         }
         Tiles.Add(new StatTile("Being built", building.Count == 0 ? "None" : building.Count.ToString(inv),
             building.Count == 0 ? "Pick a facility to build its next level" : $"Next ready {Format.ShortDate(building.Min(p => p.End))}"));
@@ -286,6 +295,40 @@ public sealed partial class FacilitiesViewModel(ShellViewModel shell, FacilityPa
             NoteKind = "warn";
         }
         else Note = "Each effect only shifts the odds: better facilities make good outcomes likelier, never certain.";
+    }
+
+    /// <summary>The Youth academy's tiles, what it does for the intake, and what the next grade needs.</summary>
+    void DescribeAcademy(World world, ClubId id)
+    {
+        var club = world.Club(id);
+        var inv = CultureInfo.InvariantCulture;
+        var grade = Academy.Grade(world, id);
+        Tiles.Add(new StatTile("Academy rating", $"{Academy.Rating(world, id)} / 100", "How far along the facilities are"));
+        Tiles.Add(new StatTile("Standard", grade?.Name ?? "None", grade?.About ?? ""));
+        Tiles.Add(new StatTile("Scouts look", $"{Academy.ReachMiles(world, id)} miles", "How far the academy finds young players"));
+        double level = Academy.LevelBonus(world, id);
+        int extra = Academy.GradeProspects(world, id);
+        Effects.Add(new FactRow("Intake quality", $"{level.ToString("+0.0;−0.0;0.0", inv)} levels on every prospect, against a typical academy"));
+        Effects.Add(new FactRow("Prospects a year", $"{2 + extra} or {3 + extra}" + (Academy.ExtraProspectChance(world, id) > 0
+            ? $", and a {Academy.ExtraProspectChance(world, id):0%} chance of one more" : "")));
+        Effects.Add(new FactRow("Exceptional prospects", $"{Academy.ExceptionalChance(world, id):0.#%} of prospects have more potential than usual"));
+        Effects.Add(new FactRow("Keeping the best", $"{1 - Academy.LoseBestChance(world, id):0%} chance the best prospect stays rather than joining a better academy"));
+
+        var grades = Catalogue.Current.AcademyGrades;
+        var next = grades.LastOrDefault(g => grade is null || g.Grade < grade.Grade);
+        if (!ChannelCurve.Staffed(world, id, Academy.Quality))
+        {
+            Note = $"Nobody is in charge as head of youth development: the academy's facilities give {ChannelCurve.Unstaffed:0%} of their effect"
+                   + (grades.Any(g => g.NeedsHead) ? ", and the top standards need one." : ".") + " Hire one on the Staff page.";
+            NoteKind = "warn";
+        }
+        else if (next is not null)
+        {
+            var missing = Academy.Missing(club, next);
+            Note = missing.Count == 0 ? $"{next.Name} is within reach."
+                : $"For {next.Name}: " + string.Join(", ", missing.Select(m => $"{m.Def.Name.ToLowerInvariant()} level {m.Need} (now {m.Have})")) + ".";
+        }
+        else Note = "The academy meets the top standard. Each effect only shifts the odds: better academies make good prospects likelier, never certain.";
     }
 
     FacilityRow? Find(string key) => Groups.SelectMany(g => g.Rows).FirstOrDefault(r => r.Key == key);
@@ -403,6 +446,7 @@ public sealed partial class FacilitiesViewModel(ShellViewModel shell, FacilityPa
         "media.income" => $"{Points(v)}% on the broadcast part of the TV money",
         "costs.operating" => $"{Points(v)}% running costs",
         "training.development" or "training.injury" or "medical.recovery" => $"{Points(v)} towards the training centre (see that page)",
+        "youth.intake.quality" or "youth.intake.reach" or "youth.retention" => $"{Points(v)} towards the youth academy (see that page)",
         _ => Points(v),
     };
 

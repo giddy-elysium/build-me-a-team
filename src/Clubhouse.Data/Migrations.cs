@@ -36,7 +36,7 @@ internal abstract class Migration
 internal static class Migrations
 {
     /// <summary>Every step, in order. The last step's From + 1 is <see cref="SaveSchema.Version"/>.</summary>
-    public static readonly Migration[] Steps = [new V1ToV2(), new V2ToV3(), new V3ToV4(), new V4ToV5(), new V5ToV6(), new V6ToV7(), new V7ToV8(), new V8ToV9(), new V9ToV10(), new V10ToV11(), new V11ToV12()];
+    public static readonly Migration[] Steps = [new V1ToV2(), new V2ToV3(), new V3ToV4(), new V4ToV5(), new V5ToV6(), new V6ToV7(), new V7ToV8(), new V8ToV9(), new V9ToV10(), new V10ToV11(), new V11ToV12(), new V12ToV13()];
 
     /// <summary>
     /// Bring an open save up to the current version: copy it into memory, run each missing step in one transaction and
@@ -218,6 +218,14 @@ internal sealed class V11ToV12 : NewFacilities
     public override int From => 11;
     public override string Name => "training centres";
     protected override IEnumerable<string> Categories => Clubhouse.Core.Infrastructure.Catalogue.TrainingCategories.Select(c => c.Key);
+}
+
+/// <summary>v12 to v13, the youth academy: every club gets the academy facilities its division starts with.</summary>
+internal sealed class V12ToV13 : NewFacilities
+{
+    public override int From => 12;
+    public override string Name => "youth academies";
+    protected override IEnumerable<string> Categories => Clubhouse.Core.Infrastructure.Catalogue.AcademyCategories.Select(c => c.Key);
 }
 
 /// <summary>v10 to v11, buildings on the estate: there are none yet.</summary>
