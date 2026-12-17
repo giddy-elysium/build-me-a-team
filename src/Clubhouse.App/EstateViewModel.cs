@@ -90,16 +90,14 @@ public sealed partial class EstateViewModel(ShellViewModel shell) : ActionPage(s
 
         var owned = new HashSet<int>();
         var forSale = map.Parcels.Where(p => p.ForSale).Select(p => p.Id).ToHashSet();
-        var values = new Dictionary<int, double>();
-        int buildable = map.Parcels.Count(p => !p.Protected);
-        Tiles.Add(new StatTile("Setting", EstateMap.Name(map.Setting), SettingNote(map.Setting)));
+        var values = map.Parcels.ToDictionary(p => p.Id, p => LandValue.PerSquare(world, club, map, p));
+        Tiles.Add(new StatTile("Setting", EstateMap.Name(map.Setting), SettingNote(map.Setting) + (map.HasRail ? "; a railway runs past" : "")));
         Tiles.Add(new StatTile("Land owned", $"{map.Ground.W * map.Ground.H} squares", "The ground itself"));
         Tiles.Add(new StatTile("For sale", forSale.Count.ToString(inv), $"Plots on the market, of {map.Parcels.Count}"));
-        Tiles.Add(new StatTile("Road and rail", map.Parcels.Count(map.HasRoad).ToString(inv) + " plots on a road",
-            map.HasRail ? "A railway runs past" : "No railway nearby"));
+        Tiles.Add(new StatTile("Land market", LandValue.Trend(world), $"Prices at {LandValue.Market(world):0%} of their average"));
 
         Drawing = new EstateDrawing(map, (EstateOverlay)(Overlay?.Value ?? 0), owned, forSale, values, [], _selected,
-            (x, y) => Tip(map, x, y, owned), Pick);
+            (x, y) => Tip(map, x, y, owned, p => LandValue.Of(world, club, map, p)), Pick);
 
         PlotTitle = PlotNote = "";
         if (_selected is int sel && sel < map.Parcels.Count)
@@ -107,6 +105,7 @@ public sealed partial class EstateViewModel(ShellViewModel shell) : ActionPage(s
             var p = map.Parcels[sel];
             PlotTitle = $"{EstateMap.Name(p.Use)}, {p.W}×{p.H} squares";
             Facts.Add(new FactRow("Size", $"{p.Area} squares ({p.W} by {p.H})"));
+            Facts.Add(new FactRow("Value", $"{Format.Money(LandValue.Of(world, club, map, p))} ({Format.Money((long)values[p.Id])} a square)"));
             Facts.Add(new FactRow("From the ground", Distance(map.DistanceToGround(p))));
             Facts.Add(new FactRow("Road", map.HasRoad(p) ? "On a road" : "No road access"));
             Facts.Add(new FactRow("Status", Status(p, owned)));
@@ -127,10 +126,10 @@ public sealed partial class EstateViewModel(ShellViewModel shell) : ActionPage(s
     static string Status(Parcel p, IReadOnlySet<int> owned)
         => owned.Contains(p.Id) ? "The club's" : p.ForSale ? "For sale" : p.Protected ? "Not for sale (protected)" : "Not for sale";
 
-    static string Tip(EstateMap map, int x, int y, IReadOnlySet<int> owned)
+    static string Tip(EstateMap map, int x, int y, IReadOnlySet<int> owned, Func<Parcel, long> value)
     {
         var t = map[x, y];
         if (map.ParcelAt(x, y) is not { } p) return EstateMap.Name(t.Use);
-        return $"{EstateMap.Name(p.Use)}, {p.Area} squares · {Status(p, owned).ToLowerInvariant()} · {Distance(map.DistanceToGround(p)).ToLowerInvariant()}";
+        return $"{EstateMap.Name(p.Use)}, {p.Area} squares · {Status(p, owned).ToLowerInvariant()} · {Distance(map.DistanceToGround(p)).ToLowerInvariant()} · {Format.Money(value(p))}";
     }
 }
