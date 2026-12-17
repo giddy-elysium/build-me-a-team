@@ -63,6 +63,7 @@ public sealed partial class FinancesViewModel : PageViewModel
         FinanceCategory.SigningOn => "Agents and signing-on",
         FinanceCategory.MatchdaySpending => "Match-day spending",
         FinanceCategory.FacilityUpkeep => "Facility upkeep",
+        FinanceCategory.Fines => "League fines",
         _ => "Running costs",
     };
 

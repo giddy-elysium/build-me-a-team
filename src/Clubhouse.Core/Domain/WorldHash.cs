@@ -111,6 +111,8 @@ public static class WorldHash
         h.Add(c.Facilities.Count);
         foreach (var f in c.Facilities) { h.Add(f.Key); h.Add(f.Level); h.Add(f.Condition); h.Add(Day(f.Built)); }
         h.Add((int)c.Maintenance); h.Add(c.MaintenanceDelegated);
+        h.Add(c.GroundIssues.Count);
+        foreach (var i in c.GroundIssues) { h.Add(i.Rule); h.Add(i.Since.DayNumber); h.Add(i.Deadline.DayNumber); h.Add(i.Enforced); }
         foreach (var s in c.Stands)
         {
             h.Add((int)s.Side); h.Add(s.Condition); h.Add((int)s.Status); h.Add(s.ClosedSeats); h.Add(s.Roof);

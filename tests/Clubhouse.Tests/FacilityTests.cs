@@ -32,7 +32,7 @@ public sealed class FacilityTests
     public void Catalogue_facilities()
     {
         var cat = Catalogue.Current;
-        Assert.Equal(2, cat.Version);
+        Assert.Equal(3, cat.Version);
         Assert.Empty(cat.Check());
         Assert.Equal(7, Catalogue.Categories.Count);
         Assert.All(Catalogue.Categories, c => Assert.True(cat.Facilities.Count(f => f.Category == c.Key) >= 3, c.Name));
@@ -214,7 +214,7 @@ public sealed class FacilityTests
         club.Balance = 200_000_000;
         club.Board.Confidence = 80;
         var page = shell.Facilities;
-        Assert.Equal(["Overview", "Stadium", "Facilities"], shell.Groups.Single(g => g.Title == "Grounds").Items.Select(i => i.Title));
+        Assert.Equal(["Overview", "Stadium", "Facilities", "Ground rules"], shell.Groups.Single(g => g.Title == "Grounds").Items.Select(i => i.Title));
         shell.NavigateTo("Facilities");
         Assert.Equal("Grounds › Facilities", shell.Breadcrumb);
         page.Refresh(shell.World);

@@ -36,7 +36,7 @@ internal abstract class Migration
 internal static class Migrations
 {
     /// <summary>Every step, in order. The last step's From + 1 is <see cref="SaveSchema.Version"/>.</summary>
-    public static readonly Migration[] Steps = [new V1ToV2(), new V2ToV3(), new V3ToV4(), new V4ToV5(), new V5ToV6(), new V6ToV7()];
+    public static readonly Migration[] Steps = [new V1ToV2(), new V2ToV3(), new V3ToV4(), new V4ToV5(), new V5ToV6(), new V6ToV7(), new V7ToV8()];
 
     /// <summary>
     /// Bring an open save up to the current version: copy it into memory, run each missing step in one transaction and
@@ -156,6 +156,18 @@ internal sealed class V4ToV5 : Migration
     public override string Name => "player records and club history";
 
     public override void Apply(SqliteConnection c, SqliteTransaction tx) => Sql.Exec(c, SaveSchema.Heritage, tx);
+}
+
+/// <summary>
+/// v7 to v8, ground rules: no ground has failed one yet. The first monthly check finds what each fails and gives it
+/// the rule's full grace period.
+/// </summary>
+internal sealed class V7ToV8 : Migration
+{
+    public override int From => 7;
+    public override string Name => "ground rules";
+
+    public override void Apply(SqliteConnection c, SqliteTransaction tx) => Sql.Exec(c, SaveSchema.GroundIssue, tx);
 }
 
 /// <summary>

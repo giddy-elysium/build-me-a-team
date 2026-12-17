@@ -49,6 +49,22 @@ public sealed record FacilityDef(string Key, string Name, string Category, strin
 }
 
 /// <summary>
+/// A league's ground rule for one division: a minimum the ground must meet, how long a club has to meet it once it
+/// doesn't, and what happens if it still doesn't by then.
+/// </summary>
+/// <param name="Tier">The division it applies to (1 = top).</param>
+/// <param name="Kind">"capacity" (seats in built stands), "floodlights" (0 none, 1 standard, 2 broadcast) or "facility".</param>
+/// <param name="Value">The minimum: seats, a floodlight level, or the facility's level.</param>
+/// <param name="Consequence">"capacityCut" (the safety certificate cuts the crowd), "fine" (a fine every month) or
+/// "groundShare" (home matches are played at a shared ground).</param>
+/// <param name="GraceDays">Days a club has to meet it once it fails it.</param>
+/// <param name="Facility">The facility, for a facility rule.</param>
+/// <param name="Entry">For promotion into the division: the minimum a ground must meet by the end of the season, or 0 if
+/// promotion doesn't depend on it.</param>
+public sealed record GroundRule(string Key, int Tier, string Name, string Kind, int Value, string Consequence, int GraceDays,
+                                string? Facility = null, int Entry = 0);
+
+/// <summary>
 /// The infrastructure catalogue: what can be built, as data shipped with the game (Content/infrastructure.json).
 /// Saves refer to entries by key; <see cref="Aliases"/> maps keys from older catalogues to their replacements.
 /// </summary>
@@ -58,6 +74,11 @@ public sealed class Catalogue
     public required IReadOnlyDictionary<string, string> Aliases { get; init; }
     public required IReadOnlyList<StandSectionDef> StandSections { get; init; }
     public required IReadOnlyList<FacilityDef> Facilities { get; init; }
+    /// <summary>The leagues' ground rules, by division.</summary>
+    public IReadOnlyList<GroundRule> GroundRules { get; init; } = [];
+
+    /// <summary>The ground rules of a division.</summary>
+    public IEnumerable<GroundRule> RulesFor(int tier) => GroundRules.Where(r => r.Tier == tier);
 
     /// <summary>The stadium facility categories, in the order the game lists them: key and name.</summary>
     public static readonly IReadOnlyList<(string Key, string Name)> Categories =
@@ -116,7 +137,8 @@ public sealed class Catalogue
         UnmappedMemberHandling = JsonUnmappedMemberHandling.Disallow,
     };
 
-    sealed record Dto(int Version, Dictionary<string, string>? Aliases, List<StandSectionDef>? StandSections, List<FacilityDef>? Facilities);
+    sealed record Dto(int Version, Dictionary<string, string>? Aliases, List<StandSectionDef>? StandSections, List<FacilityDef>? Facilities,
+                      List<GroundRule>? GroundRules = null);
 
     /// <summary>Read and check a catalogue. Throws <see cref="FormatException"/> naming every problem found.</summary>
     public static Catalogue Parse(string json)
@@ -136,6 +158,7 @@ public sealed class Catalogue
             Aliases = dto.Aliases ?? [],
             StandSections = dto.StandSections ?? [],
             Facilities = dto.Facilities ?? [],
+            GroundRules = dto.GroundRules ?? [],
         };
         var problems = cat.Check();
         if (problems.Count > 0) throw new FormatException("The catalogue has problems: " + string.Join(" ", problems));
@@ -159,6 +182,7 @@ public sealed class Catalogue
             if (s.Market is not ("general" or "corporate")) problems.Add($"Stand section '{s.Key}' has market '{s.Market}'; it must be general or corporate.");
         }
         CheckFacilities(problems);
+        CheckGroundRules(problems);
         var keys = StandSections.Select(s => s.Key).Concat(Facilities.Select(f => f.Key)).ToHashSet();
         foreach (var (from, to) in Aliases)
         {
@@ -209,6 +233,40 @@ public sealed class Catalogue
                     foreach (var n in f.Level(level).Needs)
                         if (byKey.TryGetValue(n.Key, out var need) && need.Start is { Count: > 0 } && need.StartLevel(tier) < n.Level)
                             problems.Add($"In division {tier}, '{f.Key}' starts at level {f.StartLevel(tier)} but '{n.Key}' starts below level {n.Level}.");
+    }
+
+    void CheckGroundRules(List<string> problems)
+    {
+        foreach (var dup in GroundRules.GroupBy(r => r.Key).Where(g => g.Count() > 1))
+            problems.Add($"Ground rule '{dup.Key}' is listed {dup.Count()} times.");
+        foreach (var r in GroundRules)
+        {
+            string at = $"Ground rule '{r.Key}'";
+            if (string.IsNullOrWhiteSpace(r.Key) || string.IsNullOrWhiteSpace(r.Name)) problems.Add("A ground rule has no key or name.");
+            if (r.Tier < 1) problems.Add($"{at} is for division {r.Tier}; divisions start at 1.");
+            if (r.GraceDays < 1) problems.Add($"{at} needs a grace period of a day or more.");
+            if (r.Consequence is not ("capacityCut" or "fine" or "groundShare"))
+                problems.Add($"{at} has consequence '{r.Consequence}'; it must be capacityCut, fine or groundShare.");
+            if (r.Entry < 0 || r.Entry > r.Value) problems.Add($"{at} asks more for promotion than it does of the division's own clubs.");
+            switch (r.Kind)
+            {
+                case "capacity":
+                    if (r.Value < 1) problems.Add($"{at} needs a capacity above zero.");
+                    break;
+                case "floodlights":
+                    if (r.Value is < 1 or > 2) problems.Add($"{at} asks for floodlights at level {r.Value}; there are levels 1 and 2.");
+                    break;
+                case "facility":
+                    if (r.Facility is null || Find(r.Facility) is not { } def) problems.Add($"{at} is for facility '{r.Facility}', which isn't a facility.");
+                    else if (r.Value < 1 || r.Value > def.MaxLevel) problems.Add($"{at} asks for level {r.Value}, which '{def.Key}' doesn't have.");
+                    // a new ground in the division must already meet it
+                    else if (def.StartLevel(r.Tier) < r.Value) problems.Add($"{at} asks for level {r.Value}, but grounds in division {r.Tier} start at level {def.StartLevel(r.Tier)}.");
+                    break;
+                default:
+                    problems.Add($"{at} is of kind '{r.Kind}'; it must be capacity, floodlights or facility.");
+                    break;
+            }
+        }
     }
 
     static Catalogue LoadShipped()

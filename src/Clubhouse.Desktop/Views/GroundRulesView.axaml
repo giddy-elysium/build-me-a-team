@@ -1,0 +1,50 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Clubhouse.App"
+             xmlns:c="using:Clubhouse.Desktop.Controls"
+             x:Class="Clubhouse.Desktop.Views.GroundRulesView"
+             x:DataType="vm:GroundRulesViewModel">
+  <UserControl.Resources>
+    <!-- One rule against the ground: what it asks, what the ground has, where it stands, and what breaking it costs -->
+    <DataTemplate x:Key="RuleRow" x:DataType="vm:GroundRuleRow">
+      <Grid ColumnDefinitions="2*,2*,2*,Auto,2*,Auto" Margin="0,6">
+        <TextBlock Classes="body-strong" Text="{Binding Name}" TextWrapping="Wrap" VerticalAlignment="Center" />
+        <TextBlock Grid.Column="1" Classes="small" Text="{Binding Needs}" TextWrapping="Wrap" VerticalAlignment="Center" Margin="12,0,0,0" />
+        <TextBlock Grid.Column="2" Classes="small muted" Text="{Binding Has}" TextWrapping="Wrap" VerticalAlignment="Center" Margin="12,0,0,0" />
+        <Border Grid.Column="3" Classes="chip" c:Kind.Class="{Binding StatusKind}" VerticalAlignment="Center" Margin="12,0,0,0">
+          <TextBlock Text="{Binding Status}" />
+        </Border>
+        <TextBlock Grid.Column="4" Classes="caption muted" Text="{Binding Penalty}" TextWrapping="Wrap" VerticalAlignment="Center" Margin="12,0,0,0" />
+        <Button Grid.Column="5" Classes="sm" Content="{Binding Where}" Command="{Binding Go}" IsVisible="{Binding HasGo}" VerticalAlignment="Center" Margin="12,0,0,0" />
+      </Grid>
+    </DataTemplate>
+  </UserControl.Resources>
+
+  <DockPanel>
+    <TextBlock DockPanel.Dock="Top" Classes="body muted" Text="{Binding Empty}" IsVisible="{Binding Empty, Converter={x:Static ObjectConverters.IsNotNull}}" />
+    <ScrollViewer>
+      <StackPanel Spacing="16" IsVisible="{Binding Empty, Converter={x:Static ObjectConverters.IsNull}}">
+        <ItemsControl Name="Tiles" ItemsSource="{Binding Tiles}" Margin="0,0,-12,0">
+          <ItemsControl.ItemsPanel><ItemsPanelTemplate><UniformGrid Columns="4" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+        </ItemsControl>
+
+        <Border Classes="card">
+          <StackPanel Spacing="8">
+            <TextBlock Classes="card-title" Text="{Binding DivisionTitle}" />
+            <TextBlock Classes="small muted" TextWrapping="Wrap"
+                       Text="The league checks every ground on the first of the month. A rule the ground misses must be met by its deadline; after that the penalty applies until the ground meets it, or work to meet it is under way. A worn-out facility counts as a level lower." />
+            <ItemsControl Name="Rules" ItemsSource="{Binding Rules}" ItemTemplate="{StaticResource RuleRow}" />
+          </StackPanel>
+        </Border>
+
+        <Border Classes="card">
+          <StackPanel Spacing="8">
+            <TextBlock Classes="card-title" Text="{Binding EntryTitle}" />
+            <TextBlock Classes="small muted" Text="{Binding EntryNote}" TextWrapping="Wrap" />
+            <ItemsControl Name="Entry" ItemsSource="{Binding Entry}" ItemTemplate="{StaticResource RuleRow}" />
+          </StackPanel>
+        </Border>
+      </StackPanel>
+    </ScrollViewer>
+  </DockPanel>
+</UserControl>

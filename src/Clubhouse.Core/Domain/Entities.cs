@@ -142,6 +142,17 @@ public sealed class Facility
     public DateOnly? Built;
 }
 
+/// <summary>A ground rule the club's ground doesn't meet: since when, by when it must, and whether the league now enforces it.</summary>
+public sealed class GroundIssue
+{
+    /// <summary>The catalogue's ground rule key.</summary>
+    public required string Rule { get; init; }
+    public DateOnly Since;
+    public DateOnly Deadline;
+    /// <summary>Past the deadline with no work under way to fix it: the consequence applies.</summary>
+    public bool Enforced;
+}
+
 public sealed class Stand
 {
     public required StandSide Side { get; init; }
@@ -224,6 +235,8 @@ public sealed class Club
     public MaintenanceLevel Maintenance = MaintenanceLevel.Standard;
     /// <summary>The operations team repairs and refurbishes the facilities as they need it (clubs the computer runs always do).</summary>
     public bool MaintenanceDelegated = true;
+    /// <summary>The ground rules of its division the ground doesn't meet, in catalogue order.</summary>
+    public List<GroundIssue> GroundIssues = [];
     /// <summary>Key staff by role (index = (int)StaffRole); null is a vacancy.</summary>
     public PersonId?[] StaffByRole = new PersonId?[Domain.Staff.Roles.Length];
     public BoardState Board = new();
@@ -259,6 +272,8 @@ public enum FinanceCategory : byte
     MatchdaySpending,
     /// <summary>Running and maintaining the stadium's facilities.</summary>
     FacilityUpkeep,
+    /// <summary>Fines from the league for a ground that breaks its rules.</summary>
+    Fines,
 }
 
 public readonly record struct FinanceTxn(DateOnly Date, ClubId Club, FinanceCategory Category, long Amount, string? OpKey);

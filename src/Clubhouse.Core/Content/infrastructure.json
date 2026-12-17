@@ -1,5 +1,5 @@
 {
-  "version": 2,
+  "version": 3,
   "aliases": {},
   "standSections": [
     {
@@ -6932,5 +6932,31 @@
         }
       ]
     }
+  ],
+  "groundRules": [
+    {"key": "t1-capacity", "tier": 1, "name": "At least 15,000 seats", "kind": "capacity", "value": 15000, "consequence": "groundShare", "graceDays": 365, "entry": 10000},
+    {"key": "t1-floodlights", "tier": 1, "name": "Broadcast-standard floodlights", "kind": "floodlights", "value": 2, "consequence": "groundShare", "graceDays": 180, "entry": 2},
+    {"key": "t1-undersoil-heating", "tier": 1, "name": "Undersoil heating", "kind": "facility", "value": 5, "consequence": "fine", "graceDays": 365, "facility": "undersoil-heating"},
+    {"key": "t1-broadcast", "tier": 1, "name": "A broadcast compound", "kind": "facility", "value": 5, "consequence": "fine", "graceDays": 365, "facility": "broadcast"},
+    {"key": "t1-media-centre", "tier": 1, "name": "A media centre", "kind": "facility", "value": 5, "consequence": "fine", "graceDays": 365, "facility": "media-centre"},
+    {"key": "t1-accessibility", "tier": 1, "name": "Accessible seating and access", "kind": "facility", "value": 6, "consequence": "fine", "graceDays": 365, "facility": "accessibility"},
+    {"key": "t1-control-room", "tier": 1, "name": "A safety control room", "kind": "facility", "value": 6, "consequence": "capacityCut", "graceDays": 180, "facility": "control-room"},
+    {"key": "t1-segregation", "tier": 1, "name": "Segregated away supporters", "kind": "facility", "value": 6, "consequence": "capacityCut", "graceDays": 180, "facility": "segregation"},
+    {"key": "t1-stewarding", "tier": 1, "name": "Trained stewards", "kind": "facility", "value": 6, "consequence": "capacityCut", "graceDays": 120, "facility": "stewarding"},
+    {"key": "t1-first-aid", "tier": 1, "name": "Medical cover for the crowd", "kind": "facility", "value": 6, "consequence": "capacityCut", "graceDays": 120, "facility": "first-aid"},
+    {"key": "t2-capacity", "tier": 2, "name": "At least 7,000 seats", "kind": "capacity", "value": 7000, "consequence": "groundShare", "graceDays": 365, "entry": 5000},
+    {"key": "t2-floodlights", "tier": 2, "name": "Broadcast-standard floodlights", "kind": "floodlights", "value": 2, "consequence": "fine", "graceDays": 365, "entry": 1},
+    {"key": "t2-undersoil-heating", "tier": 2, "name": "Pitch protection from frost", "kind": "facility", "value": 3, "consequence": "fine", "graceDays": 365, "facility": "undersoil-heating"},
+    {"key": "t2-broadcast", "tier": 2, "name": "Room for the broadcasters", "kind": "facility", "value": 3, "consequence": "fine", "graceDays": 365, "facility": "broadcast"},
+    {"key": "t2-turnstiles", "tier": 2, "name": "Counted entry at every gate", "kind": "facility", "value": 4, "consequence": "capacityCut", "graceDays": 180, "facility": "turnstiles"},
+    {"key": "t2-control-room", "tier": 2, "name": "A safety control room", "kind": "facility", "value": 4, "consequence": "capacityCut", "graceDays": 180, "facility": "control-room"},
+    {"key": "t2-segregation", "tier": 2, "name": "Segregated away supporters", "kind": "facility", "value": 4, "consequence": "capacityCut", "graceDays": 180, "facility": "segregation"},
+    {"key": "t2-stewarding", "tier": 2, "name": "Trained stewards", "kind": "facility", "value": 4, "consequence": "capacityCut", "graceDays": 120, "facility": "stewarding"},
+    {"key": "t2-first-aid", "tier": 2, "name": "Medical cover for the crowd", "kind": "facility", "value": 4, "consequence": "capacityCut", "graceDays": 120, "facility": "first-aid"},
+    {"key": "t3-capacity", "tier": 3, "name": "At least 3,000 places", "kind": "capacity", "value": 3000, "consequence": "groundShare", "graceDays": 365},
+    {"key": "t3-floodlights", "tier": 3, "name": "Floodlights", "kind": "floodlights", "value": 1, "consequence": "groundShare", "graceDays": 180},
+    {"key": "t3-stewarding", "tier": 3, "name": "Stewards on match days", "kind": "facility", "value": 2, "consequence": "capacityCut", "graceDays": 90, "facility": "stewarding"},
+    {"key": "t3-first-aid", "tier": 3, "name": "First aid for the crowd", "kind": "facility", "value": 2, "consequence": "capacityCut", "graceDays": 90, "facility": "first-aid"},
+    {"key": "t3-fire-safety", "tier": 3, "name": "Fire safety", "kind": "facility", "value": 2, "consequence": "capacityCut", "graceDays": 90, "facility": "fire-safety"}
   ]
 }

@@ -1,14 +1,20 @@
 namespace Clubhouse.Data;
 
 /// <summary>
-/// Save schema v7 (older saves are brought up to date by <see cref="Migrations"/>). One SQLite file per save slot; <c>PRAGMA user_version</c> holds the version.
+/// Save schema v8 (older saves are brought up to date by <see cref="Migrations"/>). One SQLite file per save slot; <c>PRAGMA user_version</c> holds the version.
 /// Dates are day numbers (<see cref="DateOnly.DayNumber"/>), booleans 0/1, enums their numeric value.
 /// Lists whose order matters carry an <c>ord</c> column. Never change a released version's tables:
 /// add a migration to the next version instead (see the wiki, "Save compatibility").
 /// </summary>
 internal static class SaveSchema
 {
-    public const int Version = 7;
+    public const int Version = 8;
+
+    /// <summary>The ground rules each club's ground fails (v8): since when, the deadline, and whether it is enforced.</summary>
+    public const string GroundIssue = """
+        CREATE TABLE ground_issue(club_id INTEGER NOT NULL, ord INTEGER NOT NULL, rule TEXT NOT NULL, since INTEGER NOT NULL,
+            deadline INTEGER NOT NULL, enforced INTEGER NOT NULL, PRIMARY KEY(club_id, ord));
+        """;
 
     /// <summary>How each club looks after its facilities (v7): the level of care, and whether the operations team repairs them.</summary>
     public const string FacilityCare = """

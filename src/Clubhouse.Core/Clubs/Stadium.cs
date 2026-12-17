@@ -207,7 +207,7 @@ public static class Stadium
     /// The home side's edge in winning possession: 2 points at an average ground, 1 to 3 from the quietest to the
     /// loudest, and up to about one more for the home dressing room and players' lounge.
     /// </summary>
-    public static double HomeEdge(Club club) => 0.01 + 0.02 * Atmosphere(club) + FacilityEffects.HomeEdge(club);
+    public static double HomeEdge(Club club) => GroundRules.SharingGround(club) ? 0.01 : 0.01 + 0.02 * Atmosphere(club) + FacilityEffects.HomeEdge(club);
 
     /// <summary>
     /// Atmosphere draws a few more people in: 0.9 to 1.1 times the usual demand; a better exterior adds 1.5% a level,
@@ -376,6 +376,7 @@ public static class Stadium
         })],
         Ground = new GroundFeatures { Floodlights = club.Ground.Floodlights, Screens = club.Ground.Screens, Exterior = club.Ground.Exterior },
         Facilities = [.. club.Facilities.Select(f => new Facility { Key = f.Key, Level = f.Level, Condition = f.Condition, Built = f.Built })],
+        GroundIssues = [.. club.GroundIssues.Select(i => new GroundIssue { Rule = i.Rule, Since = i.Since, Deadline = i.Deadline, Enforced = i.Enforced })],
     };
 
     /// <summary>The ground's capacity and atmosphere today, and once a quoted piece of work is finished.</summary>

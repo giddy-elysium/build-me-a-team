@@ -70,12 +70,15 @@ public static class Economics
         double repFactor = Math.Pow(Math.Max(200, club.Reputation) / (double)(e.ReputationFloor + 1000), 0.8);
         double demand = Math.Max(0, (int)(e.BaseDemand * repFactor * noise * Clubs.Stadium.AttendanceFactor(club)));
         var cat = Infrastructure.Catalogue.Current;
+        // The league's ground rules: a cut safety certificate holds fewer; a shared ground pays rent out of the gate.
+        double licensed = Clubs.GroundRules.CapacityShare(club);
+        bool sharing = Clubs.GroundRules.SharingGround(club);
         double corpSeats = 0, genSeats = 0;
         foreach (var s in club.Stands)
         {
             int capacity = s.Capacity;
             if (capacity == 0) continue;
-            double open = s.OpenCapacity / (double)capacity;
+            double open = s.OpenCapacity / (double)capacity * licensed;
             foreach (var x in s.Sections)
                 if (cat.Section(x.Kind).Market == "corporate") corpSeats += x.Seats * open; else genSeats += x.Seats * open;
         }
@@ -87,15 +90,15 @@ public static class Economics
         {
             int capacity = s.Capacity;
             if (capacity == 0) continue;
-            double open = s.OpenCapacity / (double)capacity;
+            double open = s.OpenCapacity / (double)capacity * licensed;
             foreach (var x in s.Sections)
             {
                 var kind = cat.Section(x.Kind);
                 receipts += x.Seats * open * (kind.Market == "corporate" ? corpFill : genFill) * kind.PriceFactor;
             }
         }
-        long tickets = (long)Math.Round(receipts * e.TicketPrice);
-        return new GateTake(corp + gen, tickets, corp, Clubs.FacilityEffects.MatchdaySpending(club, tickets));
+        long tickets = (long)Math.Round(receipts * e.TicketPrice * (sharing ? 1 - Clubs.GroundRules.GroundShareRent : 1));
+        return new GateTake(corp + gen, tickets, corp, sharing ? 0 : Clubs.FacilityEffects.MatchdaySpending(club, tickets));
     }
 
     public static long ProjectedSeasonRevenue(Club club, LeagueCompetition comp)

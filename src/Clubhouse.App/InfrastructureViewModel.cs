@@ -33,7 +33,7 @@ public sealed record ClubRecordRow(string Name, string Seasons, int Apps, int Go
 }
 
 /// <summary>Something worth building, why, and a link to the page where it's done.</summary>
-public sealed record Recommendation(string Title, string Why, IRelayCommand Go);
+public sealed record Recommendation(string Title, string Why, IRelayCommand Go, string Where = "Stadium");
 
 /// <summary>
 /// Infrastructure overview: the ground's numbers at a glance (capacity, crowds, condition, atmosphere, value, upkeep,
@@ -116,6 +116,17 @@ public sealed partial class InfrastructureViewModel(ShellViewModel shell) : Page
 
         // ---- what to build
         var go = new RelayCommand(() => shell.NavigateTo("Stadium"));
+        // the league's ground rules come first
+        if (club.GroundIssues.Count > 0)
+        {
+            var rules = new RelayCommand(() => shell.NavigateTo("Ground rules"));
+            int enforced = club.GroundIssues.Count(i => i.Enforced);
+            var next = club.GroundIssues.Where(i => !i.Enforced).OrderBy(i => i.Deadline).FirstOrDefault();
+            Recommendations.Add(new Recommendation(
+                enforced > 0 ? $"Meet the league's ground rules ({enforced} enforced)" : "Meet the league's ground rules",
+                $"The ground falls short of {club.GroundIssues.Count} of its division's rules" +
+                (next is null ? "; the league is already enforcing them." : $"; the first deadline is {Format.ShortDate(next.Deadline)}."), rules, "Ground rules"));
+        }
         int full = home.Count(f => f.Attendance >= club.TotalOpenCapacity * 0.95);
         if (home.Count >= 4 && full * 4 >= home.Count * 3)
             Recommendations.Add(new Recommendation("Add seats", $"{full} of {home.Count} home games sold out this season: more people want to come than the ground holds.", go));

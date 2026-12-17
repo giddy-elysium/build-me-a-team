@@ -97,6 +97,7 @@ public static class SaveFile
                 Sql.Exec(conn, SaveSchema.Heritage, tx);
                 Sql.Exec(conn, SaveSchema.Facility, tx);
                 Sql.Exec(conn, SaveSchema.FacilityCare, tx);
+                Sql.Exec(conn, SaveSchema.GroundIssue, tx);
                 WriteWorld(conn, tx, world, meta);
                 Sql.Exec(conn, SaveSchema.Indexes, tx);
                 if (timings is not null) { timings.Rows = sw.Elapsed.TotalMilliseconds; sw.Restart(); }
@@ -257,6 +258,7 @@ public static class SaveFile
         using (var ground = T("ground_feature", 4))
         using (var facility = T("facility", 6))
         using (var care = T("facility_care", 3))
+        using (var issue = T("ground_issue", 6))
         using (var board = T("board", 18))
         using (var obj = T("board_objective", 7))
             foreach (var cl in w.Clubs)
@@ -269,6 +271,11 @@ public static class SaveFile
                     if (cl.StaffByRole[r] is { } s) staff.Row(cl.Id.Value, r, s.Value);
                 ground.Row(cl.Id.Value, cl.Ground.Floodlights, cl.Ground.Screens, cl.Ground.Exterior);
                 care.Row(cl.Id.Value, (long)cl.Maintenance, cl.MaintenanceDelegated);
+                for (int i = 0; i < cl.GroundIssues.Count; i++)
+                {
+                    var g = cl.GroundIssues[i];
+                    issue.Row(cl.Id.Value, i, g.Rule, g.Since, g.Deadline, g.Enforced);
+                }
                 for (int i = 0; i < cl.Facilities.Count; i++)
                 {
                     var f = cl.Facilities[i];
@@ -545,6 +552,11 @@ public static class SaveFile
             cl.Maintenance = Enum.IsDefined((MaintenanceLevel)r.GetInt32(1)) ? (MaintenanceLevel)r.GetInt32(1) : MaintenanceLevel.Standard;
             cl.MaintenanceDelegated = r.GetInt32(2) != 0;
         }
+        foreach (var r in Sql.Rows(c, "SELECT club_id, rule, since, deadline, enforced FROM ground_issue ORDER BY club_id, ord"))
+            w.Clubs[r.GetInt32(0)].GroundIssues.Add(new GroundIssue
+            {
+                Rule = r.GetString(1), Since = r.Date(2), Deadline = r.Date(3), Enforced = r.Bool(4),
+            });
         foreach (var r in Sql.Rows(c, """
             SELECT club_id, ambition, patience, prudence, wealth, squad_rank, expected_ppg, confidence, results, finances,
                    objectives_score, matches_in_charge, ultimatum_matches_left, warning_sent, wage_bill_at_appointment,

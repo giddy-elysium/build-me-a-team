@@ -23,6 +23,7 @@
     <DataTemplate DataType="vm:InfrastructureViewModel"><views:InfrastructureView /></DataTemplate>
     <DataTemplate DataType="vm:StadiumViewModel"><views:StadiumView /></DataTemplate>
     <DataTemplate DataType="vm:FacilitiesViewModel"><views:FacilitiesView /></DataTemplate>
+    <DataTemplate DataType="vm:GroundRulesViewModel"><views:GroundRulesView /></DataTemplate>
     <DataTemplate DataType="vm:BoardViewModel"><views:BoardView /></DataTemplate>
     <DataTemplate DataType="vm:TablesViewModel"><views:TablesView /></DataTemplate>
     <DataTemplate DataType="vm:FixturesViewModel"><views:FixturesView /></DataTemplate>
