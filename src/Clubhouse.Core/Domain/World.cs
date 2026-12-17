@@ -41,6 +41,26 @@ public sealed class World
     public readonly List<FacilityProject> Projects = [];
     /// <summary>Every change to every ground, in date order.</summary>
     public readonly List<InfraChange> InfraChanges = [];
+    /// <summary>Every player's record at every club, season by season, in the order they first played.</summary>
+    public readonly List<PlayerClubSeason> PlayerRecords = [];
+    /// <summary>Each club's history: before the save began (generated), oldest first, club by club.</summary>
+    public readonly List<HeritageItem> Heritage = [];
+    readonly Dictionary<(int Player, int Club, int Season), PlayerClubSeason> _records = [];
+
+    /// <summary>A player's record at a club in a season, started (empty) the first time it is asked for.</summary>
+    public PlayerClubSeason Record(PersonId player, ClubId club, int season)
+    {
+        if (_records.Count != PlayerRecords.Count)   // rows added directly (a save being read): index them
+        {
+            _records.Clear();
+            foreach (var r in PlayerRecords) _records[(r.Player.Value, r.Club.Value, r.Season)] = r;
+        }
+        if (_records.TryGetValue((player.Value, club.Value, season), out var row)) return row;
+        row = new PlayerClubSeason { Player = player, Club = club, Season = season };
+        PlayerRecords.Add(row);
+        _records[(player.Value, club.Value, season)] = row;
+        return row;
+    }
 
     private int _nextFixtureId;
 

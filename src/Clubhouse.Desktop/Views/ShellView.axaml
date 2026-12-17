@@ -104,8 +104,24 @@
               <ItemsControl.ItemTemplate>
                 <DataTemplate x:DataType="vm:NavGroup">
                   <StackPanel Margin="0,0,0,14">
-                    <TextBlock Classes="label on-chrome-label wide" Text="{Binding Label}" Margin="10,0,0,6" />
-                    <ItemsControl ItemsSource="{Binding Items}">
+                    <Panel IsVisible="{Binding !Collapsible}">
+                      <TextBlock Classes="label on-chrome-label wide" Text="{Binding Label}" Margin="10,0,0,6" />
+                    </Panel>
+                    <!-- Club, Grounds and Competition open and close from their header, and stay as left -->
+                    <Button Classes="nav-group" IsVisible="{Binding Collapsible}" Command="{Binding Toggle}"
+                            ToolTip.Tip="{Binding Title}">
+                      <DockPanel>
+                        <c:LineIcon DockPanel.Dock="Right" Classes="chevron" Data="{StaticResource Icon.Forward}"
+                                    IsVisible="{Binding !IsExpanded}" />
+                        <c:LineIcon DockPanel.Dock="Right" Classes="chevron" Data="{StaticResource Icon.ChevronDown}"
+                                    IsVisible="{Binding IsExpanded}" />
+                        <Border DockPanel.Dock="Right" Classes="badge" Margin="0,0,8,0" IsVisible="{Binding HasBadge}">
+                          <TextBlock Text="{Binding Badge}" />
+                        </Border>
+                        <TextBlock Classes="label wide" Text="{Binding Label}" VerticalAlignment="Center" />
+                      </DockPanel>
+                    </Button>
+                    <ItemsControl ItemsSource="{Binding Items}" IsVisible="{Binding IsExpanded}">
                       <ItemsControl.ItemTemplate>
                         <DataTemplate x:DataType="vm:NavItem">
                           <Button Classes="nav" Classes.selected="{Binding IsSelected}" ToolTip.Tip="{Binding ToolTip}" Command="{Binding Open}">

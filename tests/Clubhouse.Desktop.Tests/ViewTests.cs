@@ -113,7 +113,10 @@ public sealed class ViewTests : IDisposable
         var topBar = shellView.FindControl<Border>("TopBar")!;
         Assert.Equal(shell.KitPrimary, "#" + ((Avalonia.Media.ISolidColorBrush)topBar.Background!).Color.ToString()[3..].ToUpperInvariant());
         Assert.Equal(7, shellView.FindControl<ItemsControl>("WeekStrip")!.ItemCount);
-        Assert.Equal(shell.Items.Count, shellView.GetVisualDescendants().OfType<Button>().Count(b => b.Classes.Contains("nav")));
+        // Club, Grounds and Competition start closed: only their headers show
+        Assert.Equal(shell.Groups.Where(g => g.IsExpanded).Sum(g => g.Items.Count),
+            shellView.GetVisualDescendants().OfType<Button>().Count(b => b.Classes.Contains("nav") && b.IsEffectivelyVisible));
+        Assert.Equal(3, shellView.GetVisualDescendants().OfType<Button>().Count(b => b.Classes.Contains("nav-group") && b.IsEffectivelyVisible));
         Assert.False(shell.IsRail);
         Shown<HomeView>(window);
         Snapshot(window, "home");
@@ -195,12 +198,48 @@ public sealed class ViewTests : IDisposable
         Visit(shell, shell.Finances);
         shell.Finances.SelectedSubTab = 0;
         Snapshot(window, "finances");
+        Visit(shell, shell.Infrastructure);
+        Snapshot(window, "infrastructure");
+        shell.Infrastructure.SelectedSubTab = 1;
+        Snapshot(window, "infrastructure-history");
+        shell.Infrastructure.SelectedSubTab = 0;
         Visit(shell, shell.Stadium);
-        Assert.NotNull(Shown<StadiumView>(window).FindControl<Grid>("Ground"));
+        var ground = Shown<StadiumView>(window).FindControl<Clubhouse.Desktop.Controls.StadiumCanvas>("Ground");
+        Assert.NotNull(ground);
+        Assert.NotNull(ground!.Drawing);
+        Assert.Equal(8, ground.Drawing!.Parts.Count);
         Snapshot(window, "stadium");
+        // Each look paints the same ground; the choice reaches the drawing.
+        var lookBefore = GroundLooks.Current;
+        foreach (var look in shell.Stadium.Looks)
+        {
+            shell.Stadium.LookChoice = look;
+            Dispatcher.UIThread.RunJobs();
+            Assert.Equal((GroundLook)look.Value, ground.Look);
+            Snapshot(window, $"stadium-look-{look.Value}");
+        }
+        shell.Stadium.LookChoice = shell.Stadium.Looks.Single(c => c.Value == (int)lookBefore);
         var corner = shell.Stadium.Stands.FirstOrDefault(s => s.IsCorner && !s.IsBuilt) ?? shell.Stadium.Stands.First(s => s.IsCorner);
         corner.Pick!.Execute(null);
         Snapshot(window, "stadium-corner");
+        shell.Stadium.SelectedSubTab = 1;
+        Snapshot(window, "stadium-proposed");
+        shell.Stadium.SelectedSubTab = 0;
+
+        // Facilities: the ground drawn with its facilities, a pin on each one the picture shows, and a pin picks it
+        Visit(shell, shell.Facilities);
+        shell.Facilities.SelectedSubTab = 0;
+        var drawn = Shown<FacilitiesView>(window).FindControl<Clubhouse.Desktop.Controls.StadiumCanvas>("Ground");
+        Assert.NotNull(drawn?.Drawing);
+        Snapshot(window, "facilities");
+        Assert.NotEmpty(drawn!.Marks);
+        var shown = drawn.Pins!.First(p => drawn.Marks.ContainsKey(p.Key) && p.Key != drawn.SelectedPin);
+        var mark = drawn.Marks[shown.Key];
+        Assert.NotNull(drawn.PinAt(new Point(mark.X, mark.Y - 15)));
+        shown.Pick();
+        Dispatcher.UIThread.RunJobs();
+        Assert.Equal(shown.Key, drawn.SelectedPin);
+        Snapshot(window, "facilities-picked");
         Visit(shell, shell.Board);
         Snapshot(window, "board");
         Visit(shell, shell.Career);
@@ -290,7 +329,7 @@ public sealed class ViewTests : IDisposable
         window.Show();
         Dispatcher.UIThread.RunJobs();
         Assert.NotEmpty(gallery.Swatches);
-        Assert.Equal(30, gallery.Icons.Count);
+        Assert.Equal(37, gallery.Icons.Count);
         Assert.Equal(23, gallery.GameIcons.Count);
         Assert.Equal(gallery.Icons.Count, gallery.GetVisualDescendants().OfType<Controls.LineIcon>().Count(i => i.DataContext is IconEntry));
 

@@ -92,6 +92,16 @@ public static class SaveFile
             {
                 Sql.Exec(conn, SaveSchema.Create, tx);
                 Sql.Exec(conn, SaveSchema.InfraChange, tx);
+                Sql.Exec(conn, SaveSchema.StandSection, tx);
+                Sql.Exec(conn, SaveSchema.GroundFeature, tx);
+                Sql.Exec(conn, SaveSchema.Heritage, tx);
+                Sql.Exec(conn, SaveSchema.Facility, tx);
+                Sql.Exec(conn, SaveSchema.FacilityCare, tx);
+                Sql.Exec(conn, SaveSchema.GroundIssue, tx);
+                Sql.Exec(conn, SaveSchema.Estate, tx);
+                Sql.Exec(conn, SaveSchema.Land, tx);
+                Sql.Exec(conn, SaveSchema.EstateBuilding, tx);
+                Sql.Exec(conn, SaveSchema.TrainingGround, tx);
                 WriteWorld(conn, tx, world, meta);
                 Sql.Exec(conn, SaveSchema.Indexes, tx);
                 if (timings is not null) { timings.Rows = sw.Elapsed.TotalMilliseconds; sw.Restart(); }
@@ -247,7 +257,17 @@ public static class SaveFile
         using (var t = T("club", 17))
         using (var kit = T("club_kit", 3))
         using (var staff = T("club_staff", 3))
-        using (var stand = T("stand", 9))
+        using (var stand = T("stand", 7))
+        using (var section = T("stand_section", 6))
+        using (var ground = T("ground_feature", 4))
+        using (var facility = T("facility", 6))
+        using (var care = T("facility_care", 3))
+        using (var issue = T("ground_issue", 6))
+        using (var estate = T("estate", 3))
+        using (var land = T("land", 5))
+        using (var talk = T("land_talk", 4))
+        using (var building = T("estate_building", 8))
+        using (var site = T("training_ground", 2))
         using (var board = T("board", 18))
         using (var obj = T("board_objective", 7))
             foreach (var cl in w.Clubs)
@@ -258,10 +278,33 @@ public static class SaveFile
                 kit.Row(cl.Id.Value, (long)cl.KitPrimary, (long)cl.KitSecondary);
                 for (int r = 0; r < cl.StaffByRole.Length; r++)
                     if (cl.StaffByRole[r] is { } s) staff.Row(cl.Id.Value, r, s.Value);
+                ground.Row(cl.Id.Value, cl.Ground.Floodlights, cl.Ground.Screens, cl.Ground.Exterior);
+                care.Row(cl.Id.Value, (long)cl.Maintenance, cl.MaintenanceDelegated);
+                estate.Row(cl.Id.Value, (long)cl.Setting, (long)Clubhouse.Core.Estate.EstateGenerator.Version);
+                for (int i = 0; i < cl.Land.Count; i++) land.Row(cl.Id.Value, i, cl.Land[i].Parcel, cl.Land[i].Price, cl.Land[i].Bought);
+                for (int i = 0; i < cl.LandTalks.Count; i++) talk.Row(cl.Id.Value, i, cl.LandTalks[i].Parcel, cl.LandTalks[i].Until);
+                if (cl.TrainingGround is { } opened) site.Row(cl.Id.Value, opened);
+                for (int i = 0; i < cl.Buildings.Count; i++)
+                {
+                    var eb = cl.Buildings[i];
+                    building.Row(cl.Id.Value, i, eb.Key, eb.X, eb.Y, eb.Turned, eb.Built, eb.Condition);
+                }
+                for (int i = 0; i < cl.GroundIssues.Count; i++)
+                {
+                    var g = cl.GroundIssues[i];
+                    issue.Row(cl.Id.Value, i, g.Rule, g.Since, g.Deadline, g.Enforced);
+                }
+                for (int i = 0; i < cl.Facilities.Count; i++)
+                {
+                    var f = cl.Facilities[i];
+                    facility.Row(cl.Id.Value, i, f.Key, f.Level, f.Condition, f.Built);
+                }
                 for (int i = 0; i < cl.Stands.Length; i++)
                 {
                     var s = cl.Stands[i];
-                    stand.Row(cl.Id.Value, i, s.Side, s.Capacity, s.Condition, s.Status, s.ClosedSeats, s.Tiers, s.Roof);
+                    stand.Row(cl.Id.Value, i, s.Side, s.Condition, s.Status, s.ClosedSeats, s.Roof);
+                    for (int k = 0; k < s.Sections.Count; k++)
+                        section.Row(cl.Id.Value, i, k, s.Sections[k].Kind, s.Sections[k].Tier, s.Sections[k].Seats);
                 }
                 var b = cl.Board;
                 board.Row(cl.Id.Value, (int)b.Ambition, (int)b.Patience, (int)b.Prudence, (int)b.Wealth, b.SquadRank, b.ExpectedPpg,
@@ -355,9 +398,21 @@ public static class SaveFile
                 var x = w.InfraChanges[i];
                 t.Row(i, x.Date, x.Club.Value, x.Stand, x.Kind, x.SeatsBefore, x.SeatsAfter);
             }
-        using (var t = T("facility_project", 10))
+        using (var t = T("player_club_season", 9))
+            for (int i = 0; i < w.PlayerRecords.Count; i++)
+            {
+                var x = w.PlayerRecords[i];
+                t.Row(i, x.Player.Value, x.Club.Value, x.Season, x.Apps, x.Starts, x.Minutes, x.Goals, x.CleanSheets);
+            }
+        using (var t = T("heritage_item", 6))
+            for (int i = 0; i < w.Heritage.Count; i++)
+            {
+                var x = w.Heritage[i];
+                t.Row(i, x.Club.Value, x.Year, x.Kind, x.Text, x.BeforeSave);
+            }
+        using (var t = T("facility_project", 13))
             foreach (var p in w.Projects)
-                t.Row(p.Id, p.Club.Value, p.Stand, p.Cost, p.AddedSeats, p.ClosedSeats, p.Start, p.End, p.Status, p.Work);
+                t.Row(p.Id, p.Club.Value, p.Stand, p.Cost, p.AddedSeats, p.ClosedSeats, p.Start, p.End, p.Status, p.Work, p.Section, p.Facility, p.FacilityLevel);
 
         if (w.Career is { } career) WriteCareer(c, tx, career);
     }
@@ -490,13 +545,56 @@ public static class SaveFile
             w.Clubs[r.GetInt32(0)].StaffByRole[r.GetInt32(1)] = new PersonId(r.GetInt32(2));
         var stands = new List<Stand>[w.Clubs.Count];
         for (int i = 0; i < stands.Length; i++) stands[i] = [];
-        foreach (var r in Sql.Rows(c, "SELECT club_id, side, capacity, condition, status, closed_seats, tiers, roof FROM stand ORDER BY club_id, ord"))
+        foreach (var r in Sql.Rows(c, "SELECT club_id, side, condition, status, closed_seats, roof FROM stand ORDER BY club_id, ord"))
             stands[r.GetInt32(0)].Add(new Stand
             {
-                Side = (StandSide)r.GetInt32(1), Capacity = r.GetInt32(2), Condition = r.GetDouble(3),
-                Status = (StandStatus)r.GetInt32(4), ClosedSeats = r.GetInt32(5), Tiers = r.GetInt32(6), Roof = r.Bool(7),
+                Side = (StandSide)r.GetInt32(1), Condition = r.GetDouble(2),
+                Status = (StandStatus)r.GetInt32(3), ClosedSeats = r.GetInt32(4), Roof = r.Bool(5),
             });
+        foreach (var r in Sql.Rows(c, "SELECT club_id, floodlights, screens, exterior FROM ground_feature"))
+            w.Clubs[r.GetInt32(0)].Ground = new GroundFeatures { Floodlights = r.GetInt32(1), Screens = r.GetInt32(2), Exterior = r.GetInt32(3) };
+        foreach (var r in Sql.Rows(c, "SELECT club_id, stand_ord, kind, tier, seats FROM stand_section ORDER BY club_id, stand_ord, ord"))
+            stands[r.GetInt32(0)][r.GetInt32(1)].Sections.Add(new StandSection { Kind = r.GetString(2), Tier = r.GetInt32(3), Seats = r.GetInt32(4) });
         for (int i = 0; i < stands.Length; i++) w.Clubs[i].Stands = [.. stands[i]];
+        // Facilities by key; one the catalogue no longer has (and no alias leads on from) is dropped.
+        var catalogue = Clubhouse.Core.Infrastructure.Catalogue.Current;
+        foreach (var r in Sql.Rows(c, "SELECT club_id, key, level, condition, built FROM facility ORDER BY club_id, ord"))
+            if (catalogue.Find(r.GetString(1)) is { } def)
+                w.Clubs[r.GetInt32(0)].Facilities.Add(new Facility
+                {
+                    Key = def.Key, Level = Math.Clamp(r.GetInt32(2), 1, def.MaxLevel), Condition = r.GetDouble(3), Built = r.NDate(4),
+                });
+        foreach (var r in Sql.Rows(c, "SELECT club_id, care, delegated FROM facility_care"))
+        {
+            var cl = w.Clubs[r.GetInt32(0)];
+            cl.Maintenance = Enum.IsDefined((MaintenanceLevel)r.GetInt32(1)) ? (MaintenanceLevel)r.GetInt32(1) : MaintenanceLevel.Standard;
+            cl.MaintenanceDelegated = r.GetInt32(2) != 0;
+        }
+        foreach (var r in Sql.Rows(c, "SELECT club_id, setting, generator FROM estate"))
+        {
+            // a map made by another generator would put plots in other places
+            if (r.GetInt32(2) != Clubhouse.Core.Estate.EstateGenerator.Version)
+                throw new InvalidDataException($"This save's estates were made by map generator {r.GetInt32(2)}; this version makes them with {Clubhouse.Core.Estate.EstateGenerator.Version}.");
+            w.Clubs[r.GetInt32(0)].Setting = (Clubhouse.Core.Estate.Setting)r.GetInt32(1);
+        }
+        foreach (var r in Sql.Rows(c, "SELECT club_id, parcel, price, bought FROM land ORDER BY club_id, ord"))
+            w.Clubs[r.GetInt32(0)].Land.Add(new LandHolding { Parcel = r.GetInt32(1), Price = r.GetInt64(2), Bought = r.Date(3) });
+        // a building the catalogue no longer has (and no alias leads on from) is dropped
+        foreach (var r in Sql.Rows(c, "SELECT club_id, key, x, y, turned, built, condition FROM estate_building ORDER BY club_id, ord"))
+            if (catalogue.FindBuilding(r.GetString(1)) is { } bdef)
+                w.Clubs[r.GetInt32(0)].Buildings.Add(new EstateBuilding
+                {
+                    Key = bdef.Key, X = r.GetInt32(2), Y = r.GetInt32(3), Turned = r.Bool(4), Built = r.Date(5), Condition = r.GetDouble(6),
+                });
+        foreach (var r in Sql.Rows(c, "SELECT club_id, opened FROM training_ground ORDER BY club_id"))
+            w.Clubs[r.GetInt32(0)].TrainingGround = r.Date(1);
+        foreach (var r in Sql.Rows(c, "SELECT club_id, parcel, until FROM land_talk ORDER BY club_id, ord"))
+            w.Clubs[r.GetInt32(0)].LandTalks.Add(new LandTalk { Parcel = r.GetInt32(1), Until = r.Date(2) });
+        foreach (var r in Sql.Rows(c, "SELECT club_id, rule, since, deadline, enforced FROM ground_issue ORDER BY club_id, ord"))
+            w.Clubs[r.GetInt32(0)].GroundIssues.Add(new GroundIssue
+            {
+                Rule = r.GetString(1), Since = r.Date(2), Deadline = r.Date(3), Enforced = r.Bool(4),
+            });
         foreach (var r in Sql.Rows(c, """
             SELECT club_id, ambition, patience, prudence, wealth, squad_rank, expected_ppg, confidence, results, finances,
                    objectives_score, matches_in_charge, ultimatum_matches_left, warning_sent, wage_bill_at_appointment,
@@ -589,14 +687,29 @@ public static class SaveFile
             w.InfraChanges.Add(new InfraChange(r.Date(0), new ClubId(r.GetInt32(1)), (StandSide)r.GetInt32(2), (InfraChangeKind)r.GetInt32(3),
                                                r.GetInt32(4), r.GetInt32(5)));
         foreach (var r in Sql.Rows(c, """
-            SELECT id, club_id, stand, cost, added_seats, closed_seats, start_date, end_date, status, work FROM facility_project ORDER BY id
+            SELECT id, club_id, stand, cost, added_seats, closed_seats, start_date, end_date, status, work, section, facility, facility_level
+            FROM facility_project ORDER BY id
             """))
             w.Projects.Add(new FacilityProject
             {
                 Id = Expect(r.GetInt32(0), w.Projects.Count, "project"), Club = new ClubId(r.GetInt32(1)), Stand = (StandSide)r.GetInt32(2),
                 Cost = r.GetInt64(3), AddedSeats = r.GetInt32(4), ClosedSeats = r.GetInt32(5), Start = r.Date(6), End = r.Date(7),
-                Status = (ProjectStatus)r.GetInt32(8), Work = (StadiumWork)r.GetInt32(9),
+                Status = (ProjectStatus)r.GetInt32(8), Work = (StadiumWork)r.GetInt32(9), Section = r.GetString(10),
+                Facility = r.IsDBNull(11) ? null : catalogue.Resolve(r.GetString(11)), FacilityLevel = r.GetInt32(12),
             });
+
+        foreach (var r in Sql.Rows(c, """
+            SELECT player_id, club_id, season, apps, starts, minutes, goals, clean_sheets FROM player_club_season ORDER BY ord
+            """))
+            w.PlayerRecords.Add(new PlayerClubSeason
+            {
+                Player = new PersonId(r.GetInt32(0)), Club = new ClubId(r.GetInt32(1)), Season = r.GetInt32(2),
+                Apps = r.GetInt32(3), Starts = r.GetInt32(4), Minutes = r.GetInt32(5), Goals = r.GetInt32(6), CleanSheets = r.GetInt32(7),
+            });
+        foreach (var r in Sql.Rows(c, "SELECT club_id, year, kind, text, before_save FROM heritage_item ORDER BY ord"))
+            w.Heritage.Add(new HeritageItem(new ClubId(r.GetInt32(0)), r.GetInt32(1), (HeritageKind)r.GetInt32(2), r.GetString(3), r.Bool(4)));
+        // A save from before club history existed: generate it from the seed, as a new world would have.
+        if (w.Heritage.Count == 0 && w.Clubs.Count > 0) Clubhouse.Core.Generation.HeritageGenerator.Generate(w);
 
         ReadCareer(c, w);
         w.InvalidateRosters();

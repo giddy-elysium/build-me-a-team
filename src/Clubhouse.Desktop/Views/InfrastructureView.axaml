@@ -1,0 +1,145 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Clubhouse.App"
+             xmlns:c="using:Clubhouse.Desktop.Controls"
+             x:Class="Clubhouse.Desktop.Views.InfrastructureView"
+             x:DataType="vm:InfrastructureViewModel">
+  <DockPanel>
+    <TextBlock DockPanel.Dock="Top" Classes="body muted" Text="{Binding Empty}" IsVisible="{Binding Empty, Converter={x:Static ObjectConverters.IsNotNull}}" />
+
+    <Panel>
+    <!-- Summary: the numbers, what to build next, and what is being built -->
+    <ScrollViewer IsVisible="{Binding ShowSummary}">
+      <StackPanel Spacing="16" IsVisible="{Binding Empty, Converter={x:Static ObjectConverters.IsNull}}">
+        <ItemsControl Name="Tiles" ItemsSource="{Binding Tiles}" Margin="0,0,-12,0">
+          <ItemsControl.ItemsPanel><ItemsPanelTemplate><UniformGrid Columns="4" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+        </ItemsControl>
+        <Grid ColumnDefinitions="*,20,*">
+          <Border Classes="card">
+            <StackPanel Spacing="8">
+              <TextBlock Classes="card-title" Text="Worth building" />
+              <TextBlock Classes="small muted" Text="Nothing stands out: the ground suits the club as it is." IsVisible="{Binding !Recommendations.Count}" />
+              <ItemsControl Name="Recommendations" ItemsSource="{Binding Recommendations}">
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate x:DataType="vm:Recommendation">
+                    <Grid ColumnDefinitions="*,Auto" Margin="0,6">
+                      <StackPanel Spacing="2">
+                        <TextBlock Classes="body-strong" Text="{Binding Title}" />
+                        <TextBlock Classes="small muted" Text="{Binding Why}" TextWrapping="Wrap" />
+                      </StackPanel>
+                      <Button Grid.Column="1" Classes="sm" Content="{Binding Where}" Command="{Binding Go}" VerticalAlignment="Center" Margin="12,0,0,0" />
+                    </Grid>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+            </StackPanel>
+          </Border>
+          <Border Grid.Column="2" Classes="card">
+            <StackPanel Spacing="8">
+              <TextBlock Classes="card-title" Text="Under way" />
+              <TextBlock Classes="small muted" Text="No building work at the moment." IsVisible="{Binding !Projects.Count}" />
+              <ItemsControl Name="Projects" ItemsSource="{Binding Projects}">
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate x:DataType="vm:ProjectRow">
+                    <Grid ColumnDefinitions="*,Auto" Margin="0,6">
+                      <StackPanel Spacing="2">
+                        <TextBlock Classes="body-strong" Text="{Binding Stand}" />
+                        <TextBlock Classes="small muted"><Run Text="{Binding Seats}" /><Run Text=", " /><Run Text="{Binding Cost}" /></TextBlock>
+                      </StackPanel>
+                      <Border Grid.Column="1" Classes="chip" c:Kind.Class="{Binding StatusKind}"><TextBlock Text="{Binding Dates}" /></Border>
+                    </Grid>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+            </StackPanel>
+          </Border>
+        </Grid>
+      </StackPanel>
+    </ScrollViewer>
+
+    <!-- History: season by season, and the ground's milestones -->
+    <ScrollViewer IsVisible="{Binding ShowHistory}">
+      <StackPanel Spacing="20" IsVisible="{Binding Empty, Converter={x:Static ObjectConverters.IsNull}}">
+      <Grid ColumnDefinitions="3*,20,2*">
+        <Border Classes="card" VerticalAlignment="Top">
+          <StackPanel Spacing="8">
+            <TextBlock Classes="card-title" Text="Season by season" />
+            <TextBlock Classes="caption muted" Text="The bar is the capacity at the season's end; the green part is the average crowd." TextWrapping="Wrap" />
+            <ItemsControl Name="Trend" ItemsSource="{Binding Trend}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="vm:TrendRow">
+                  <Grid ColumnDefinitions="70,*,90,90,100" Margin="0,5">
+                    <TextBlock Classes="small" FontWeight="SemiBold" Text="{Binding Season}" VerticalAlignment="Center" />
+                    <Grid Grid.Column="1" VerticalAlignment="Center" Margin="0,0,12,0">
+                      <ProgressBar Minimum="0" Maximum="1" Value="{Binding CapacityShare}" Height="10" MinWidth="0" Foreground="{StaticResource Brush.line-strong}" />
+                      <ProgressBar Minimum="0" Maximum="1" Value="{Binding CrowdShare}" Height="10" MinWidth="0" Background="Transparent" Foreground="{StaticResource Brush.green-600}" />
+                    </Grid>
+                    <TextBlock Grid.Column="2" Classes="small" Text="{Binding CapacityText}" HorizontalAlignment="Right" VerticalAlignment="Center" ToolTip.Tip="Capacity" />
+                    <TextBlock Grid.Column="3" Classes="small muted" Text="{Binding CrowdText}" HorizontalAlignment="Right" VerticalAlignment="Center" ToolTip.Tip="Average crowd" />
+                    <TextBlock Grid.Column="4" Classes="small muted" Text="{Binding GateText}" HorizontalAlignment="Right" VerticalAlignment="Center" ToolTip.Tip="Gate takings" />
+                  </Grid>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </StackPanel>
+        </Border>
+        <Border Grid.Column="2" Classes="card" VerticalAlignment="Top">
+          <StackPanel Spacing="8">
+            <TextBlock Classes="card-title" Text="Milestones" />
+            <TextBlock Classes="small muted" Text="Nothing built yet. Finished projects and the capacities the ground passes are recorded here." TextWrapping="Wrap" IsVisible="{Binding !Milestones.Count}" />
+            <ItemsControl Name="Milestones" ItemsSource="{Binding Milestones}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="vm:MilestoneRow">
+                  <StackPanel Margin="0,5" Spacing="2">
+                    <TextBlock Classes="caption muted" Text="{Binding Date}" />
+                    <Border Classes="chip" c:Kind.Class="{Binding Kind}"><TextBlock Text="{Binding Text}" TextWrapping="Wrap" /></Border>
+                  </StackPanel>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </StackPanel>
+        </Border>
+      </Grid>
+
+      <!-- The club's history from before the save, and its record holders since -->
+      <Grid ColumnDefinitions="3*,20,2*">
+        <Border Classes="card" VerticalAlignment="Top">
+          <StackPanel Spacing="8">
+            <TextBlock Classes="card-title" Text="Club history" />
+            <TextBlock Classes="caption muted" Text="Before the save began." />
+            <ItemsControl Name="Heritage" ItemsSource="{Binding Heritage}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="vm:HeritageRow">
+                  <Grid ColumnDefinitions="56,110,*" Margin="0,4">
+                    <TextBlock Classes="body-strong" Text="{Binding Year}" VerticalAlignment="Center" />
+                    <TextBlock Grid.Column="1" Classes="caption muted" Text="{Binding Kind}" VerticalAlignment="Center" />
+                    <TextBlock Grid.Column="2" Classes="small" Text="{Binding Text}" TextWrapping="Wrap" VerticalAlignment="Center" />
+                  </Grid>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </StackPanel>
+        </Border>
+        <Border Grid.Column="2" Classes="card" VerticalAlignment="Top">
+          <StackPanel Spacing="8">
+            <TextBlock Classes="card-title" Text="Most appearances" />
+            <TextBlock Classes="caption muted" Text="Since the save began." />
+            <TextBlock Classes="small muted" Text="No matches played yet." IsVisible="{Binding !Records.Count}" />
+            <ItemsControl Name="Records" ItemsSource="{Binding Records}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="vm:ClubRecordRow">
+                  <StackPanel Margin="0,4" Spacing="1">
+                    <TextBlock Classes="body-strong" Text="{Binding Name}" />
+                    <TextBlock Classes="caption muted"><Run Text="{Binding Seasons}" /><Run Text=" · " /><Run Text="{Binding Figures}" /></TextBlock>
+                  </StackPanel>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </StackPanel>
+        </Border>
+      </Grid>
+      </StackPanel>
+    </ScrollViewer>
+    </Panel>
+  </DockPanel>
+</UserControl>

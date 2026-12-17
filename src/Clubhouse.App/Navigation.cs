@@ -93,10 +93,50 @@ public sealed partial class NavItem(string title, string icon, Area area, IPage 
     public System.Windows.Input.ICommand? Open { get; internal set; }
 }
 
-/// <summary>A labelled group of sidebar entries.</summary>
-public sealed record NavGroup(string Title, Area Area, IReadOnlyList<NavItem> Items)
+/// <summary>
+/// A labelled group of sidebar entries. A collapsible group shows only its header until it is opened, and stays open
+/// until it is closed again; the shell opens it when one of its pages is shown, so the highlighted entry is never hidden.
+/// </summary>
+public sealed partial class NavGroup : ObservableObject
 {
+    public NavGroup(string title, Area area, IReadOnlyList<NavItem> items, bool collapsible = false)
+    {
+        Title = title;
+        Area = area;
+        Items = items;
+        Collapsible = collapsible;
+        IsExpanded = !collapsible;
+        Toggle = new CommunityToolkit.Mvvm.Input.RelayCommand(() => IsExpanded = !IsExpanded || !Collapsible);
+        foreach (var item in items)
+            item.PropertyChanged += (_, e) =>
+            {
+                if (e.PropertyName == nameof(NavItem.Badge)) Notify();
+            };
+    }
+
+    public string Title { get; }
+    public Area Area { get; }
+    public IReadOnlyList<NavItem> Items { get; }
     public string Label => Title.ToUpperInvariant();
+
+    /// <summary>Whether the header opens and closes the group; groups that are not collapsible are always open.</summary>
+    public bool Collapsible { get; }
+
+    /// <summary>Opens or closes the group (a collapsible one only).</summary>
+    public System.Windows.Input.ICommand Toggle { get; }
+
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(Badge), nameof(HasBadge))]
+    public partial bool IsExpanded { get; set; }
+
+    /// <summary>While closed, the group's badges added up, so nothing waiting is hidden.</summary>
+    public int Badge => IsExpanded ? 0 : Items.Sum(i => i.Badge);
+    public bool HasBadge => Badge > 0;
+
+    void Notify()
+    {
+        OnPropertyChanged(nameof(Badge));
+        OnPropertyChanged(nameof(HasBadge));
+    }
 }
 
 /// <summary>One day of the week strip in the top bar.</summary>

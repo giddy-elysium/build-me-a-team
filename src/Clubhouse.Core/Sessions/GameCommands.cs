@@ -34,6 +34,14 @@ namespace Clubhouse.Core.Sessions;
 [JsonDerivedType(typeof(DismissStaff), "dismiss")]
 [JsonDerivedType(typeof(ExpandStand), "expand-stand")]
 [JsonDerivedType(typeof(BuildStand), "build-stand")]
+[JsonDerivedType(typeof(UpgradeFacility), "upgrade-facility")]
+[JsonDerivedType(typeof(RepairFacility), "repair-facility")]
+[JsonDerivedType(typeof(RefurbishFacility), "refurbish-facility")]
+[JsonDerivedType(typeof(SetMaintenance), "set-maintenance")]
+[JsonDerivedType(typeof(BuyLand), "buy-land")]
+[JsonDerivedType(typeof(BuildOnEstate), "build-on-estate")]
+[JsonDerivedType(typeof(BuildTrainingGround), "build-training-ground")]
+[JsonDerivedType(typeof(Demolish), "demolish")]
 [JsonDerivedType(typeof(MarkRead), "mark-read")]
 [JsonDerivedType(typeof(RenewContract), "renew")]
 [JsonDerivedType(typeof(PlayMatch), "play-match")]
@@ -187,10 +195,11 @@ public sealed record DismissStaff(int Staff) : GameCommand
         => s.World.Career?.Club is { } club ? Staffing.Dismiss(s.World, club, new PersonId(Staff)) : NoClub();
 }
 
-public sealed record ExpandStand(StandSide Side, int Seats) : GameCommand
+/// <summary>Add seats to a stand; <paramref name="Section"/> is the kind of seating (a catalogue key; seated when left out).</summary>
+public sealed record ExpandStand(StandSide Side, int Seats, [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? Section = null) : GameCommand
 {
     internal override CommandResult Run(GameSession s)
-        => s.World.Career?.Club is { } club ? Stadium.Expand(s.World, club, Side, Seats) : NoClub();
+        => s.World.Career?.Club is { } club ? Stadium.Expand(s.World, club, Side, Seats, Section ?? "seated") : NoClub();
 }
 
 /// <summary>Add a second tier or a roof to a stand, or fill in an empty corner.</summary>
@@ -198,6 +207,62 @@ public sealed record BuildStand(StandSide Side, StadiumWork Work) : GameCommand
 {
     internal override CommandResult Run(GameSession s)
         => s.World.Career?.Club is { } club ? Stadium.Build(s.World, club, Side, Work) : NoClub();
+}
+
+/// <summary>Build the next level of a stadium facility (a catalogue key).</summary>
+public sealed record UpgradeFacility(string Key) : GameCommand
+{
+    internal override CommandResult Run(GameSession s)
+        => s.World.Career?.Club is { } club ? StadiumFacilities.Upgrade(s.World, club, Key) : NoClub();
+}
+
+/// <summary>Repair a worn facility to new, paid now.</summary>
+public sealed record RepairFacility(string Key) : GameCommand
+{
+    internal override CommandResult Run(GameSession s)
+        => s.World.Career?.Club is { } club ? FacilityMaintenance.Repair(s.World, club, Key) : NoClub();
+}
+
+/// <summary>Refurbish a worn facility back to new: a project that takes a while.</summary>
+public sealed record RefurbishFacility(string Key) : GameCommand
+{
+    internal override CommandResult Run(GameSession s)
+        => s.World.Career?.Club is { } club ? FacilityMaintenance.Refurbish(s.World, club, Key) : NoClub();
+}
+
+/// <summary>Offer for a plot of the estate (its id on the club's map).</summary>
+public sealed record BuyLand(int Parcel, long Offer) : GameCommand
+{
+    internal override CommandResult Run(GameSession s)
+        => s.World.Career?.Club is { } club ? Clubhouse.Core.Estate.LandDeals.Offer(s.World, club, Parcel, Offer) : NoClub();
+}
+
+/// <summary>Buy land for a training ground of the club's own, and build it.</summary>
+public sealed record BuildTrainingGround : GameCommand
+{
+    internal override CommandResult Run(GameSession s)
+        => s.World.Career?.Club is { } club ? Clubhouse.Core.Clubs.TrainingGround.Build(s.World, club) : NoClub();
+}
+
+/// <summary>Put up a building on the club's land, with its top-left corner on a square, turned or not.</summary>
+public sealed record BuildOnEstate(string Key, int X, int Y, bool Turned) : GameCommand
+{
+    internal override CommandResult Run(GameSession s)
+        => s.World.Career?.Club is { } club ? Clubhouse.Core.Estate.EstateBuildings.Build(s.World, club, Key, X, Y, Turned) : NoClub();
+}
+
+/// <summary>Knock down the building that covers a square of the club's land.</summary>
+public sealed record Demolish(int X, int Y) : GameCommand
+{
+    internal override CommandResult Run(GameSession s)
+        => s.World.Career?.Club is { } club ? Clubhouse.Core.Estate.EstateBuildings.Demolish(s.World, club, X, Y) : NoClub();
+}
+
+/// <summary>Choose how well the facilities are looked after, and whether the operations team repairs them.</summary>
+public sealed record SetMaintenance(MaintenanceLevel Level, bool Delegated) : GameCommand
+{
+    internal override CommandResult Run(GameSession s)
+        => s.World.Career?.Club is { } club ? FacilityMaintenance.Set(s.World, club, Level, Delegated) : NoClub();
 }
 
 /// <summary>Mark an inbox item read (the read flag is part of the world, so it replays like any other change).</summary>

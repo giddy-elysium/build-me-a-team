@@ -203,6 +203,43 @@ public class AppTests
         Assert.DoesNotContain(shell.Tables.Standings, r => r.IsYours);
     }
 
+    [Fact(DisplayName = "Shell: Club, Grounds and Competition open and close, stay open, and open for the page shown")]
+    public async Task Shell_collapsible_groups()
+    {
+        using var dir = new TempDir();
+        var store = new CareerStore(dir.Path);
+        using var worker = new GameWorker();
+        var (shell, _) = await NewCareer(store, worker);
+        using var _ = shell;
+        NavGroup Group(string title) => shell.Groups.Single(g => g.Title == title);
+
+        Assert.Equal(["Club", "Grounds", "Competition"], shell.Groups.Where(g => g.Collapsible).Select(g => g.Title));
+        Assert.All(shell.Groups, g => Assert.Equal(!g.Collapsible, g.IsExpanded));
+
+        var club = Group("Club");
+        club.Toggle.Execute(null);
+        Assert.True(club.IsExpanded);
+        shell.SelectedPage = shell.Finances;
+        shell.SelectedPage = shell.Home;
+        Assert.True(club.IsExpanded);
+        club.Toggle.Execute(null);
+        Assert.False(club.IsExpanded);
+
+        shell.NavigateTo("Fixtures");
+        Assert.True(Group("Competition").IsExpanded);
+
+        var today = Group("Today");
+        today.Toggle.Execute(null);
+        Assert.True(today.IsExpanded);
+
+        var scouting = club.Items.Single(i => i.Title == "Scouting");
+        scouting.Badge = 3;
+        Assert.Equal(3, club.Badge);
+        Assert.True(club.HasBadge);
+        club.Toggle.Execute(null);
+        Assert.Equal(0, club.Badge);
+    }
+
     [Fact(DisplayName = "Shell: the sidebar has the five groups, Back and Forward work like a browser, and 1 to 9 open pages")]
     public async Task Shell_navigation()
     {
@@ -212,8 +249,8 @@ public class AppTests
         var (shell, _) = await NewCareer(store, worker);
         using var _ = shell;
 
-        Assert.Equal(["Today", "Team", "Club", "Competition", "You"], shell.Groups.Select(g => g.Title));
-        Assert.Equal(17, shell.Items.Count);
+        Assert.Equal(["Today", "Team", "Club", "Grounds", "Competition", "You"], shell.Groups.Select(g => g.Title));
+        Assert.Equal(23, shell.Items.Count);
         Assert.Equal(Enumerable.Range(1, 9), shell.Items.Take(9).Select(i => i.Shortcut!.Value));
         Assert.All(shell.Items.Skip(9), i => Assert.Null(i.Shortcut));
         Assert.Same(shell.Home, shell.SelectedPage);

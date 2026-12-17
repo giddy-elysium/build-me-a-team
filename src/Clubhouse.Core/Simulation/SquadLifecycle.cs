@@ -98,21 +98,48 @@ public static class SquadLifecycle
         world.InvalidateRosters();
     }
 
-    /// <summary>15 March: each club's academy produces 3–5 sixteen-year-olds.</summary>
+    /// <summary>
+    /// 15 March: each club's academy produces two or three sixteen-year-olds, more with a higher academy grade or good
+    /// scouting. Their level follows the division, the club's reputation, its head of youth and its academy; a better
+    /// academy elsewhere may take the best of them (see <see cref="Academy"/>).
+    /// </summary>
     public static void YouthIntake(World world)
     {
+        var ratings = world.Clubs.ToDictionary(c => c.Id, c => Academy.Rating(world, c.Id));
         foreach (var club in world.Clubs)
         {
             var rng = Rng.For(world.Seed, "youth", world.Date.Year, club.Id.Value);
             int tier = world.Competition(club.Competition).Tier;
-            int n = rng.Next(2, 4);
+            int n = rng.Next(2, 4) + Academy.GradeProspects(world, club.Id) + (rng.Chance(Academy.ExtraProspectChance(world, club.Id)) ? 1 : 0);
+            double bonus = Academy.LevelBonus(world, club.Id), exceptional = Academy.ExceptionalChance(world, club.Id);
+            var intake = new List<Player>();
             for (int i = 0; i < n; i++)
             {
                 var pos = (Position)rng.PickWeighted([1, 3, 3, 2.5]);
-                double level = Economics.TierLevel(tier) - 5 + rng.NextGaussian() * 1.2 + club.Reputation / 4000.0 + Staffing.YouthBonus(world, club.Id);
+                double level = Economics.TierLevel(tier) - 5 + rng.NextGaussian() * 1.2 + club.Reputation / 4000.0 + Staffing.YouthBonus(world, club.Id) + bonus;
                 var p = WorldGenerator.NewPlayer(world, rng, pos, world.Date.Year - 16, level);
-                p.Potential = Math.Min(20, p.Ability + 2 + rng.NextDouble() * 5 + (rng.Chance(0.05) ? 3 : 0));
-                world.Sign(p, club.Id, new DateOnly(world.SeasonYear + 3, 6, 30), Math.Max(250, Economics.MarketWage(world, p.Ability, club.Id) / 4));
+                p.Potential = Math.Min(20, p.Ability + 2 + rng.NextDouble() * 5 + (rng.Chance(exceptional) ? 3 : 0));
+                intake.Add(p);
+            }
+            // The best prospect may choose a better academy.
+            var best = intake.MaxBy(p => p.Potential);
+            ClubId? suitor = best is { Potential: >= Academy.SoughtAfter } && rng.Chance(Academy.LoseBestChance(world, club.Id))
+                ? Academy.Suitor(world, club.Id, ratings) : null;
+            foreach (var p in intake)
+            {
+                var to = p == best && suitor is { } s ? s : club.Id;
+                world.Sign(p, to, new DateOnly(world.SeasonYear + 3, 6, 30), Math.Max(250, Economics.MarketWage(world, p.Ability, to) / 4));
+            }
+            if (best is not null && suitor is { } went)
+            {
+                var other = world.Club(went);
+                string text = $"{best.FirstName} {best.LastName}, 16, joins {other.Name}'s academy rather than {club.Name}'s.";
+                if (world.Career?.Club == club.Id)
+                    Staffing.Notify(world, club.Id, InboxCategory.Recruitment, "Prospect lost to another academy",
+                        $"{text} A better academy (education, welfare, coaching) keeps more of the best prospects.");
+                else if (world.Career?.Club == went)
+                    Staffing.Notify(world, went, InboxCategory.Recruitment, "Prospect joins the academy",
+                        $"{text} The academy's standing drew them in.");
             }
         }
     }
@@ -157,7 +184,7 @@ public static class SquadLifecycle
     /// <summary>Weekly development: young players grow toward potential; veterans decline.</summary>
     public static void Develop(World world)
     {
-        var coach = world.Clubs.Select(c => Staffing.TrainingMultiplier(world, c.Id)).ToArray();
+        var coach = world.Clubs.Select(c => Staffing.TrainingMultiplier(world, c.Id) * TrainingCentre.DevelopmentFactor(world, c.Id)).ToArray();
         foreach (var p in world.Players)
         {
             if (p is null || p.Retired) continue;

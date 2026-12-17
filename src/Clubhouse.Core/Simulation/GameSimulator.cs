@@ -60,7 +60,11 @@ public sealed class GameSimulator(World world, SimulationOptions? options = null
             var summary = SeasonRollover.Run(w); // must run whether or not anyone listens to the event
             SeasonRolledOver?.Invoke(summary);
         }
-        if (d is { Month: 6, Day: 15 }) w.Ledger.Run($"stadiums:{w.SeasonYear}", () => Stadium.AiExpansions(w));
+        if (d is { Month: 6, Day: 15 })
+        {
+            w.Ledger.Run($"stadiums:{w.SeasonYear}", () => Stadium.AiExpansions(w));
+            w.Ledger.Run($"facilities-ai:{w.SeasonYear}", () => FacilityMaintenance.AiUpgrades(w));
+        }
         if (d is { Month: 6, Day: 30 })
         {
             w.Ledger.Run($"loans:{w.SeasonYear}", () => Transfers.EndSeasonLoans(w));
@@ -143,7 +147,7 @@ public sealed class GameSimulator(World world, SimulationOptions? options = null
                 foreach (var club in w.Clubs)
                 {
                     var comp = w.Competition(club.Competition);
-                    w.Post(club.Id, FinanceCategory.CentralDistribution, comp.Economics.CentralIncomePerSeason / 10, $"central:{month}");
+                    w.Post(club.Id, FinanceCategory.CentralDistribution, Economics.SeasonCentral(club, comp) / 10, $"central:{month}");
                 }
             });
         w.Ledger.Run($"commercial:{month}", () =>
@@ -159,14 +163,21 @@ public sealed class GameSimulator(World world, SimulationOptions? options = null
         w.Ledger.Run($"running:{month}", () =>
         {
             foreach (var club in w.Clubs)
-                w.Post(club.Id, FinanceCategory.RunningCosts,
-                       -(long)(Economics.ProjectedSeasonRevenue(club, w.Competition(club.Competition)) * Economics.RunningCostShare / 12), $"running:{month}");
+                w.Post(club.Id, FinanceCategory.RunningCosts, -Economics.MonthlyRunningCosts(club, w.Competition(club.Competition)), $"running:{month}");
         });
         w.Ledger.Run($"maintenance:{month}", () =>
         {
             foreach (var club in w.Clubs)
-                w.Post(club.Id, FinanceCategory.Maintenance, -club.Stands.Sum(s => s.Capacity) * 2L, $"maintenance:{month}");
+                w.Post(club.Id, FinanceCategory.Maintenance, -Stadium.MonthlyUpkeep(club), $"maintenance:{month}");
         });
+        w.Ledger.Run($"facilities:{month}", () =>
+        {
+            foreach (var club in w.Clubs)
+                if (FacilityEffects.MonthlyUpkeep(club) is > 0 and var upkeep)
+                    w.Post(club.Id, FinanceCategory.FacilityUpkeep, -upkeep, $"facilities:{month}");
+        });
+        w.Ledger.Run($"facility-care:{month}", () => FacilityMaintenance.Monthly(w));
+        w.Ledger.Run($"ground-rules:{month}", () => GroundRules.Monthly(w));
         w.Ledger.Run($"board-month:{month}", () => BoardRoom.MonthEnd(w));
     }
 
@@ -204,7 +215,8 @@ public sealed class GameSimulator(World world, SimulationOptions? options = null
     /// <summary>The engine for one fixture: its own random stream, so a match plays the same live, instantly and in a replay.</summary>
     public static MatchEngine CreateEngine(World w, Fixture f, TeamSheet home, TeamSheet away)
         => new(home, away, Rng.For(w.Seed, "match", f.Id.Value), maxSubs: w.Competition(f.Competition).Rules.MaxSubstitutions,
-               homeEdge: Stadium.HomeEdge(w.Club(f.Home)));
+               homeEdge: Stadium.HomeEdge(w.Club(f.Home)),
+               homeInjuryRisk: TrainingCentre.InjuryRisk(w, f.Home), awayInjuryRisk: TrainingCentre.InjuryRisk(w, f.Away));
 
     /// <summary>The player's unplayed fixture today, if their club plays today.</summary>
     public static Fixture? PlayerFixtureToday(World w)

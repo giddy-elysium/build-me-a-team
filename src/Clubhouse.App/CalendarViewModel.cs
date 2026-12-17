@@ -27,6 +27,28 @@ public sealed record CalendarEvent(DateOnly Date, CalendarKind Kind, string Titl
 /// <summary>The dates that matter to the player, worked out from the world (nothing here is stored).</summary>
 public static class CalendarEvents
 {
+    /// <summary>A project's last day, titled by what the work is: "Roof on the West Stand finishes".</summary>
+    public static CalendarEvent ProjectEnds(FacilityProject p)
+    {
+        string where = Names.Stand(p.Stand);
+        string Seats() => $"{p.AddedSeats:N0} new seats.";
+        string Cap(string s) => s.Length == 0 ? s : $"{char.ToUpperInvariant(s[0])}{s[1..]}";
+        var (title, detail) = p.Work switch
+        {
+            StadiumWork.Facility => ("Facility work finishes", Cap(Clubhouse.Core.Clubs.StadiumFacilities.Describe(p) ?? "a facility") + "."),
+            StadiumWork.Building => ("Building on the estate finishes", Cap(Clubhouse.Core.Clubs.StadiumFacilities.Describe(p) ?? "a building") + "."),
+            StadiumWork.TrainingGround => ("Training ground finishes", "The club's own training ground opens."),
+            StadiumWork.Roof => ($"Roof on the {where} finishes", "Shelter for the crowd, and a louder stand."),
+            StadiumWork.Tier => ($"Second tier of the {where} finishes", Seats()),
+            StadiumWork.Corner => ($"{where} finishes", Seats()),
+            StadiumWork.Floodlights => ("New floodlights finish", "Brighter lights for evening and televised matches."),
+            StadiumWork.Screen => ($"Video screen at the {where} finishes", "Replays and scores for the crowd."),
+            StadiumWork.Exterior => ("New exterior finishes", "A smarter face for the ground."),
+            _ => ($"{where} expansion finishes", Seats()),
+        };
+        return new CalendarEvent(p.End, CalendarKind.Club, title, detail);
+    }
+
     /// <summary>Events from <paramref name="from"/> to <paramref name="to"/> inclusive, in date order.</summary>
     public static List<CalendarEvent> Between(World w, DateOnly from, DateOnly to)
     {
@@ -52,7 +74,7 @@ public static class CalendarEvents
         if (club is { } mine)
             foreach (var p in w.Projects)
                 if (p.Club == mine && p.Status == ProjectStatus.InProgress && p.End >= from && p.End <= to)
-                    list.Add(new CalendarEvent(p.End, CalendarKind.Club, $"{p.Stand} Stand expansion finishes", $"{p.AddedSeats:N0} new seats."));
+                    list.Add(ProjectEnds(p));
 
         for (var d = from; d <= to; d = d.AddDays(1))
         {

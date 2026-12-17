@@ -14,6 +14,12 @@
   <StreamGeometry x:Key="Icon.Loans">M4 12a8 8 0 0 1 14-5M20 12a8 8 0 0 1-14 5M18 3v4h-4M6 21v-4h4</StreamGeometry>
   <StreamGeometry x:Key="Icon.Finances">M4 7h16v12H4zM4 11h16M8 15h3</StreamGeometry>
   <StreamGeometry x:Key="Icon.Stadium">M3 19V9l9-4 9 4v10M3 19h18M7 19v-5h10v5</StreamGeometry>
+  <StreamGeometry x:Key="Icon.Facilities">M4 20V8h16v12M4 20h16M8 12h3v3H8zM13 12h3v3h-3zM9 20v-2h6v2M12 8V4M9 4h6</StreamGeometry>
+  <StreamGeometry x:Key="Icon.Estate">M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2zM9 4v14M15 6v14</StreamGeometry>
+  <StreamGeometry x:Key="Icon.Training">M12 3l5 15H7zM9.5 10.5h5M8.5 14.5h7M4 21h16</StreamGeometry>
+  <StreamGeometry x:Key="Icon.Academy">M2 9l10-5 10 5-10 5zM6 11v5c3 2 9 2 12 0v-5M22 9v6</StreamGeometry>
+  <StreamGeometry x:Key="Icon.Infrastructure">M4 20V10l4-3 4 3v10M12 20V6l4-3 4 3v14M3 20h18M7 13h2M7 16h2M15 9h2M15 12h2M15 15h2</StreamGeometry>
+  <StreamGeometry x:Key="Icon.Rules">M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6zM8.5 12l2.5 2.5 4.5-5</StreamGeometry>
   <StreamGeometry x:Key="Icon.Board">M4 8h16v11H4zM9 8V5h6v3M4 13h16</StreamGeometry>
   <StreamGeometry x:Key="Icon.Tables">M4 6h16M4 12h16M4 18h16M8 3v18</StreamGeometry>
   <StreamGeometry x:Key="Icon.Fixtures">M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 8l4 3-1.5 4.5h-5L8 11z</StreamGeometry>
@@ -29,6 +35,7 @@
   <StreamGeometry x:Key="Icon.Settings">M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6zM12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2</StreamGeometry>
   <StreamGeometry x:Key="Icon.Back">M15 5l-7 7 7 7</StreamGeometry>
   <StreamGeometry x:Key="Icon.Forward">M9 5l7 7-7 7</StreamGeometry>
+  <StreamGeometry x:Key="Icon.ChevronDown">M5 9l7 7 7-7</StreamGeometry>
   <StreamGeometry x:Key="Icon.Menu">M4 7h16M4 12h16M4 17h16</StreamGeometry>
   <StreamGeometry x:Key="Icon.Close">M6 6l12 12M18 6L6 18</StreamGeometry>
   <StreamGeometry x:Key="Icon.Check">M5 12l5 5 9-10</StreamGeometry>

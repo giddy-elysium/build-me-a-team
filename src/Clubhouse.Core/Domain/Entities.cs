@@ -106,16 +106,101 @@ public enum StandSide : byte { North, East, South, West, NorthEast, SouthEast, S
 /// <summary>Empty is a corner with nothing built in it yet.</summary>
 public enum StandStatus : byte { Open, UnderConstruction, Closed, Empty }
 
+/// <summary>
+/// A block of one kind of seating (a catalogue key: terrace, seated, premium, boxes...) on one tier of a stand.
+/// </summary>
+public sealed class StandSection
+{
+    public required string Kind { get; init; }
+    public int Tier { get; init; } = 1;
+    public int Seats;
+}
+
+/// <summary>
+/// The ground's fittings: floodlights (0 none, 1 standard, 2 broadcast standard), video screens (one bit per side's
+/// stand, North = bit 0), and the exterior (0 plain to 3 landmark).
+/// </summary>
+public sealed class GroundFeatures
+{
+    public int Floodlights;
+    public int Screens;
+    public int Exterior;
+    public int ScreenCount => System.Numerics.BitOperations.PopCount((uint)Screens);
+    public bool HasScreen(StandSide side) => (Screens & (1 << (int)side)) != 0;
+}
+
+/// <summary>
+/// A stadium facility the club has (a catalogue key), at a level from 1 up. Facilities the club doesn't have aren't listed.
+/// </summary>
+public sealed class Facility
+{
+    public required string Key { get; init; }
+    public int Level;
+    /// <summary>0..1, new is 1.</summary>
+    public double Condition = 0.9;
+    /// <summary>When its current level was finished, if since the save began.</summary>
+    public DateOnly? Built;
+}
+
+/// <summary>A plot of the estate the club has bought: which, for how much, when.</summary>
+public sealed class LandHolding
+{
+    public required int Parcel { get; init; }
+    public long Price;
+    public DateOnly Bought;
+}
+
+/// <summary>A building on the club's land: what, where (its top-left square), which way round, when built.</summary>
+public sealed class EstateBuilding
+{
+    public required string Key { get; init; }
+    public int X, Y;
+    /// <summary>Turned a quarter, so its width and depth swap.</summary>
+    public bool Turned;
+    public DateOnly Built;
+    public double Condition = 1;
+}
+
+/// <summary>A seller who turned down an offer and won't talk again until a date.</summary>
+public sealed class LandTalk
+{
+    public required int Parcel { get; init; }
+    public DateOnly Until;
+}
+
+/// <summary>A ground rule the club's ground doesn't meet: since when, by when it must, and whether the league now enforces it.</summary>
+public sealed class GroundIssue
+{
+    /// <summary>The catalogue's ground rule key.</summary>
+    public required string Rule { get; init; }
+    public DateOnly Since;
+    public DateOnly Deadline;
+    /// <summary>Past the deadline with no work under way to fix it: the consequence applies.</summary>
+    public bool Enforced;
+}
+
 public sealed class Stand
 {
     public required StandSide Side { get; init; }
-    public int Capacity;
+    /// <summary>The stand's seating, tier by tier; its capacity is their sum.</summary>
+    public List<StandSection> Sections = [];
     public double Condition = 0.9;
     public StandStatus Status = StandStatus.Open;
     public int ClosedSeats;
-    /// <summary>Levels of seating; a second tier adds many seats.</summary>
-    public int Tiers = 1;
     public bool Roof;
+    public int Capacity => Sections.Sum(s => s.Seats);
+    /// <summary>Levels of seating; a second tier adds many seats.</summary>
+    public int Tiers => Sections.Count == 0 ? 1 : Sections.Max(s => s.Tier);
+    /// <summary>Seats of one kind, on every tier.</summary>
+    public int SeatsOf(string kind) => Sections.Where(s => s.Kind == kind).Sum(s => s.Seats);
+
+    /// <summary>Add seats of a kind on a tier: to the section already there, or a new one.</summary>
+    public void Add(string kind, int tier, int seats)
+    {
+        if (seats <= 0) return;
+        if (Sections.FirstOrDefault(s => s.Kind == kind && s.Tier == tier) is { } s) s.Seats += seats;
+        else Sections.Add(new StandSection { Kind = kind, Tier = tier, Seats = seats });
+    }
     public bool IsCorner => Side >= StandSide.NorthEast;
     public bool IsBuilt => Status != StandStatus.Empty && !(IsCorner && Capacity == 0);
     public int OpenCapacity => Status is StandStatus.Closed or StandStatus.Empty ? 0 : Math.Max(0, Capacity - ClosedSeats);
@@ -169,6 +254,25 @@ public sealed class Club
     public uint KitPrimary = 0xFFFFFF, KitSecondary = 0x15201A;
     public Tactic Tactic = Tactic.Default;
     public Stand[] Stands = [];
+    public GroundFeatures Ground = new();
+    /// <summary>The stadium's facilities above level 0, in catalogue order.</summary>
+    public List<Facility> Facilities = [];
+    /// <summary>How well the facilities are looked after: what upkeep costs and how fast they wear.</summary>
+    public MaintenanceLevel Maintenance = MaintenanceLevel.Standard;
+    /// <summary>The operations team repairs and refurbishes the facilities as they need it (clubs the computer runs always do).</summary>
+    public bool MaintenanceDelegated = true;
+    /// <summary>The kind of place the ground is in, which sets how built up the land round it is (see <see cref="Estate.EstateMap"/>).</summary>
+    public Estate.Setting Setting = Estate.Setting.Town;
+    /// <summary>Plots of the estate the club has bought (the ground itself is always the club's).</summary>
+    public List<LandHolding> Land = [];
+    /// <summary>Sellers who turned the club down, and until when.</summary>
+    public List<LandTalk> LandTalks = [];
+    /// <summary>Buildings on the club's land.</summary>
+    public List<EstateBuilding> Buildings = [];
+    /// <summary>When the club's own training ground opened, or null if it trains at the stadium.</summary>
+    public DateOnly? TrainingGround;
+    /// <summary>The ground rules of its division the ground doesn't meet, in catalogue order.</summary>
+    public List<GroundIssue> GroundIssues = [];
     /// <summary>Key staff by role (index = (int)StaffRole); null is a vacancy.</summary>
     public PersonId?[] StaffByRole = new PersonId?[Domain.Staff.Roles.Length];
     public BoardState Board = new();
@@ -183,12 +287,31 @@ public sealed class Club
     public int TotalOpenCapacity => Stands.Sum(s => s.OpenCapacity);
 }
 
+/// <summary>How well a club looks after its facilities.</summary>
+public enum MaintenanceLevel : byte
+{
+    /// <summary>Less upkeep, faster wear.</summary>
+    Minimal,
+    /// <summary>The catalogue's upkeep; a facility lasts its lifespan.</summary>
+    Standard,
+    /// <summary>More upkeep, slower wear.</summary>
+    Thorough,
+}
+
 public enum FinanceCategory : byte
 {
     GateReceipts, CentralDistribution, MeritPayment, Commercial, PlayerWages, StaffWages,
     TransferFee, Construction, Maintenance, Severance, SigningOn,
     /// <summary>Non-key staff, utilities, travel and other overheads (a share of revenue).</summary>
     RunningCosts,
+    /// <summary>What a home crowd spends in the ground on top of its tickets: food, drink, programmes.</summary>
+    MatchdaySpending,
+    /// <summary>Running and maintaining the stadium's facilities.</summary>
+    FacilityUpkeep,
+    /// <summary>Fines from the league for a ground that breaks its rules.</summary>
+    Fines,
+    /// <summary>Land bought round the ground.</summary>
+    LandPurchase,
 }
 
 public readonly record struct FinanceTxn(DateOnly Date, ClubId Club, FinanceCategory Category, long Amount, string? OpKey);

@@ -54,11 +54,27 @@ public static class SeasonRollover
         world.Ledger.Run($"rollover:{year}:movement", () =>
         {
             var moves = new List<(ClubId Club, CompetitionId From, CompetitionId To, HonourKind Kind)>();
+            var refused = new List<(ClubId Club, CompetitionId To)>();
             foreach (var rule in world.Movements)
             {
                 var upper = finals[rule.Upper]; var lower = finals[rule.Lower];
                 foreach (var r in upper.Skip(upper.Count - rule.Relegated)) moves.Add((r.Club, rule.Upper, rule.Lower, HonourKind.Relegated));
-                foreach (var r in lower.Take(rule.Promoted)) moves.Add((r.Club, rule.Lower, rule.Upper, HonourKind.Promoted));
+                // A club whose ground fails the higher division's entry minimums stays down; the next club goes up instead
+                // (if too few qualify, the best of the rest go up all the same).
+                int upperTier = world.Competition(rule.Upper).Tier;
+                var eligible = lower.Where(r => Clubs.GroundRules.FailsEntry(world, r.Club, upperTier).Count == 0).Take(rule.Promoted).ToList();
+                var up = eligible.Concat(lower.Where(r => !eligible.Contains(r))).Take(rule.Promoted).ToList();
+                foreach (var r in lower.Take(rule.Promoted).Where(r => !up.Contains(r))) refused.Add((r.Club, rule.Upper));
+                foreach (var r in up) moves.Add((r.Club, rule.Lower, rule.Upper, HonourKind.Promoted));
+            }
+            foreach (var (club, to) in refused)
+            {
+                var c = world.Club(club);
+                var fails = Clubs.GroundRules.FailsEntry(world, club, world.Competition(to).Tier);
+                string why = string.Join(", ", fails.Select(f => Clubs.GroundRules.Requirement(f, f.Entry).ToLowerInvariant()));
+                world.News.Add($"{c.Name} are refused promotion to {world.Competition(to).Name}: the ground doesn't have {why}.");
+                Clubs.Staffing.Notify(world, club, InboxCategory.Board, "Promotion refused",
+                    $"The league has refused us promotion to {world.Competition(to).Name}: the ground doesn't have {why}. The next club in the table goes up instead.", stops: true);
             }
             // Apply after computing everything so a club cannot move twice in one rollover.
             foreach (var m in moves)

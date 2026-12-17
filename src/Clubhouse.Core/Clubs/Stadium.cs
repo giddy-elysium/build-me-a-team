@@ -1,4 +1,5 @@
 using Clubhouse.Core.Domain;
+using Clubhouse.Core.Infrastructure;
 using Clubhouse.Core.Simulation;
 
 namespace Clubhouse.Core.Clubs;
@@ -10,10 +11,21 @@ namespace Clubhouse.Core.Clubs;
 /// </summary>
 public static class Stadium
 {
-    public sealed record Quote(StandSide Stand, int Seats, long Cost, int Days, int ClosedSeats, StadiumWork Work = StadiumWork.Expand);
+    public sealed record Quote(StandSide Stand, int Seats, long Cost, int Days, int ClosedSeats, StadiumWork Work = StadiumWork.Expand, string Section = "seated");
 
     /// <summary>The most tiers a stand can have.</summary>
     public const int MaxTiers = 2;
+    /// <summary>The highest levels of the fittings, and the most video screens.</summary>
+    public const int MaxFloodlights = 2, MaxScreens = 2, MaxExterior = 3;
+
+    /// <summary>Whether a kind of work is on the whole ground (floodlights, the exterior) rather than one part of it.</summary>
+    public static bool IsGroundWide(StadiumWork work) => work is StadiumWork.Floodlights or StadiumWork.Exterior;
+
+    /// <summary>Whether a project is work on the stands or the ground (one at a time) rather than on a facility.</summary>
+    public static bool IsGroundProject(FacilityProject p) => p.Work is not (StadiumWork.Facility or StadiumWork.Building or StadiumWork.TrainingGround);
+
+    /// <summary>Whether a kind of work changes a stand's seating or roof, closing it while it's built.</summary>
+    static bool IsStandWork(StadiumWork work) => work is StadiumWork.Expand or StadiumWork.Tier or StadiumWork.Roof or StadiumWork.Corner;
 
     /// <summary>The four sides, then the four corners, in the order the ground lists them.</summary>
     public static readonly StandSide[] Layout =
@@ -41,11 +53,18 @@ public static class Stadium
     public static long Authority(int tier) => tier switch { 1 => 10_000_000, 2 => 2_000_000, 3 => 1_000_000, _ => 500_000 };
 
     /// <summary>Build time is 40 days plus a day per 25 seats; half the stand is closed while work goes on.</summary>
-    public static Quote Price(World world, ClubId clubId, StandSide side, int seats)
+    /// <remarks>The kind of seating sets the cost per seat (terraces are cheap, boxes dear).</remarks>
+    public static Quote Price(World world, ClubId clubId, StandSide side, int seats, string section = "seated")
     {
         var stand = StandOf(world.Club(clubId), side);
-        return new(side, seats, seats * CostPerSeat(world.Tier(clubId)), 40 + seats / 25, stand.Capacity / 2);
+        var kind = Catalogue.Current.Section(section);
+        return new(side, seats, (long)Math.Round(seats * CostPerSeat(world.Tier(clubId)) * kind.CostFactor), 40 + seats / 25, stand.Capacity / 2,
+                   StadiumWork.Expand, kind.Key);
     }
+
+    /// <summary>The fewest and most seats one expansion can add: smaller for boxes, premium and accessible seating.</summary>
+    public static (int Min, int Max) ExpansionLimits(string section)
+        => Catalogue.Current.Section(section) is { Market: "corporate" } or { Key: "accessible" } ? (50, 2_000) : (500, 20_000);
 
     /// <summary>
     /// Quote a second tier, a roof or a corner infill, or say why it can't be built. The size follows from the ground:
@@ -86,6 +105,33 @@ public static class Stadium
                     if (stand.Status != StandStatus.Open) return (null, $"The {stand.Name} must be open to add a roof.");
                     return (new(side, 0, Math.Max(1_000, stand.Capacity) * perSeat / 4, 90, 0, work), null);
                 }
+            case StadiumWork.Floodlights:
+                {
+                    int level = club.Ground.Floodlights;
+                    if (level >= MaxFloodlights) return (null, "The floodlights are already of broadcast standard.");
+                    return (new(StandSide.West, 0, perSeat * (level == 0 ? 300 : 1_200), level == 0 ? 60 : 120, 0, work), null);
+                }
+            case StadiumWork.Screen:
+                {
+                    if (stand.IsCorner) return (null, "Video screens go on the stands, not the corners.");
+                    if (!stand.IsBuilt) return (null, $"There is nothing in the {stand.Name} to mount a screen on.");
+                    if (club.Ground.HasScreen(side)) return (null, $"The {stand.Name} already has a video screen.");
+                    if (club.Ground.ScreenCount >= MaxScreens) return (null, $"The ground already has {MaxScreens} video screens.");
+                    return (new(side, 0, perSeat * 250, 45, 0, work), null);
+                }
+            case StadiumWork.Exterior:
+                {
+                    int level = club.Ground.Exterior;
+                    if (level >= MaxExterior) return (null, "The exterior is already a landmark.");
+                    long cost = Math.Max(5_000, club.Stands.Sum(s => s.Capacity)) * perSeat * (level + 1) / 25;
+                    return (new(StandSide.West, 0, cost, 120, 0, work), null);
+                }
+            case StadiumWork.Facility:
+                return (null, "Facilities are built from the Facilities page.");
+            case StadiumWork.Building:
+                return (null, "Buildings go up on the club's land, from the Estate page.");
+            case StadiumWork.TrainingGround:
+                return (null, "A training ground is bought from the Training centre page.");
             default:
                 if (stand.IsCorner) return (null, "A corner is filled in, not expanded.");
                 return (Price(world, clubId, side, 0), null);
@@ -100,13 +146,25 @@ public static class Stadium
     public static double Atmosphere(Club club, Stand stand)
     {
         if (!stand.IsBuilt) return 0;
-        double a = 0.35 + (stand.Roof ? 0.25 : 0) + (stand.Tiers > 1 ? 0.1 : 0);
+        double a = SectionAtmosphere(stand) + (stand.Roof ? 0.25 : 0) + (stand.Tiers > 1 ? 0.1 : 0);
         if (stand.IsCorner) a += 0.1;   // it joins two stands
         else a += 0.1 * CornersOf(stand.Side).Count(c => club.Stands.FirstOrDefault(s => s.Side == c) is { IsBuilt: true, Status: StandStatus.Open });
         return Math.Min(1, a);
     }
 
-    /// <summary>The ground's atmosphere: each open stand's, weighted by its open seats.</summary>
+    /// <summary>What the stand's seating adds by itself: each kind's atmosphere, weighted by its seats (terraces are loudest).</summary>
+    public static double SectionAtmosphere(Stand stand)
+    {
+        int seats = stand.Capacity;
+        if (seats == 0) return 0;
+        var cat = Catalogue.Current;
+        return stand.Sections.Sum(s => s.Seats * cat.Section(s.Kind).Atmosphere) / seats;
+    }
+
+    /// <summary>
+    /// The ground's atmosphere: each open stand's, weighted by its open seats, plus a little for each video screen and
+    /// what the facilities add (a supporters' bar, the public address).
+    /// </summary>
     public static double Atmosphere(Club club)
     {
         double seats = 0, sum = 0;
@@ -116,14 +174,51 @@ public static class Stadium
             seats += open;
             sum += open * Atmosphere(club, s);
         }
-        return seats == 0 ? 0.35 : sum / seats;
+        return Math.Min(1, (seats == 0 ? 0.35 : sum / seats) + 0.02 * club.Ground.ScreenCount + FacilityEffects.Atmosphere(club));
     }
 
-    /// <summary>The home side's edge in winning possession: 2 points at an average ground, 1 to 3 from the quietest to the loudest.</summary>
-    public static double HomeEdge(Club club) => 0.01 + 0.02 * Atmosphere(club);
+    /// <summary>
+    /// Commercial income from the ground's fittings: floodlights fit for evening and televised games (2% standard, 5%
+    /// broadcast), 1% per video screen (advertising) and 1% per level of exterior (a ground people visit); then the
+    /// facilities' hospitality, other days and retail (<see cref="FacilityEffects.CommercialFactor"/>).
+    /// </summary>
+    public static double CommercialFactor(Club club)
+        => (1 + (club.Ground.Floodlights switch { 0 => 0, 1 => 0.02, _ => 0.05 }) + 0.01 * club.Ground.ScreenCount + 0.01 * club.Ground.Exterior)
+           * FacilityEffects.CommercialFactor(club);
 
-    /// <summary>Atmosphere draws a few more people in: 0.9 to 1.1 times the usual demand.</summary>
-    public static double AttendanceFactor(Club club) => 0.9 + 0.2 * Atmosphere(club);
+    /// <summary>What the fittings would cost to put in today.</summary>
+    public static long FittingsValue(World world, Club club)
+    {
+        long perSeat = CostPerSeat(world.Tier(club.Id));
+        long lights = club.Ground.Floodlights switch { 0 => 0, 1 => 300, _ => 1_500 } * perSeat;
+        long screens = club.Ground.ScreenCount * 250L * perSeat;
+        long exterior = Math.Max(5_000, club.Stands.Sum(s => s.Capacity)) * perSeat * Enumerable.Range(1, club.Ground.Exterior).Sum() / 25;
+        return lights + screens + exterior;
+    }
+
+    /// <summary>The ground's monthly upkeep: each seat's, by its kind (a box costs more to run than a terrace step).</summary>
+    public static long MonthlyUpkeep(Club club)
+    {
+        var cat = Catalogue.Current;
+        long seats = club.Stands.Sum(s => s.Sections.Sum(x => (long)x.Seats * cat.Section(x.Kind).UpkeepPerSeat));
+        // Fittings: £1,500 a month per level of floodlights, £1,000 per screen, and the exterior by the ground's size.
+        long fittings = club.Ground.Floodlights * 1_500L + club.Ground.ScreenCount * 1_000L
+                        + club.Stands.Sum(s => s.Capacity) * (long)club.Ground.Exterior / 10;
+        return seats + fittings;
+    }
+
+    /// <summary>
+    /// The home side's edge in winning possession: 2 points at an average ground, 1 to 3 from the quietest to the
+    /// loudest, and up to about one more for the home dressing room and players' lounge.
+    /// </summary>
+    public static double HomeEdge(Club club) => GroundRules.SharingGround(club) ? 0.01 : 0.01 + 0.02 * Atmosphere(club) + FacilityEffects.HomeEdge(club);
+
+    /// <summary>
+    /// Atmosphere draws a few more people in: 0.9 to 1.1 times the usual demand; a better exterior adds 1.5% a level,
+    /// and facilities that make a day out easier (toilets, food, safety, a family area) add theirs.
+    /// </summary>
+    public static double AttendanceFactor(Club club)
+        => (0.9 + 0.2 * Atmosphere(club)) * (1 + 0.015 * club.Ground.Exterior) * FacilityEffects.DemandFactor(club);
 
     /// <summary>A part of the ground as it was on a past date.</summary>
     public sealed record PastStand(StandSide Side, int Capacity, int Tiers, bool Roof)
@@ -171,13 +266,18 @@ public static class Stadium
     /// Start a stand expansion: paid once from the club's balance, the stand partly closes until completion.
     /// Above the manager's authority the board decides, and the reason is returned either way.
     /// </summary>
-    public static CommandResult Expand(World world, ClubId clubId, StandSide side, int seats)
+    public static CommandResult Expand(World world, ClubId clubId, StandSide side, int seats, string section = "seated")
     {
         var club = world.Club(clubId);
         if (club.Stands.FirstOrDefault(s => s.Side == side) is not { } stand) return CommandResult.Fail("The ground has no such stand.");
         if (stand.IsCorner) return CommandResult.Fail("A corner is filled in, not expanded.");
-        if (seats is < 500 or > 20_000) return CommandResult.Fail("An expansion adds between 500 and 20,000 seats.");
-        return Commission(world, club, Price(world, clubId, side, seats));
+        if (Catalogue.Current.StandSections.All(k => k.Key != Catalogue.Current.Resolve(section)))
+            return CommandResult.Fail($"There is no kind of seating called '{section}'.");
+        var kind = Catalogue.Current.Section(section);
+        var (min, max) = ExpansionLimits(section);
+        if (seats < min || seats > max)
+            return CommandResult.Fail($"An expansion of {kind.Name.ToLowerInvariant()} adds between {min:N0} and {max:N0} seats.");
+        return Commission(world, club, Price(world, clubId, side, seats, section));
     }
 
     /// <summary>Start a second tier, a roof or a corner infill, as quoted by <see cref="Plan"/>.</summary>
@@ -191,7 +291,7 @@ public static class Stadium
     static CommandResult Commission(World world, Club club, Quote q)
     {
         var clubId = club.Id;
-        if (world.Projects.Any(p => p.Club == clubId && p.Status == ProjectStatus.InProgress))
+        if (world.Projects.Any(p => p.Club == clubId && p.Status == ProjectStatus.InProgress && IsGroundProject(p)))
             return CommandResult.Fail("A building project is already under way.");
         if (q.Cost > club.Balance) return CommandResult.Fail($"The project costs £{q.Cost:N0}; the club has £{club.Balance:N0}.");
         string approval = "";
@@ -202,7 +302,7 @@ public static class Stadium
             {
                 world.Projects.Add(new FacilityProject
                 {
-                    Id = world.Projects.Count, Club = clubId, Stand = q.Stand, Work = q.Work, Cost = q.Cost, AddedSeats = q.Seats, ClosedSeats = 0,
+                    Id = world.Projects.Count, Club = clubId, Stand = q.Stand, Work = q.Work, Section = q.Section, Cost = q.Cost, AddedSeats = q.Seats, ClosedSeats = 0,
                     Start = world.Date, End = world.Date, Status = ProjectStatus.Rejected,
                 });
                 return CommandResult.Fail(reason);
@@ -210,15 +310,22 @@ public static class Stadium
             approval = " " + reason;
         }
         Start(world, club, q);
-        return CommandResult.Success($"Work on the {Names.Stand(q.Stand)} starts: {Describe(q.Work, q.Seats)}, £{q.Cost:N0}, ready by {world.Date.AddDays(q.Days):d MMM yyyy}.{approval}");
+        return CommandResult.Success($"Work on {(IsGroundWide(q.Work) ? "the ground" : $"the {Names.Stand(q.Stand)}")} starts: {Describe(q.Work, q.Seats, q.Section)}, £{q.Cost:N0}, ready by {world.Date.AddDays(q.Days):d MMM yyyy}.{approval}");
     }
 
     /// <summary>"2,000 more seats", "a second tier of 3,000 seats", "a roof", "900 seats in the corner".</summary>
-    public static string Describe(StadiumWork work, int seats) => work switch
+    public static string Describe(StadiumWork work, int seats, string section = "seated") => work switch
     {
         StadiumWork.Tier => $"a second tier of {seats:N0} seats",
         StadiumWork.Roof => "a roof",
         StadiumWork.Corner => $"{seats:N0} seats in the corner",
+        StadiumWork.Floodlights => "a new set of floodlights",
+        StadiumWork.Screen => "a video screen",
+        StadiumWork.Exterior => "a new exterior",
+        StadiumWork.Facility => "work on a facility",
+        StadiumWork.Building => "a building on the estate",
+        StadiumWork.TrainingGround => TrainingGround.Description,
+        _ when section != "seated" => $"{seats:N0} more seats ({Catalogue.Current.Section(section).Name.ToLowerInvariant()})",
         _ => $"{seats:N0} more seats",
     };
 
@@ -228,16 +335,69 @@ public static class Stadium
         world.Ledger.Run($"project:{id}", () =>
         {
             world.Post(club.Id, FinanceCategory.Construction, -q.Cost, $"project:{id}");
-            var stand = StandOf(club, q.Stand);
-            stand.Status = StandStatus.UnderConstruction;
-            stand.ClosedSeats = q.ClosedSeats;
+            if (IsStandWork(q.Work))
+            {
+                var stand = StandOf(club, q.Stand);
+                stand.Status = StandStatus.UnderConstruction;
+                stand.ClosedSeats = q.ClosedSeats;
+            }
             world.Projects.Add(new FacilityProject
             {
-                Id = id, Club = club.Id, Stand = q.Stand, Work = q.Work, Cost = q.Cost, AddedSeats = q.Seats, ClosedSeats = q.ClosedSeats,
+                Id = id, Club = club.Id, Stand = q.Stand, Work = q.Work, Section = q.Section, Cost = q.Cost, AddedSeats = q.Seats, ClosedSeats = q.ClosedSeats,
                 Start = world.Date, End = world.Date.AddDays(q.Days),
             });
-            world.News.Add($"{world.Date:d MMM yyyy}: {club.Name} start work on the {Names.Stand(q.Stand)}: {Describe(q.Work, q.Seats)} (£{q.Cost:N0}).");
+            string where = IsGroundWide(q.Work) ? "the ground" : $"the {Names.Stand(q.Stand)}";
+            world.News.Add($"{world.Date:d MMM yyyy}: {club.Name} start work on {where}: {Describe(q.Work, q.Seats, q.Section)} (£{q.Cost:N0}).");
         });
+    }
+
+    /// <summary>
+    /// Make a finished piece of work part of the ground: new seating on the top tier, a new tier above it, or the
+    /// corner's single tier; a roof; or a fitting. The stand reopens. Used by <see cref="Daily"/> and for previews.
+    /// </summary>
+    public static void Finish(Club club, StadiumWork work, StandSide side, int seats, string section = "seated")
+    {
+        switch (work)
+        {
+            case StadiumWork.Floodlights: club.Ground.Floodlights = Math.Min(MaxFloodlights, club.Ground.Floodlights + 1); return;
+            case StadiumWork.Exterior: club.Ground.Exterior = Math.Min(MaxExterior, club.Ground.Exterior + 1); return;
+            case StadiumWork.Screen: club.Ground.Screens |= 1 << (int)side; return;
+            case StadiumWork.Facility or StadiumWork.Building or StadiumWork.TrainingGround: return;
+        }
+        var stand = StandOf(club, side);
+        stand.Add(section, work == StadiumWork.Tier ? stand.Tiers + 1 : stand.Tiers, seats);
+        if (work == StadiumWork.Roof) stand.Roof = true;
+        stand.ClosedSeats = 0;
+        stand.Status = StandStatus.Open;
+    }
+
+    /// <summary>A copy of the club's ground (its stands and fittings) to try work on without touching the world.</summary>
+    public static Club CopyGround(Club club) => new()
+    {
+        Id = club.Id, Name = club.Name, ShortName = club.ShortName,
+        Stands = [.. club.Stands.Select(s => new Stand
+        {
+            Side = s.Side, Condition = s.Condition, Status = s.Status, ClosedSeats = s.ClosedSeats, Roof = s.Roof,
+            Sections = [.. s.Sections.Select(x => new StandSection { Kind = x.Kind, Tier = x.Tier, Seats = x.Seats })],
+        })],
+        Ground = new GroundFeatures { Floodlights = club.Ground.Floodlights, Screens = club.Ground.Screens, Exterior = club.Ground.Exterior },
+        Facilities = [.. club.Facilities.Select(f => new Facility { Key = f.Key, Level = f.Level, Condition = f.Condition, Built = f.Built })],
+        Setting = club.Setting,
+        Buildings = [.. club.Buildings.Select(b => new EstateBuilding { Key = b.Key, X = b.X, Y = b.Y, Turned = b.Turned, Built = b.Built, Condition = b.Condition })],
+        GroundIssues = [.. club.GroundIssues.Select(i => new GroundIssue { Rule = i.Rule, Since = i.Since, Deadline = i.Deadline, Enforced = i.Enforced })],
+    };
+
+    /// <summary>The ground's capacity and atmosphere today, and once a quoted piece of work is finished.</summary>
+    public sealed record Preview(int Capacity, double Atmosphere, int CapacityAfter, double AtmosphereAfter);
+
+    /// <summary>What a quoted piece of work would do to the ground's capacity and atmosphere, once finished.</summary>
+    public static Preview PreviewOf(Club club, Quote q)
+    {
+        var after = CopyGround(club);
+        foreach (var s in after.Stands.Where(s => s.Status == StandStatus.UnderConstruction)) { s.Status = StandStatus.Open; s.ClosedSeats = 0; }
+        var before = CopyGround(after);
+        Finish(after, q.Work, q.Stand, q.Seats, q.Section);
+        return new(before.Stands.Sum(s => s.OpenCapacity), Atmosphere(before), after.Stands.Sum(s => s.OpenCapacity), Atmosphere(after));
     }
 
     /// <summary>Daily: finish projects whose end date has come.</summary>
@@ -246,6 +406,21 @@ public static class Stadium
         foreach (var p in world.Projects)
         {
             if (p.Status != ProjectStatus.InProgress || p.End > world.Date) continue;
+            if (p.Work == StadiumWork.Facility)
+            {
+                StadiumFacilities.Finish(world, p);
+                continue;
+            }
+            if (p.Work == StadiumWork.Building)
+            {
+                Estate.EstateBuildings.Finish(world, p);
+                continue;
+            }
+            if (p.Work == StadiumWork.TrainingGround)
+            {
+                TrainingGround.Finish(world, p);
+                continue;
+            }
             var club = world.Club(p.Club);
             var stand = StandOf(club, p.Stand);
             world.InfraChanges.Add(new InfraChange(world.Date, club.Id, p.Stand, p.Work switch
@@ -253,14 +428,31 @@ public static class Stadium
                 StadiumWork.Tier => InfraChangeKind.SecondTier,
                 StadiumWork.Roof => InfraChangeKind.Roof,
                 StadiumWork.Corner => InfraChangeKind.CornerFilled,
+                StadiumWork.Floodlights => InfraChangeKind.Floodlights,
+                StadiumWork.Screen => InfraChangeKind.Screen,
+                StadiumWork.Exterior => InfraChangeKind.Exterior,
                 _ => InfraChangeKind.Expanded,
             }, stand.Capacity, stand.Capacity + p.AddedSeats));
-            stand.Capacity += p.AddedSeats;
-            if (p.Work == StadiumWork.Tier) stand.Tiers++;
-            if (p.Work == StadiumWork.Roof) stand.Roof = true;
-            stand.ClosedSeats = 0;
-            stand.Status = StandStatus.Open;
             p.Status = ProjectStatus.Complete;
+            Finish(club, p.Work, p.Stand, p.AddedSeats, p.Section);
+            if (!IsStandWork(p.Work))
+            {
+                string fitted = p.Work switch
+                {
+                    StadiumWork.Floodlights => club.Ground.Floodlights == MaxFloodlights
+                        ? "The new floodlights are of broadcast standard: evening and televised games bring in more."
+                        : "The ground has floodlights: evening games bring in more.",
+                    StadiumWork.Screen => $"The {stand.Name}'s video screen is working: a little more atmosphere, and advertising.",
+                    _ => $"The ground's new exterior is finished (level {club.Ground.Exterior} of {MaxExterior}): it draws a few more people and sponsors.",
+                };
+                Staffing.Notify(world, club.Id, InboxCategory.Finance, p.Work switch
+                {
+                    StadiumWork.Floodlights => "Floodlights finished",
+                    StadiumWork.Screen => "Video screen finished",
+                    _ => "Exterior finished",
+                }, fitted, stops: true);
+                continue;
+            }
             string done = p.Work switch
             {
                 StadiumWork.Roof => $"The {stand.Name} now has a roof, and the atmosphere is better for it.",
@@ -291,7 +483,7 @@ public static class Stadium
         {
             if (world.Career?.Club == club.Id || club.Stands.Length == 0) continue;
             if (!home.TryGetValue(club.Id.Value, out var a) || a.N == 0 || a.Full * 4 < a.N * 3) continue; // sold out at least 3 games in 4
-            if (world.Projects.Any(p => p.Club == club.Id && p.Status == ProjectStatus.InProgress)) continue;
+            if (world.Projects.Any(p => p.Club == club.Id && p.Status == ProjectStatus.InProgress && IsGroundProject(p))) continue;
             var comp = world.Competition(club.Competition);
             int demand = (int)(comp.Economics.BaseDemand * Math.Pow(Math.Max(200, club.Reputation) / (double)(comp.Economics.ReputationFloor + 1000), 0.8));
             int seats = Math.Clamp((demand - club.TotalOpenCapacity) / 500 * 500, 0, 10_000);

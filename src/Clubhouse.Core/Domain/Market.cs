@@ -23,11 +23,14 @@ public sealed class Loan
 
 public enum ProjectStatus : byte { InProgress, Complete, Rejected }
 
-/// <summary>What a stadium project does: more seats, a second tier, a roof, or filling an empty corner.</summary>
-public enum StadiumWork : byte { Expand, Tier, Roof, Corner }
+/// <summary>
+/// What a stadium project does: more seats, a second tier, a roof, filling an empty corner, a fitting (floodlights, a
+/// screen, the exterior), or the next level of a facility.
+/// </summary>
+public enum StadiumWork : byte { Expand, Tier, Roof, Corner, Floodlights, Screen, Exterior, Facility, Building, TrainingGround }
 
 /// <summary>What changed in a part of the ground (more kinds come with the estate, renaming and relocation).</summary>
-public enum InfraChangeKind : byte { Expanded, SecondTier, Roof, CornerFilled }
+public enum InfraChangeKind : byte { Expanded, SecondTier, Roof, CornerFilled, Floodlights, Screen, Exterior }
 
 /// <summary>
 /// One dated change to a club's ground, kept for its history: the ground as it was at any past date is today's ground
@@ -42,6 +45,11 @@ public sealed class FacilityProject
     public required ClubId Club { get; init; }
     public required StandSide Stand { get; init; }
     public StadiumWork Work { get; init; }
+    /// <summary>The kind of seating the work adds (a catalogue key).</summary>
+    public string Section { get; init; } = "seated";
+    /// <summary>For facility work: the facility (a catalogue key) and the level it is being built to.</summary>
+    public string? Facility { get; init; }
+    public int FacilityLevel { get; init; }
     public required long Cost { get; init; }
     public required int AddedSeats { get; init; }
     public required int ClosedSeats { get; init; }

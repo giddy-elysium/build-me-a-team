@@ -48,23 +48,81 @@ public static class Economics
         foreach (var comp in world.Competitions) comp.Level = DivisionLevel(world, comp);
     }
 
-    public static int Attendance(Club club, LeagueCompetition comp, double noise)
+    public static int Attendance(Club club, LeagueCompetition comp, double noise) => Gate(club, comp, noise).Attendance;
+
+    /// <summary>
+    /// A home gate: the crowd, what it paid for its tickets, how many of them were in premium seats and boxes, and what
+    /// they spent in the ground on top (food, drink, programmes), which follows the facilities.
+    /// </summary>
+    public readonly record struct GateTake(int Attendance, long Receipts, int Corporate, long Spending = 0);
+
+    /// <summary>The share of a crowd's demand that is corporate: buyers of premium seats and boxes.</summary>
+    public const double CorporateShare = 0.05;
+
+    /// <summary>
+    /// Fill the ground for a home match. Demand follows reputation and the ground's atmosphere. A small corporate share
+    /// of it fills premium seats and boxes first; the rest fills the other seating. Each kind of seat pays its own price
+    /// (terraces less, boxes far more), so boxes earn only while there are buyers for them. Closed seats sell nothing.
+    /// </summary>
+    public static GateTake Gate(Club club, LeagueCompetition comp, double noise)
     {
         var e = comp.Economics;
         double repFactor = Math.Pow(Math.Max(200, club.Reputation) / (double)(e.ReputationFloor + 1000), 0.8);
-        int demand = (int)(e.BaseDemand * repFactor * noise * Clubs.Stadium.AttendanceFactor(club));
-        return Math.Clamp(demand, 0, club.TotalOpenCapacity);
+        double demand = Math.Max(0, (int)(e.BaseDemand * repFactor * noise * Clubs.Stadium.AttendanceFactor(club)));
+        var cat = Infrastructure.Catalogue.Current;
+        // The league's ground rules: a cut safety certificate holds fewer; a shared ground pays rent out of the gate.
+        double licensed = Clubs.GroundRules.CapacityShare(club);
+        bool sharing = Clubs.GroundRules.SharingGround(club);
+        double corpSeats = 0, genSeats = 0;
+        foreach (var s in club.Stands)
+        {
+            int capacity = s.Capacity;
+            if (capacity == 0) continue;
+            double open = s.OpenCapacity / (double)capacity * licensed;
+            foreach (var x in s.Sections)
+                if (cat.Section(x.Kind).Market == "corporate") corpSeats += x.Seats * open; else genSeats += x.Seats * open;
+        }
+        int corp = (int)Math.Min(demand * CorporateShare, corpSeats);
+        int gen = (int)Math.Min(demand - corp, genSeats);
+        double corpFill = corpSeats == 0 ? 0 : corp / corpSeats, genFill = genSeats == 0 ? 0 : gen / genSeats;
+        double receipts = 0;
+        foreach (var s in club.Stands)
+        {
+            int capacity = s.Capacity;
+            if (capacity == 0) continue;
+            double open = s.OpenCapacity / (double)capacity * licensed;
+            foreach (var x in s.Sections)
+            {
+                var kind = cat.Section(x.Kind);
+                receipts += x.Seats * open * (kind.Market == "corporate" ? corpFill : genFill) * kind.PriceFactor;
+            }
+        }
+        long tickets = (long)Math.Round(receipts * e.TicketPrice * (sharing ? 1 - Clubs.GroundRules.GroundShareRent : 1));
+        return new GateTake(corp + gen, tickets, corp, sharing ? 0 : Clubs.FacilityEffects.MatchdaySpending(club, tickets));
     }
 
     public static long ProjectedSeasonRevenue(Club club, LeagueCompetition comp)
     {
-        var e = comp.Economics;
         int homeGames = comp.Rules.Rounds / 2;
-        long gate = (long)Attendance(club, comp, 1.0) * e.TicketPrice * homeGames;
-        return gate + e.CentralIncomePerSeason + SeasonCommercial(club, comp);
+        var take = Gate(club, comp, 1.0);
+        long gate = (take.Receipts + take.Spending) * homeGames;
+        return gate + SeasonCentral(club, comp) + SeasonCommercial(club, comp);
     }
 
-    public static long SeasonCommercial(Club club, LeagueCompetition comp) => (long)club.Reputation * comp.Economics.CommercialPerRepPoint;
+    /// <summary>A season's TV and central money: the division's share, and a little more for broadcast facilities.</summary>
+    public static long SeasonCentral(Club club, LeagueCompetition comp)
+        => (long)Math.Round(comp.Economics.CentralIncomePerSeason * Clubs.FacilityEffects.MediaFactor(club));
+
+    /// <summary>A month's running costs: a share of the season's revenue, less what energy and efficiency facilities save.</summary>
+    public static long MonthlyRunningCosts(Club club, LeagueCompetition comp)
+    {
+        double share = ProjectedSeasonRevenue(club, comp) * RunningCostShare / 12;
+        return (long)(share * Clubs.FacilityEffects.RunningCostFactor(club));
+    }
+
+    /// <summary>A season's commercial income: by reputation, and a little more for the ground's fittings.</summary>
+    public static long SeasonCommercial(Club club, LeagueCompetition comp)
+        => (long)Math.Round(club.Reputation * comp.Economics.CommercialPerRepPoint * Clubs.Stadium.CommercialFactor(club));
 
     /// <summary>Board-set budgets for the coming season, based on the club's (new) division.</summary>
     public static void SetBudgets(World world, Club club, bool initial = false)

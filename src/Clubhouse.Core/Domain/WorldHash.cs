@@ -62,11 +62,21 @@ public static class WorldHash
         {
             h.Add(x.Date.DayNumber); h.Add(x.Club.Value); h.Add((int)x.Stand); h.Add((int)x.Kind); h.Add(x.SeatsBefore); h.Add(x.SeatsAfter);
         }
+        h.Add(w.PlayerRecords.Count);
+        foreach (var x in w.PlayerRecords)
+        {
+            h.Add(x.Player.Value); h.Add(x.Club.Value); h.Add(x.Season); h.Add(x.Apps); h.Add(x.Starts); h.Add(x.Minutes); h.Add(x.Goals); h.Add(x.CleanSheets);
+        }
+        h.Add(w.Heritage.Count);
+        foreach (var x in w.Heritage)
+        {
+            h.Add(x.Club.Value); h.Add(x.Year); h.Add((int)x.Kind); h.Add(x.Text); h.Add(x.BeforeSave);
+        }
         h.Add(w.Projects.Count);
         foreach (var pr in w.Projects)
         {
-            h.Add(pr.Id); h.Add(pr.Club.Value); h.Add((int)pr.Stand); h.Add((int)pr.Work); h.Add(pr.Cost); h.Add(pr.AddedSeats); h.Add(pr.ClosedSeats);
-            h.Add(pr.Start.DayNumber); h.Add(pr.End.DayNumber); h.Add((int)pr.Status);
+            h.Add(pr.Id); h.Add(pr.Club.Value); h.Add((int)pr.Stand); h.Add((int)pr.Work); h.Add(pr.Section); h.Add(pr.Cost); h.Add(pr.AddedSeats); h.Add(pr.ClosedSeats);
+            h.Add(pr.Start.DayNumber); h.Add(pr.End.DayNumber); h.Add((int)pr.Status); h.Add(pr.Facility ?? ""); h.Add(pr.FacilityLevel);
         }
         h.Add(w.Fixtures.Count);
         foreach (var f in w.Fixtures) Fixture(h, f);
@@ -97,7 +107,26 @@ public static class WorldHash
         h.Add(c.WageBudget); h.Add(c.TransferBudget); h.Add(c.Manager?.Value ?? -1); h.Add(c.KitPrimary); h.Add(c.KitSecondary);
         h.Add((int)c.Tactic.Formation); h.Add((int)c.Tactic.Pressing); h.Add((int)c.Tactic.Tempo); h.Add((int)c.Tactic.Line);
         h.Add(c.Stands.Length);
-        foreach (var s in c.Stands) { h.Add((int)s.Side); h.Add(s.Capacity); h.Add(s.Condition); h.Add((int)s.Status); h.Add(s.ClosedSeats); h.Add(s.Tiers); h.Add(s.Roof); }
+        h.Add(c.Ground.Floodlights); h.Add(c.Ground.Screens); h.Add(c.Ground.Exterior);
+        h.Add(c.Facilities.Count);
+        foreach (var f in c.Facilities) { h.Add(f.Key); h.Add(f.Level); h.Add(f.Condition); h.Add(Day(f.Built)); }
+        h.Add((int)c.Maintenance); h.Add(c.MaintenanceDelegated);
+        h.Add((int)c.Setting);
+        h.Add(c.Land.Count);
+        foreach (var l in c.Land) { h.Add(l.Parcel); h.Add(l.Price); h.Add(l.Bought.DayNumber); }
+        h.Add(c.TrainingGround?.DayNumber ?? -1);
+        h.Add(c.Buildings.Count);
+        foreach (var e in c.Buildings) { h.Add(e.Key); h.Add(e.X); h.Add(e.Y); h.Add(e.Turned); h.Add(e.Built.DayNumber); h.Add(e.Condition); }
+        h.Add(c.LandTalks.Count);
+        foreach (var l in c.LandTalks) { h.Add(l.Parcel); h.Add(l.Until.DayNumber); }
+        h.Add(c.GroundIssues.Count);
+        foreach (var i in c.GroundIssues) { h.Add(i.Rule); h.Add(i.Since.DayNumber); h.Add(i.Deadline.DayNumber); h.Add(i.Enforced); }
+        foreach (var s in c.Stands)
+        {
+            h.Add((int)s.Side); h.Add(s.Condition); h.Add((int)s.Status); h.Add(s.ClosedSeats); h.Add(s.Roof);
+            h.Add(s.Sections.Count);
+            foreach (var x in s.Sections) { h.Add(x.Kind); h.Add(x.Tier); h.Add(x.Seats); }
+        }
         foreach (var s in c.StaffByRole) h.Add(s?.Value ?? -1);
         h.Add(c.Caretaker?.Value ?? -1); h.Add(Day(c.VacantSince)); h.Add(Day(c.HireDecisionDate)); h.Add(c.CurrentStint ?? -1);
         var b = c.Board;

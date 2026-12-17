@@ -1,14 +1,79 @@
 namespace Clubhouse.Data;
 
 /// <summary>
-/// Save schema v2 (v1 saves are brought up to date by <see cref="Migrations"/>). One SQLite file per save slot; <c>PRAGMA user_version</c> holds the version.
+/// Save schema v11 (older saves are brought up to date by <see cref="Migrations"/>). One SQLite file per save slot; <c>PRAGMA user_version</c> holds the version.
 /// Dates are day numbers (<see cref="DateOnly.DayNumber"/>), booleans 0/1, enums their numeric value.
 /// Lists whose order matters carry an <c>ord</c> column. Never change a released version's tables:
 /// add a migration to the next version instead (see the wiki, "Save compatibility").
 /// </summary>
 internal static class SaveSchema
 {
-    public const int Version = 2;
+    public const int Version = 14;
+
+    /// <summary>Clubs with a training ground of their own (v14), and when it opened.</summary>
+    public const string TrainingGround = """
+        CREATE TABLE training_ground(club_id INTEGER PRIMARY KEY, opened INTEGER NOT NULL);
+        """;
+
+    /// <summary>Buildings on each club's land (v11): what, where, which way round, when built, condition.</summary>
+    public const string EstateBuilding = """
+        CREATE TABLE estate_building(club_id INTEGER NOT NULL, ord INTEGER NOT NULL, key TEXT NOT NULL, x INTEGER NOT NULL, y INTEGER NOT NULL,
+            turned INTEGER NOT NULL, built INTEGER NOT NULL, condition REAL NOT NULL, PRIMARY KEY(club_id, ord));
+        """;
+
+    /// <summary>Land bought round each ground, and sellers who won't talk until a date (v10). Plots are ids on the generated map.</summary>
+    public const string Land = """
+        CREATE TABLE land(club_id INTEGER NOT NULL, ord INTEGER NOT NULL, parcel INTEGER NOT NULL, price INTEGER NOT NULL, bought INTEGER NOT NULL,
+            PRIMARY KEY(club_id, ord));
+        CREATE TABLE land_talk(club_id INTEGER NOT NULL, ord INTEGER NOT NULL, parcel INTEGER NOT NULL, until INTEGER NOT NULL,
+            PRIMARY KEY(club_id, ord));
+        """;
+
+    /// <summary>
+    /// Each club's estate (v9): its setting and the version of the map generator, which the map is made from. Only what
+    /// changes on the map is saved.
+    /// </summary>
+    public const string Estate = """
+        CREATE TABLE estate(club_id INTEGER PRIMARY KEY, setting INTEGER NOT NULL, generator INTEGER NOT NULL);
+        """;
+
+    /// <summary>The ground rules each club's ground fails (v8): since when, the deadline, and whether it is enforced.</summary>
+    public const string GroundIssue = """
+        CREATE TABLE ground_issue(club_id INTEGER NOT NULL, ord INTEGER NOT NULL, rule TEXT NOT NULL, since INTEGER NOT NULL,
+            deadline INTEGER NOT NULL, enforced INTEGER NOT NULL, PRIMARY KEY(club_id, ord));
+        """;
+
+    /// <summary>How each club looks after its facilities (v7): the level of care, and whether the operations team repairs them.</summary>
+    public const string FacilityCare = """
+        CREATE TABLE facility_care(club_id INTEGER PRIMARY KEY, care INTEGER NOT NULL, delegated INTEGER NOT NULL);
+        """;
+
+    /// <summary>Stadium facilities (v6): each club's facilities above level 0, in catalogue order.</summary>
+    public const string Facility = """
+        CREATE TABLE facility(club_id INTEGER NOT NULL, ord INTEGER NOT NULL, key TEXT NOT NULL, level INTEGER NOT NULL,
+            condition REAL NOT NULL, built INTEGER, PRIMARY KEY(club_id, ord));
+        """;
+
+    /// <summary>Player records by club and season, and each club's history (v5).</summary>
+    public const string Heritage = """
+        CREATE TABLE player_club_season(ord INTEGER PRIMARY KEY, player_id INTEGER NOT NULL, club_id INTEGER NOT NULL,
+            season INTEGER NOT NULL, apps INTEGER NOT NULL, starts INTEGER NOT NULL, minutes INTEGER NOT NULL, goals INTEGER NOT NULL,
+            clean_sheets INTEGER NOT NULL);
+        CREATE TABLE heritage_item(ord INTEGER PRIMARY KEY, club_id INTEGER NOT NULL, year INTEGER NOT NULL, kind INTEGER NOT NULL,
+            text TEXT NOT NULL, before_save INTEGER NOT NULL);
+        """;
+
+    /// <summary>The ground's fittings (v4): floodlight level, video screens (a bit per side) and exterior level.</summary>
+    public const string GroundFeature = """
+        CREATE TABLE ground_feature(club_id INTEGER PRIMARY KEY, floodlights INTEGER NOT NULL, screens INTEGER NOT NULL,
+            exterior INTEGER NOT NULL);
+        """;
+
+    /// <summary>Stand sections (v3): each stand's seating by kind and tier.</summary>
+    public const string StandSection = """
+        CREATE TABLE stand_section(club_id INTEGER NOT NULL, stand_ord INTEGER NOT NULL, ord INTEGER NOT NULL, kind TEXT NOT NULL,
+            tier INTEGER NOT NULL, seats INTEGER NOT NULL, PRIMARY KEY(club_id, stand_ord, ord));
+        """;
 
     /// <summary>The infrastructure change log (v2).</summary>
     public const string InfraChange = """
@@ -33,8 +98,8 @@ internal static class SaveSchema
             caretaker_id INTEGER, vacant_since INTEGER, hire_decision_date INTEGER, current_stint INTEGER);
         CREATE TABLE club_kit(club_id INTEGER PRIMARY KEY, kit_primary INTEGER NOT NULL, kit_secondary INTEGER NOT NULL);
         CREATE TABLE club_staff(club_id INTEGER NOT NULL, role INTEGER NOT NULL, person_id INTEGER NOT NULL, PRIMARY KEY(club_id, role));
-        CREATE TABLE stand(club_id INTEGER NOT NULL, ord INTEGER NOT NULL, side INTEGER NOT NULL, capacity INTEGER NOT NULL,
-            condition REAL NOT NULL, status INTEGER NOT NULL, closed_seats INTEGER NOT NULL, tiers INTEGER NOT NULL DEFAULT 1,
+        CREATE TABLE stand(club_id INTEGER NOT NULL, ord INTEGER NOT NULL, side INTEGER NOT NULL,
+            condition REAL NOT NULL, status INTEGER NOT NULL, closed_seats INTEGER NOT NULL,
             roof INTEGER NOT NULL DEFAULT 0, PRIMARY KEY(club_id, ord));
         CREATE TABLE board(club_id INTEGER PRIMARY KEY, ambition INTEGER NOT NULL, patience INTEGER NOT NULL, prudence INTEGER NOT NULL,
             wealth INTEGER NOT NULL, squad_rank INTEGER NOT NULL, expected_ppg REAL NOT NULL, confidence REAL NOT NULL,
@@ -82,7 +147,8 @@ internal static class SaveSchema
             start_date INTEGER NOT NULL, end_date INTEGER NOT NULL, wage_share REAL NOT NULL, active INTEGER NOT NULL);
         CREATE TABLE facility_project(id INTEGER PRIMARY KEY, club_id INTEGER NOT NULL, stand INTEGER NOT NULL, cost INTEGER NOT NULL,
             added_seats INTEGER NOT NULL, closed_seats INTEGER NOT NULL, start_date INTEGER NOT NULL, end_date INTEGER NOT NULL,
-            status INTEGER NOT NULL, work INTEGER NOT NULL DEFAULT 0);
+            status INTEGER NOT NULL, work INTEGER NOT NULL DEFAULT 0, section TEXT NOT NULL DEFAULT 'seated', facility TEXT,
+            facility_level INTEGER NOT NULL DEFAULT 0);
 
         CREATE TABLE career(id INTEGER PRIMARY KEY CHECK (id = 1), manager_id INTEGER NOT NULL, club_id INTEGER,
             next_inbox_id INTEGER NOT NULL, selected_starters BLOB, selected_bench BLOB);

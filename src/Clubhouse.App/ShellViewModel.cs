@@ -44,7 +44,13 @@ public sealed partial class ShellViewModel : ViewModelBase, IDisposable
         Transfers = new TransfersViewModel(this);
         Loans = new LoansViewModel();
         Finances = new FinancesViewModel();
+        Infrastructure = new InfrastructureViewModel(this);
         Stadium = new StadiumViewModel(this);
+        Facilities = new FacilitiesViewModel(this);
+        Training = new FacilitiesViewModel(this, FacilityPage.Training);
+        Academy = new FacilitiesViewModel(this, FacilityPage.Academy);
+        Estate = new EstateViewModel(this);
+        GroundRules = new GroundRulesViewModel(this);
         Board = new BoardViewModel();
         Tables = new TablesViewModel();
         Fixtures = new FixturesViewModel();
@@ -64,14 +70,21 @@ public sealed partial class ShellViewModel : ViewModelBase, IDisposable
                 Item("Squad", "Icon.Squad", Area.Team, Squad),
                 Item("Tactics", "Icon.Tactics", Area.Team, Tactics),
                 Item("Staff", "Icon.Staff", Area.Team, Staff)]),
-            new("Club", Area.Club, [
+            new("Club", Area.Club, collapsible: true, items: [
                 Item("Scouting", "Icon.Scouting", Area.Club, Scouting),
                 Item("Transfers", "Icon.Transfers", Area.Club, Transfers),
                 Item("Loans", "Icon.Loans", Area.Club, Loans),
                 Item("Finances", "Icon.Finances", Area.Club, Finances),
-                Item("Stadium", "Icon.Stadium", Area.Club, Stadium),
                 Item("Board", "Icon.Board", Area.Club, Board)]),
-            new("Competition", Area.Competition, [
+            new("Grounds", Area.Club, collapsible: true, items: [
+                Item("Overview", "Icon.Infrastructure", Area.Club, Infrastructure),
+                Item("Stadium", "Icon.Stadium", Area.Club, Stadium),
+                Item("Facilities", "Icon.Facilities", Area.Club, Facilities),
+                Item("Training centre", "Icon.Training", Area.Club, Training),
+                Item("Youth academy", "Icon.Academy", Area.Club, Academy),
+                Item("Estate", "Icon.Estate", Area.Club, Estate),
+                Item("Ground rules", "Icon.Rules", Area.Club, GroundRules)]),
+            new("Competition", Area.Competition, collapsible: true, items: [
                 Item("Tables", "Icon.Tables", Area.Competition, Tables),
                 Item("Fixtures", "Icon.Fixtures", Area.Competition, Fixtures),
                 Item("Match centre", "Icon.MatchCentre", Area.Competition, MatchCentre)]),
@@ -97,7 +110,15 @@ public sealed partial class ShellViewModel : ViewModelBase, IDisposable
     public TransfersViewModel Transfers { get; }
     public LoansViewModel Loans { get; }
     public FinancesViewModel Finances { get; }
+    public InfrastructureViewModel Infrastructure { get; }
     public StadiumViewModel Stadium { get; }
+    public FacilitiesViewModel Facilities { get; }
+    /// <summary>The training centre: the same page as <see cref="Facilities"/>, for the training and medical facilities.</summary>
+    public FacilitiesViewModel Training { get; }
+    /// <summary>The youth academy: the same page again, for the academy's facilities.</summary>
+    public FacilitiesViewModel Academy { get; }
+    public EstateViewModel Estate { get; }
+    public GroundRulesViewModel GroundRules { get; }
     public BoardViewModel Board { get; }
     public TablesViewModel Tables { get; }
     public FixturesViewModel Fixtures { get; }
@@ -198,6 +219,7 @@ public sealed partial class ShellViewModel : ViewModelBase, IDisposable
         _selected.IsSelected = false;
         _selected = item;
         item.IsSelected = true;
+        Groups.First(g => g.Items.Contains(item)).IsExpanded = true;
         OnPropertyChanged(nameof(SelectedPage));
         OnPropertyChanged(nameof(PageEnabled));
         OnPropertyChanged(nameof(SelectedNav));
