@@ -47,6 +47,7 @@ public sealed partial class ShellViewModel : ViewModelBase, IDisposable
         Infrastructure = new InfrastructureViewModel(this);
         Stadium = new StadiumViewModel(this);
         Facilities = new FacilitiesViewModel(this);
+        Training = new FacilitiesViewModel(this, FacilityPage.Training);
         Estate = new EstateViewModel(this);
         GroundRules = new GroundRulesViewModel(this);
         Board = new BoardViewModel();
@@ -78,6 +79,7 @@ public sealed partial class ShellViewModel : ViewModelBase, IDisposable
                 Item("Overview", "Icon.Infrastructure", Area.Club, Infrastructure),
                 Item("Stadium", "Icon.Stadium", Area.Club, Stadium),
                 Item("Facilities", "Icon.Facilities", Area.Club, Facilities),
+                Item("Training centre", "Icon.Training", Area.Club, Training),
                 Item("Estate", "Icon.Estate", Area.Club, Estate),
                 Item("Ground rules", "Icon.Rules", Area.Club, GroundRules)]),
             new("Competition", Area.Competition, collapsible: true, items: [
@@ -109,6 +111,8 @@ public sealed partial class ShellViewModel : ViewModelBase, IDisposable
     public InfrastructureViewModel Infrastructure { get; }
     public StadiumViewModel Stadium { get; }
     public FacilitiesViewModel Facilities { get; }
+    /// <summary>The training centre: the same page as <see cref="Facilities"/>, for the training and medical facilities.</summary>
+    public FacilitiesViewModel Training { get; }
     public EstateViewModel Estate { get; }
     public GroundRulesViewModel GroundRules { get; }
     public BoardViewModel Board { get; }

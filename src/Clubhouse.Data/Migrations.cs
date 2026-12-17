@@ -36,7 +36,7 @@ internal abstract class Migration
 internal static class Migrations
 {
     /// <summary>Every step, in order. The last step's From + 1 is <see cref="SaveSchema.Version"/>.</summary>
-    public static readonly Migration[] Steps = [new V1ToV2(), new V2ToV3(), new V3ToV4(), new V4ToV5(), new V5ToV6(), new V6ToV7(), new V7ToV8(), new V8ToV9(), new V9ToV10(), new V10ToV11()];
+    public static readonly Migration[] Steps = [new V1ToV2(), new V2ToV3(), new V3ToV4(), new V4ToV5(), new V5ToV6(), new V6ToV7(), new V7ToV8(), new V8ToV9(), new V9ToV10(), new V10ToV11(), new V11ToV12()];
 
     /// <summary>
     /// Bring an open save up to the current version: copy it into memory, run each missing step in one transaction and
@@ -156,6 +156,68 @@ internal sealed class V4ToV5 : Migration
     public override string Name => "player records and club history";
 
     public override void Apply(SqliteConnection c, SqliteTransaction tx) => Sql.Exec(c, SaveSchema.Heritage, tx);
+}
+
+/// <summary>
+/// Facilities added to the catalogue after a save was made: each club gets those of the given categories its division
+/// starts with, in the average condition of its other facilities, after the ones it has.
+/// </summary>
+internal abstract class NewFacilities : Migration
+{
+    /// <summary>The facility categories the step adds.</summary>
+    protected abstract IEnumerable<string> Categories { get; }
+
+    public override void Apply(SqliteConnection c, SqliteTransaction tx)
+    {
+        var categories = Categories.ToHashSet();
+        var clubs = new List<(long Id, int Tier, double Condition, int Next, HashSet<string> Have)>();
+        using (var cmd = c.CreateCommand())
+        {
+            cmd.Transaction = tx;
+            cmd.CommandText = """
+                SELECT club.id, competition.tier,
+                       coalesce((SELECT avg(condition) FROM facility WHERE facility.club_id = club.id), 0.9),
+                       coalesce((SELECT max(ord) + 1 FROM facility WHERE facility.club_id = club.id), 0),
+                       coalesce((SELECT group_concat(key, ' ') FROM facility WHERE facility.club_id = club.id), '')
+                FROM club JOIN competition ON competition.id = club.competition_id ORDER BY club.id
+                """;
+            using var r = cmd.ExecuteReader();
+            while (r.Read())
+                clubs.Add((r.GetInt64(0), r.GetInt32(1), Math.Round(r.GetDouble(2), 2), r.GetInt32(3),
+                           r.GetString(4).Split(' ', StringSplitOptions.RemoveEmptyEntries).ToHashSet()));
+        }
+        using var insert = c.CreateCommand();
+        insert.Transaction = tx;
+        insert.CommandText = "INSERT INTO facility(club_id, ord, key, level, condition, built) VALUES ($club, $ord, $key, $level, $condition, NULL);";
+        var club = insert.Parameters.Add("$club", SqliteType.Integer);
+        var ord = insert.Parameters.Add("$ord", SqliteType.Integer);
+        var key = insert.Parameters.Add("$key", SqliteType.Text);
+        var level = insert.Parameters.Add("$level", SqliteType.Integer);
+        var condition = insert.Parameters.Add("$condition", SqliteType.Real);
+        var cat = Clubhouse.Core.Infrastructure.Catalogue.Current;
+        foreach (var (id, tier, cond, next, have) in clubs)
+        {
+            int i = next;
+            foreach (var f in Clubhouse.Core.Clubs.StadiumFacilities.Starting(tier, cond))
+            {
+                if (have.Contains(f.Key) || cat.Find(f.Key) is not { } def || !categories.Contains(def.Category)) continue;
+                club.Value = id;
+                ord.Value = i++;
+                key.Value = f.Key;
+                level.Value = f.Level;
+                condition.Value = cond;
+                insert.ExecuteNonQuery();
+            }
+        }
+    }
+}
+
+/// <summary>v11 to v12, the training centre: every club gets the training and medical facilities its division starts with.</summary>
+internal sealed class V11ToV12 : NewFacilities
+{
+    public override int From => 11;
+    public override string Name => "training centres";
+    protected override IEnumerable<string> Categories => Clubhouse.Core.Infrastructure.Catalogue.TrainingCategories.Select(c => c.Key);
 }
 
 /// <summary>v10 to v11, buildings on the estate: there are none yet.</summary>

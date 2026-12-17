@@ -215,7 +215,8 @@ public sealed class GameSimulator(World world, SimulationOptions? options = null
     /// <summary>The engine for one fixture: its own random stream, so a match plays the same live, instantly and in a replay.</summary>
     public static MatchEngine CreateEngine(World w, Fixture f, TeamSheet home, TeamSheet away)
         => new(home, away, Rng.For(w.Seed, "match", f.Id.Value), maxSubs: w.Competition(f.Competition).Rules.MaxSubstitutions,
-               homeEdge: Stadium.HomeEdge(w.Club(f.Home)));
+               homeEdge: Stadium.HomeEdge(w.Club(f.Home)),
+               homeInjuryRisk: TrainingCentre.InjuryRisk(w, f.Home), awayInjuryRisk: TrainingCentre.InjuryRisk(w, f.Away));
 
     /// <summary>The player's unplayed fixture today, if their club plays today.</summary>
     public static Fixture? PlayerFixtureToday(World w)

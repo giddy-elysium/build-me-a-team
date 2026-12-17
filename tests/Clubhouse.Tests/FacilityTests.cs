@@ -32,7 +32,7 @@ public sealed class FacilityTests
     public void Catalogue_facilities()
     {
         var cat = Catalogue.Current;
-        Assert.Equal(4, cat.Version);
+        Assert.Equal(5, cat.Version);
         Assert.Empty(cat.Check());
         Assert.Equal(7, Catalogue.Categories.Count);
         Assert.All(Catalogue.Categories, c => Assert.True(cat.Facilities.Count(f => f.Category == c.Key) >= 3, c.Name));
@@ -59,7 +59,7 @@ public sealed class FacilityTests
     public void Catalogue_checks()
     {
         var e = Assert.Throws<FormatException>(() => Catalogue.Parse(Json(j => j.Replace("\"category\": \"media\"", "\"category\": \"moats\""))));
-        Assert.Contains("isn't one of the seven", e.Message);
+        Assert.Contains("isn't a facility category", e.Message);
         e = Assert.Throws<FormatException>(() => Catalogue.Parse(Json(j => j.Replace("\"channel\": \"media.income\"", "\"channel\": \"media.fame\""))));
         Assert.Contains("'media.fame', which isn't a channel", e.Message);
         e = Assert.Throws<FormatException>(() => Catalogue.Parse(Json(j =>
@@ -219,7 +219,7 @@ public sealed class FacilityTests
         club.Balance = 200_000_000;
         club.Board.Confidence = 80;
         var page = shell.Facilities;
-        Assert.Equal(["Overview", "Stadium", "Facilities", "Estate", "Ground rules"], shell.Groups.Single(g => g.Title == "Grounds").Items.Select(i => i.Title));
+        Assert.Equal(["Overview", "Stadium", "Facilities", "Training centre", "Estate", "Ground rules"], shell.Groups.Single(g => g.Title == "Grounds").Items.Select(i => i.Title));
         shell.NavigateTo("Facilities");
         Assert.Equal("Grounds › Facilities", shell.Breadcrumb);
         page.Refresh(shell.World);

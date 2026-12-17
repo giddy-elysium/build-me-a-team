@@ -13,8 +13,9 @@ namespace Clubhouse.Core.Clubs;
 /// hospitality income). Most streams are part of a larger one the game already has, so each has a fixed share of it:
 /// match-day spending is a quarter of what a home crowd pays, hospitality 30% and other days 20% of commercial income,
 /// and the money that follows broadcast facilities a tenth of the TV money. Crowds, atmosphere, home advantage and
-/// running costs apply as they are. A worn facility gives less (<see cref="FacilityMaintenance.EffectShare"/>). Pitch, training, medical, youth and community effects are kept for the slices that
-/// bring those systems in.
+/// running costs apply as they are. A worn facility gives less (<see cref="FacilityMaintenance.EffectShare"/>). Training and medical effects work
+/// through <see cref="TrainingCentre"/>; pitch, youth and community effects are kept for the slices that bring those
+/// systems in.
 /// </remarks>
 public static class FacilityEffects
 {
@@ -101,6 +102,7 @@ public static class FacilityEffects
     {
         "attendance.demand", "attendance.atmosphere", "home.edge", "commercial.matchday", "commercial.hospitality",
         "commercial.nonmatchday", "commercial.retail", "media.income", "costs.operating",
+        "training.development", "training.injury", "medical.recovery",
     };
 
     /// <summary>What the facilities are worth over a season: the revenue they add, the running costs they save, and their upkeep.</summary>

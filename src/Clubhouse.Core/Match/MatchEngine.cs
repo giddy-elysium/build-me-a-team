@@ -33,6 +33,8 @@ public sealed class MatchEngine
     private readonly TeamSheet _homeSheet, _awaySheet;
     /// <summary>The home side's edge in winning possession (the crowd; louder grounds give more).</summary>
     private readonly double _homeEdge;
+    /// <summary>Each side's injury risk as a multiple of the usual (training facilities and sports science lower it).</summary>
+    private readonly double[] _injuryRisk;
     private readonly Side[] _sides;
     private readonly Rng _rng;
     private readonly int _maxSubs;
@@ -45,9 +47,11 @@ public sealed class MatchEngine
     // Calibration constants (tuned so an even match averages ~2.6 goals, ~12 shots and ~11 fouls per team).
     private const double ChanceBase = 0.27, FoulBase = 0.24, InjuryBase = 0.0012, FatigueBase = 0.20;
 
-    public MatchEngine(TeamSheet home, TeamSheet away, Rng rng, bool homeAutoSubs = true, bool awayAutoSubs = true, int maxSubs = 5, double homeEdge = 0.02)
+    public MatchEngine(TeamSheet home, TeamSheet away, Rng rng, bool homeAutoSubs = true, bool awayAutoSubs = true, int maxSubs = 5, double homeEdge = 0.02,
+                       double homeInjuryRisk = 1, double awayInjuryRisk = 1)
     {
         _homeSheet = home; _awaySheet = away; _rng = rng; _maxSubs = maxSubs; _homeEdge = homeEdge;
+        _injuryRisk = [homeInjuryRisk, awayInjuryRisk];
         _sides = [new Side(home, homeAutoSubs), new Side(away, awayAutoSubs)];
         Fill(_sides[0], home); Fill(_sides[1], away);
     }
@@ -223,7 +227,7 @@ public sealed class MatchEngine
         {
             var side = _sides[s];
             if (side.Pitch.Count == 0) continue;
-            double pInj = InjuryBase * (1 + (100 - side.AvgFitness) / 30.0) * (_sides[1 - s].Tactic.Pressing == Pressing.High ? 1.15 : 1.0);
+            double pInj = InjuryBase * (1 + (100 - side.AvgFitness) / 30.0) * (_sides[1 - s].Tactic.Pressing == Pressing.High ? 1.15 : 1.0) * _injuryRisk[s];
             if (_rng.Chance(pInj)) Injure(s, side, ev);
         }
 

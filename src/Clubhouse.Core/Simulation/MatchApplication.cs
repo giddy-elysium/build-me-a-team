@@ -30,7 +30,7 @@ public static class MatchApplication
         ServeExistingBans(world, result);
         ApplyAppearancesAndGoals(world, result);
         Discipline(world, comp.Rules, result);
-        Medical(world, result, club => Clubs.Staffing.RecoveryMultiplier(world, club));
+        Medical(world, result, club => Clubs.Staffing.RecoveryMultiplier(world, club) * Clubs.TrainingCentre.RecoveryFactor(world, club));
 
         foreach (var (id, fit) in result.FinalFitness) world.Player(id).Fitness = fit;
 

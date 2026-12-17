@@ -96,9 +96,9 @@
         </Border>
 
         <!-- What all the facilities together do today -->
-        <Border Classes="card" IsVisible="{Binding Drawing, Converter={x:Static ObjectConverters.IsNotNull}}">
+        <Border Classes="card" IsVisible="{Binding Empty, Converter={x:Static ObjectConverters.IsNull}}">
           <StackPanel Spacing="8">
-            <TextBlock Classes="card-title" Text="What the facilities do" />
+            <TextBlock Classes="card-title" Text="{Binding EffectsTitle}" />
             <TextBlock Classes="small muted" Text="Nothing yet: build a facility to start." IsVisible="{Binding !Effects.Count}" />
             <ItemsControl Name="Effects" ItemsSource="{Binding Effects}">
               <ItemsControl.ItemsPanel><ItemsPanelTemplate><UniformGrid Columns="2" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
@@ -113,11 +113,14 @@
             </ItemsControl>
             <TextBlock Classes="caption muted" TextWrapping="Wrap" Text="{Binding Later}"
                        IsVisible="{Binding Later, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+            <Border Classes="note" c:Kind.Class="{Binding NoteKind}" IsVisible="{Binding Note, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+              <TextBlock Text="{Binding Note}" TextWrapping="Wrap" />
+            </Border>
           </StackPanel>
         </Border>
 
         <!-- How well the facilities are looked after, and whether the operations team repairs them -->
-        <Border Classes="card" IsVisible="{Binding Drawing, Converter={x:Static ObjectConverters.IsNotNull}}">
+        <Border Classes="card" IsVisible="{Binding Empty, Converter={x:Static ObjectConverters.IsNull}}">
           <StackPanel Spacing="8">
             <TextBlock Classes="card-title" Text="Looking after the facilities" />
             <TextBlock Classes="small" Text="{Binding Wearing}" TextWrapping="Wrap" />

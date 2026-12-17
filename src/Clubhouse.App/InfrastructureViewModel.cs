@@ -140,6 +140,12 @@ public sealed partial class InfrastructureViewModel(ShellViewModel shell) : Page
             Recommendations.Add(new Recommendation($"Fill in the {corner.Name}", "Corners add seats without closing a stand, and lift the atmosphere of the stands either side.", go));
         foreach (var bare in club.Stands.Where(s => !s.IsCorner && s.IsBuilt && !s.Roof).OrderByDescending(s => s.Capacity).Take(1))
             Recommendations.Add(new Recommendation($"Put a roof on the {bare.Name}", $"A roof adds 25 points to the stand's atmosphere; it holds {bare.Capacity:N0}.", go));
+        // ---- the training centre
+        int squad = Clubhouse.Core.Clubs.TrainingCentre.Players(world, id), room = Clubhouse.Core.Clubs.TrainingCentre.Capacity(club);
+        if (squad > room)
+            Recommendations.Add(new Recommendation("More training pitches",
+                $"The squad has {squad} players and the training pitches take {room}: crowded training slows the players' development.",
+                new RelayCommand(() => shell.NavigateTo("Training centre")), "Training centre"));
 
         // ---- history: seasons and milestones
         int first = world.Fixtures.Where(f => f.Played).Select(f => f.SeasonYear).DefaultIfEmpty(world.SeasonYear).Min();

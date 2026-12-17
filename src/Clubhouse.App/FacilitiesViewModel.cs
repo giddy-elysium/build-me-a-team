@@ -37,23 +37,46 @@ public sealed record FacilityGroup(string Name, string Summary, IReadOnlyList<Fa
 /// <summary>A labelled figure about the next level: cost, building time, upkeep, staff, lifespan.</summary>
 public sealed record FactRow(string Label, string Value);
 
+/// <summary>Which facilities a facilities page shows: the stadium's, or the training centre's.</summary>
+public enum FacilityPage { Stadium, Training }
+
 /// <summary>
 /// Facilities: the stadium's facilities in seven categories (pitch, players, media, safety, supporters, corporate and
 /// sustainability), each with its level, condition and what the next level costs, needs and gives. Pick one to build
 /// its next level, repair it or refurbish it; facilities build alongside each other and alongside work on the stands.
 /// The ground is drawn at the top with a pin on each facility you can see, which picks it too. A card sets how well the
-/// facilities are looked after, and whether the operations team repairs them.
+/// facilities are looked after, and whether the operations team repairs them. The same page, without the drawing, is
+/// the Training centre: the training and medical facilities, with what they do for the players.
 /// </summary>
-public sealed partial class FacilitiesViewModel(ShellViewModel shell) : ActionPage(shell)
+public sealed partial class FacilitiesViewModel(ShellViewModel shell, FacilityPage kind = FacilityPage.Stadium) : ActionPage(shell)
 {
     World? _world;
     string? _key;
     /// <summary>What the drawing was made from, so it is drawn again only when the ground has changed.</summary>
     string? _drawn;
 
-    public override string Title => "Facilities";
+    /// <summary>Which facilities the page shows.</summary>
+    public FacilityPage Kind => kind;
+    public override string Title => kind switch { FacilityPage.Training => "Training centre", _ => "Facilities" };
     /// <summary>All categories, or one.</summary>
-    public override IReadOnlyList<string> SubTabs => ["All", "Pitch", "Players", "Media", "Safety", "Supporters", "Corporate", "Sustainability"];
+    public override IReadOnlyList<string> SubTabs => kind switch
+    {
+        FacilityPage.Training => ["All", "Training", "Fitness and medical"],
+        _ => ["All", "Pitch", "Players", "Media", "Safety", "Supporters", "Corporate", "Sustainability"],
+    };
+
+    /// <summary>The categories the page shows.</summary>
+    IReadOnlyList<(string Key, string Name)> Categories => kind switch
+    {
+        FacilityPage.Training => Catalogue.TrainingCategories,
+        _ => Catalogue.Categories,
+    };
+
+    /// <summary>The card's title for what the facilities do.</summary>
+    public string EffectsTitle => kind switch { FacilityPage.Training => "What the training centre does", _ => "What the facilities do" };
+    /// <summary>A note under what the facilities do: a department with nobody in charge, or a crowded training ground.</summary>
+    [ObservableProperty] public partial string Note { get; set; } = "";
+    [ObservableProperty] public partial string NoteKind { get; set; } = "neutral";
 
     public ObservableCollection<StatTile> Tiles { get; } = [];
     public ObservableCollection<FacilityGroup> Groups { get; } = [];
@@ -123,7 +146,7 @@ public sealed partial class FacilitiesViewModel(ShellViewModel shell) : ActionPa
         Describe();
     }
 
-    static string Category(int subTab) => subTab <= 0 ? "" : Catalogue.Categories[subTab - 1].Key;
+    string Category(int subTab) => subTab <= 0 ? "" : Categories[subTab - 1].Key;
 
     public override void Refresh(World world)
     {
@@ -144,36 +167,50 @@ public sealed partial class FacilitiesViewModel(ShellViewModel shell) : ActionPa
         var cat = Catalogue.Current;
         var inv = CultureInfo.InvariantCulture;
 
-        // Drawing the ground is slow, so only when something on it has changed (not for a new category).
-        Look = GroundLooks.Current;
-        string drawn = $"{id}|{world.Date}|{world.Projects.Count}|{string.Join(",", club.Facilities.Select(f => $"{f.Key}{f.Level}"))}";
-        if (drawn != _drawn || Drawing is null)
+        var shown = Categories.Select(c => c.Key).ToHashSet();
+        var mineHere = club.Facilities.Where(f => f.Level > 0 && cat.Find(f.Key) is { } d && shown.Contains(d.Category)).ToList();
+        var building = world.Projects.Where(p => p.Club == id && p.Status == ProjectStatus.InProgress && p.Work == StadiumWork.Facility
+                                                 && p.Facility is { } k && cat.Find(k) is { } d && shown.Contains(d.Category)).ToList();
+        Effects.Clear();
+        Note = "";
+        NoteKind = "neutral";
+        if (kind == FacilityPage.Stadium)
         {
-            Drawing = GroundDrawing.Of(club, int.MinValue);
-            _drawn = drawn;
-        }
+            // Drawing the ground is slow, so only when something on it has changed (not for a new category).
+            Look = GroundLooks.Current;
+            string drawn = $"{id}|{world.Date}|{world.Projects.Count}|{string.Join(",", club.Facilities.Select(f => $"{f.Key}{f.Level}"))}";
+            if (drawn != _drawn || Drawing is null)
+            {
+                Drawing = GroundDrawing.Of(club, int.MinValue);
+                _drawn = drawn;
+            }
 
-        int have = club.Facilities.Count(f => f.Level > 0);
-        var building = world.Projects.Where(p => p.Club == id && p.Status == ProjectStatus.InProgress && p.Work == StadiumWork.Facility).ToList();
-        var worth = FacilityEffects.Season(club, world.Competition(club.Competition));
-        Tiles.Add(new StatTile("Facilities", $"{have} of {cat.Facilities.Count}", "At level 1 or more"));
-        Tiles.Add(new StatTile("Upkeep a year", Format.Money(worth.Upkeep),
-            $"{FacilityMaintenance.Describe(club.Maintenance).Name} care, paid monthly; {StadiumFacilities.StaffNeeded(club).ToString("N0", inv)} staff"));
-        Tiles.Add(new StatTile("Worth a season", Format.Money(worth.Net),
-            $"{Format.Money(worth.Income)} more income, {Format.Money(worth.Savings)} saved, less upkeep"));
+            var worth = FacilityEffects.Season(club, world.Competition(club.Competition));
+            Tiles.Add(new StatTile("Facilities", $"{mineHere.Count} of {cat.Facilities.Count(f => shown.Contains(f.Category))}", "At level 1 or more"));
+            Tiles.Add(new StatTile("Upkeep a year", Format.Money(worth.Upkeep),
+                $"{FacilityMaintenance.Describe(club.Maintenance).Name} care, paid monthly; {StadiumFacilities.StaffNeeded(club).ToString("N0", inv)} staff"));
+            Tiles.Add(new StatTile("Worth a season", Format.Money(worth.Net),
+                $"{Format.Money(worth.Income)} more income, {Format.Money(worth.Savings)} saved, less upkeep"));
+
+            var sums = FacilityEffects.All(club);
+            var later = new List<string>();
+            foreach (var (channel, name) in Catalogue.Channels)
+            {
+                if (!sums.TryGetValue(channel, out double amount) || Math.Abs(amount) < 1e-9) continue;
+                if (FacilityEffects.Live.Contains(channel)) Effects.Add(new FactRow(name, Explain(channel, amount)));
+                else later.Add($"{name} {Points(amount)}");
+            }
+            Later = later.Count == 0 ? "" : $"Also built up for later updates: {string.Join(" · ", later)}.";
+        }
+        else
+        {
+            Drawing = null;
+            _drawn = null;
+            Later = "";
+            DescribeTraining(world, id);
+        }
         Tiles.Add(new StatTile("Being built", building.Count == 0 ? "None" : building.Count.ToString(inv),
             building.Count == 0 ? "Pick a facility to build its next level" : $"Next ready {Format.ShortDate(building.Min(p => p.End))}"));
-
-        Effects.Clear();
-        var sums = FacilityEffects.All(club);
-        var later = new List<string>();
-        foreach (var (channel, name) in Catalogue.Channels)
-        {
-            if (!sums.TryGetValue(channel, out double amount) || Math.Abs(amount) < 1e-9) continue;
-            if (FacilityEffects.Live.Contains(channel)) Effects.Add(new FactRow(name, Explain(channel, amount)));
-            else later.Add($"{name} {Points(amount)}");
-        }
-        Later = later.Count == 0 ? "" : $"Also built up for later updates: {string.Join(" · ", later)}.";
 
         CareLevel = CareLevels.First(c => c.Value == (int)club.Maintenance);
         Delegated = club.MaintenanceDelegated;
@@ -188,7 +225,7 @@ public sealed partial class FacilitiesViewModel(ShellViewModel shell) : ActionPa
         string only = Category(SelectedSubTab);
         FacilityRow? keep = null, first = null;
         var pins = new List<GroundPin>();
-        foreach (var (key, name) in Catalogue.Categories)
+        foreach (var (key, name) in Categories)
         {
             if (only.Length > 0 && key != only) continue;
             var rows = new List<FacilityRow>();
@@ -208,7 +245,7 @@ public sealed partial class FacilitiesViewModel(ShellViewModel shell) : ActionPa
                     mine is null ? "" : $"{mine.Condition:0%}", status, kind)
                 { Pick = new RelayCommand(() => Selected = Find(facilityKey)) };
                 rows.Add(row);
-                if (level > 0)
+                if (level > 0 && kind == FacilityPage.Stadium)
                     pins.Add(new GroundPin(def.Key, def.Name, level, $"{def.Name}: level {level}, {def.Level(level).Name}", () => Selected = Find(facilityKey)));
                 first ??= row;
                 if (def.Key == _key) keep = row;
@@ -219,6 +256,36 @@ public sealed partial class FacilitiesViewModel(ShellViewModel shell) : ActionPa
         Pins = pins;
         Selected = keep ?? first;
         Describe();
+    }
+
+    /// <summary>The Training centre's tiles and what it does for the players, against a typical club.</summary>
+    void DescribeTraining(World world, ClubId id)
+    {
+        var club = world.Club(id);
+        int players = TrainingCentre.Players(world, id), room = TrainingCentre.Capacity(club);
+        double development = TrainingCentre.DevelopmentFactor(world, id), injuries = TrainingCentre.InjuryRisk(world, id),
+               layoffs = TrainingCentre.RecoveryFactor(world, id);
+        Tiles.Add(new StatTile("Training rating", $"{TrainingCentre.Rating(world, id)} / 100", "How far along the facilities are"));
+        Tiles.Add(new StatTile("Players training", $"{players} of {room}",
+            players > room ? $"Crowded: development gets {TrainingCentre.Room(world, id):0%} of the facilities' effect" : "Room for the whole squad"));
+        Tiles.Add(new StatTile("Development", TrainingCentre.Change(development), "Against a typical second-division club"));
+        Effects.Add(new FactRow("Player development", $"{TrainingCentre.Change(development)} against a typical club: young players reach their potential sooner"));
+        Effects.Add(new FactRow("Injuries", $"{TrainingCentre.Change(injuries)} chance of injury in a match"));
+        Effects.Add(new FactRow("Recovery", $"{TrainingCentre.Change(layoffs)} on the time an injury keeps a player out"));
+        var missing = new List<string>();
+        foreach (var spec in new[] { TrainingCentre.Development, TrainingCentre.Recovery })
+            if (!ChannelCurve.Staffed(world, id, spec)) missing.Add(spec.Department);
+        if (missing.Count > 0)
+        {
+            Note = $"Nobody is in charge as {string.Join(" or ", missing)}: the facilities they run give {ChannelCurve.Unstaffed:0%} of their effect until you hire one on the Staff page.";
+            NoteKind = "warn";
+        }
+        else if (players > room)
+        {
+            Note = $"The squad has {players} players and the training pitches take {room}. More pitches, or a smaller squad, let everyone train properly.";
+            NoteKind = "warn";
+        }
+        else Note = "Each effect only shifts the odds: better facilities make good outcomes likelier, never certain.";
     }
 
     FacilityRow? Find(string key) => Groups.SelectMany(g => g.Rows).FirstOrDefault(r => r.Key == key);
@@ -240,7 +307,7 @@ public sealed partial class FacilitiesViewModel(ShellViewModel shell) : ActionPa
         About = def.About;
         int level = row.Level;
         var mine = club.Facilities.FirstOrDefault(f => f.Key == def.Key);
-        Now = level == 0 ? "The ground doesn't have one yet."
+        Now = level == 0 ? "The club doesn't have one yet."
             : $"Level {level} of {def.MaxLevel}: {def.Level(level).Name}. Condition {mine?.Condition ?? 1:0%}" +
               (mine?.Built is { } built ? $", finished {Format.ShortDate(built)}." : ".");
         NowGives = level == 0 ? "" : Gives(def.Level(level), null);
@@ -335,6 +402,7 @@ public sealed partial class FacilitiesViewModel(ShellViewModel shell) : ActionPa
         "commercial.retail" => $"{Points(v)}% retail income",
         "media.income" => $"{Points(v)}% on the broadcast part of the TV money",
         "costs.operating" => $"{Points(v)}% running costs",
+        "training.development" or "training.injury" or "medical.recovery" => $"{Points(v)} towards the training centre (see that page)",
         _ => Points(v),
     };
 

@@ -157,7 +157,7 @@ public static class SquadLifecycle
     /// <summary>Weekly development: young players grow toward potential; veterans decline.</summary>
     public static void Develop(World world)
     {
-        var coach = world.Clubs.Select(c => Staffing.TrainingMultiplier(world, c.Id)).ToArray();
+        var coach = world.Clubs.Select(c => Staffing.TrainingMultiplier(world, c.Id) * TrainingCentre.DevelopmentFactor(world, c.Id)).ToArray();
         foreach (var p in world.Players)
         {
             if (p is null || p.Retired) continue;

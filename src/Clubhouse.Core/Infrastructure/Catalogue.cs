@@ -36,7 +36,8 @@ public sealed record FacilityLevel(string Name, long Cost, int Days, long Upkeep
 }
 
 /// <summary>
-/// A stadium facility that can be built and upgraded level by level, in one of the <see cref="Catalogue.Categories"/>.
+/// A facility that can be built and upgraded level by level: at the stadium (one of the <see cref="Catalogue.Categories"/>)
+/// or at the training centre (<see cref="Catalogue.TrainingCategories"/>).
 /// </summary>
 /// <param name="Start">The level a ground starts with in each division, top division first (the last entry serves any lower).</param>
 public sealed record FacilityDef(string Key, string Name, string Category, string About, IReadOnlyList<int> Start, IReadOnlyList<FacilityLevel> Levels)
@@ -102,6 +103,13 @@ public sealed class Catalogue
         ("safety", "Security and safety"), ("supporters", "Supporter facilities"), ("corporate", "Corporate and commercial"),
         ("sustainability", "Sustainability"),
     ];
+
+    /// <summary>The training centre's facility categories, as the Training centre page lists them.</summary>
+    public static readonly IReadOnlyList<(string Key, string Name)> TrainingCategories =
+        [("training", "Training facilities"), ("medical", "Fitness and medical")];
+
+    /// <summary>Every facility category: the stadium's and the training centre's.</summary>
+    public static IEnumerable<(string Key, string Name)> AllCategories => Categories.Concat(TrainingCategories);
 
     /// <summary>
     /// The modifier channels facilities feed, and what each means in words. Each system reads its own channel; ten of a
@@ -218,7 +226,7 @@ public sealed class Catalogue
 
     void CheckFacilities(List<string> problems)
     {
-        var categories = Categories.Select(c => c.Key).ToHashSet();
+        var categories = AllCategories.Select(c => c.Key).ToHashSet();
         var channels = Channels.Select(c => c.Key).ToHashSet();
         var byKey = Facilities.GroupBy(f => f.Key).ToDictionary(g => g.Key, g => g.First());
         foreach (var dup in Facilities.GroupBy(f => f.Key).Where(g => g.Count() > 1))
@@ -229,7 +237,7 @@ public sealed class Catalogue
         {
             if (string.IsNullOrWhiteSpace(f.Key) || string.IsNullOrWhiteSpace(f.Name) || string.IsNullOrWhiteSpace(f.About))
                 problems.Add("A facility has no key, name or description.");
-            if (!categories.Contains(f.Category)) problems.Add($"Facility '{f.Key}' is in category '{f.Category}', which isn't one of the seven.");
+            if (!categories.Contains(f.Category)) problems.Add($"Facility '{f.Key}' is in category '{f.Category}', which isn't a facility category.");
             if (f.Levels is null || f.Levels.Count == 0) { problems.Add($"Facility '{f.Key}' has no levels."); continue; }
             if (f.Start is null || f.Start.Count == 0) problems.Add($"Facility '{f.Key}' has no starting levels.");
             else if (f.Start.Any(l => l < 0 || l > f.Levels.Count)) problems.Add($"Facility '{f.Key}' starts at a level it doesn't have.");

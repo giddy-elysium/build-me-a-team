@@ -1,5 +1,5 @@
 {
-  "version": 4,
+  "version": 5,
   "aliases": {},
   "standSections": [
     {
@@ -6927,6 +6927,1106 @@
             {
               "channel": "costs.operating",
               "amount": -0.03
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "key": "training-pitches",
+      "name": "Training pitches",
+      "category": "training",
+      "about": "Somewhere to train: a park pitch booked by the hour at first, then the club's own pitches, floodlit and kept as well as the match pitch. More pitches let more players train at once.",
+      "start": [
+        8,
+        6,
+        3,
+        2
+      ],
+      "levels": [
+        {
+          "name": "The club's own pitch",
+          "cost": 30000,
+          "days": 30,
+          "upkeep": 2500,
+          "staff": 1,
+          "lifespan": 20,
+          "capacity": 16,
+          "effects": [
+            {
+              "channel": "training.development",
+              "amount": 0.0284
+            }
+          ]
+        },
+        {
+          "name": "Two pitches",
+          "cost": 46000,
+          "days": 38,
+          "upkeep": 5500,
+          "staff": 2,
+          "lifespan": 20,
+          "capacity": 20,
+          "effects": [
+            {
+              "channel": "training.development",
+              "amount": 0.0525
+            }
+          ]
+        },
+        {
+          "name": "Two pitches and a goalkeepers' area",
+          "cost": 72000,
+          "days": 45,
+          "upkeep": 10000,
+          "staff": 3,
+          "lifespan": 20,
+          "capacity": 22,
+          "effects": [
+            {
+              "channel": "training.development",
+              "amount": 0.0729
+            }
+          ]
+        },
+        {
+          "name": "Three pitches",
+          "cost": 112000,
+          "days": 52,
+          "upkeep": 18000,
+          "staff": 4,
+          "lifespan": 20,
+          "capacity": 26,
+          "effects": [
+            {
+              "channel": "training.development",
+              "amount": 0.09
+            }
+          ]
+        },
+        {
+          "name": "Three pitches, one floodlit",
+          "cost": 173000,
+          "days": 60,
+          "upkeep": 30000,
+          "staff": 4,
+          "lifespan": 20,
+          "capacity": 28,
+          "effects": [
+            {
+              "channel": "training.development",
+              "amount": 0.1045
+            }
+          ]
+        },
+        {
+          "name": "Four pitches",
+          "cost": 268000,
+          "days": 68,
+          "upkeep": 48000,
+          "staff": 5,
+          "lifespan": 20,
+          "capacity": 32,
+          "effects": [
+            {
+              "channel": "training.development",
+              "amount": 0.1168
+            }
+          ]
+        },
+        {
+          "name": "Four pitches and an all-weather one",
+          "cost": 416000,
+          "days": 75,
+          "upkeep": 79000,
+          "staff": 6,
+          "lifespan": 20,
+          "capacity": 36,
+          "effects": [
+            {
+              "channel": "training.development",
+              "amount": 0.1273
+            }
+          ]
+        },
+        {
+          "name": "Five pitches",
+          "cost": 645000,
+          "days": 82,
+          "upkeep": 123000,
+          "staff": 7,
+          "lifespan": 20,
+          "capacity": 40,
+          "effects": [
+            {
+              "channel": "training.development",
+              "amount": 0.1362
+            }
+          ]
+        },
+        {
+          "name": "Six pitches and an indoor pitch",
+          "cost": 999000,
+          "days": 90,
+          "upkeep": 190000,
+          "staff": 8,
+          "lifespan": 20,
+          "capacity": 46,
+          "effects": [
+            {
+              "channel": "training.development",
+              "amount": 0.1437
+            }
+          ]
+        },
+        {
+          "name": "Eight pitches and an indoor hall",
+          "cost": 1549000,
+          "days": 98,
+          "upkeep": 294000,
+          "staff": 8,
+          "lifespan": 20,
+          "capacity": 54,
+          "effects": [
+            {
+              "channel": "training.development",
+              "amount": 0.15
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "key": "coaching-rooms",
+      "name": "Coaching and analysis",
+      "category": "training",
+      "about": "Rooms to plan and review training: a whiteboard in the changing room, then video analysis, then a full performance-analysis suite.",
+      "start": [
+        8,
+        5,
+        2,
+        1
+      ],
+      "levels": [
+        {
+          "name": "A whiteboard",
+          "cost": 15000,
+          "days": 20,
+          "upkeep": 1000,
+          "staff": 1,
+          "lifespan": 15,
+          "effects": [
+            {
+              "channel": "training.development",
+              "amount": 0.0227
+            }
+          ]
+        },
+        {
+          "name": "A meeting room",
+          "cost": 23000,
+          "days": 25,
+          "upkeep": 2500,
+          "staff": 2,
+          "lifespan": 15,
+          "effects": [
+            {
+              "channel": "training.development",
+              "amount": 0.042
+            }
+          ]
+        },
+        {
+          "name": "Video on a laptop",
+          "cost": 36000,
+          "days": 30,
+          "upkeep": 5000,
+          "staff": 2,
+          "lifespan": 15,
+          "effects": [
+            {
+              "channel": "training.development",
+              "amount": 0.0583
+            }
+          ]
+        },
+        {
+          "name": "A video room",
+          "cost": 56000,
+          "days": 35,
+          "upkeep": 9000,
+          "staff": 3,
+          "lifespan": 15,
+          "effects": [
+            {
+              "channel": "training.development",
+              "amount": 0.072
+            }
+          ]
+        },
+        {
+          "name": "Match-analysis software",
+          "cost": 87000,
+          "days": 40,
+          "upkeep": 15000,
+          "staff": 3,
+          "lifespan": 15,
+          "effects": [
+            {
+              "channel": "training.development",
+              "amount": 0.0836
+            }
+          ]
+        },
+        {
+          "name": "An analysts' office",
+          "cost": 134000,
+          "days": 45,
+          "upkeep": 24000,
+          "staff": 4,
+          "lifespan": 15,
+          "effects": [
+            {
+              "channel": "training.development",
+              "amount": 0.0935
+            }
+          ]
+        },
+        {
+          "name": "Tracking data",
+          "cost": 208000,
+          "days": 50,
+          "upkeep": 40000,
+          "staff": 5,
+          "lifespan": 15,
+          "effects": [
+            {
+              "channel": "training.development",
+              "amount": 0.1019
+            }
+          ]
+        },
+        {
+          "name": "A performance-analysis suite",
+          "cost": 322000,
+          "days": 55,
+          "upkeep": 61000,
+          "staff": 5,
+          "lifespan": 15,
+          "effects": [
+            {
+              "channel": "training.development",
+              "amount": 0.109
+            }
+          ]
+        },
+        {
+          "name": "A data team's room",
+          "cost": 500000,
+          "days": 60,
+          "upkeep": 95000,
+          "staff": 6,
+          "lifespan": 15,
+          "effects": [
+            {
+              "channel": "training.development",
+              "amount": 0.115
+            }
+          ]
+        },
+        {
+          "name": "A performance lab",
+          "cost": 775000,
+          "days": 65,
+          "upkeep": 147000,
+          "staff": 6,
+          "lifespan": 15,
+          "effects": [
+            {
+              "channel": "training.development",
+              "amount": 0.12
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "key": "player-hub",
+      "name": "Players' building",
+      "category": "training",
+      "about": "Somewhere to change, eat and rest at the training ground: from a portable cabin to a building with a canteen, rest rooms and a lounge.",
+      "start": [
+        8,
+        6,
+        3,
+        1
+      ],
+      "levels": [
+        {
+          "name": "A portable cabin",
+          "cost": 25000,
+          "days": 30,
+          "upkeep": 2000,
+          "staff": 1,
+          "lifespan": 25,
+          "effects": [
+            {
+              "channel": "training.development",
+              "amount": 0.0076
+            },
+            {
+              "channel": "training.injury",
+              "amount": -0.0038
+            }
+          ]
+        },
+        {
+          "name": "Two portable cabins",
+          "cost": 39000,
+          "days": 38,
+          "upkeep": 4500,
+          "staff": 1,
+          "lifespan": 25,
+          "effects": [
+            {
+              "channel": "training.development",
+              "amount": 0.014
+            },
+            {
+              "channel": "training.injury",
+              "amount": -0.007
+            }
+          ]
+        },
+        {
+          "name": "A changing block",
+          "cost": 60000,
+          "days": 45,
+          "upkeep": 8500,
+          "staff": 2,
+          "lifespan": 25,
+          "effects": [
+            {
+              "channel": "training.development",
+              "amount": 0.0194
+            },
+            {
+              "channel": "training.injury",
+              "amount": -0.0097
+            }
+          ]
+        },
+        {
+          "name": "A changing block and kitchen",
+          "cost": 93000,
+          "days": 52,
+          "upkeep": 15000,
+          "staff": 2,
+          "lifespan": 25,
+          "effects": [
+            {
+              "channel": "training.development",
+              "amount": 0.024
+            },
+            {
+              "channel": "training.injury",
+              "amount": -0.012
+            }
+          ]
+        },
+        {
+          "name": "A clubhouse",
+          "cost": 144000,
+          "days": 60,
+          "upkeep": 25000,
+          "staff": 3,
+          "lifespan": 25,
+          "effects": [
+            {
+              "channel": "training.development",
+              "amount": 0.0279
+            },
+            {
+              "channel": "training.injury",
+              "amount": -0.0139
+            }
+          ]
+        },
+        {
+          "name": "A clubhouse with a canteen",
+          "cost": 224000,
+          "days": 68,
+          "upkeep": 40000,
+          "staff": 3,
+          "lifespan": 25,
+          "effects": [
+            {
+              "channel": "training.development",
+              "amount": 0.0312
+            },
+            {
+              "channel": "training.injury",
+              "amount": -0.0156
+            }
+          ]
+        },
+        {
+          "name": "A players' building",
+          "cost": 347000,
+          "days": 75,
+          "upkeep": 66000,
+          "staff": 4,
+          "lifespan": 25,
+          "effects": [
+            {
+              "channel": "training.development",
+              "amount": 0.034
+            },
+            {
+              "channel": "training.injury",
+              "amount": -0.017
+            }
+          ]
+        },
+        {
+          "name": "A players' building with rest rooms",
+          "cost": 537000,
+          "days": 82,
+          "upkeep": 102000,
+          "staff": 4,
+          "lifespan": 25,
+          "effects": [
+            {
+              "channel": "training.development",
+              "amount": 0.0363
+            },
+            {
+              "channel": "training.injury",
+              "amount": -0.0182
+            }
+          ]
+        },
+        {
+          "name": "A players' building with a chef",
+          "cost": 833000,
+          "days": 90,
+          "upkeep": 158000,
+          "staff": 5,
+          "lifespan": 25,
+          "effects": [
+            {
+              "channel": "training.development",
+              "amount": 0.0383
+            },
+            {
+              "channel": "training.injury",
+              "amount": -0.0192
+            }
+          ]
+        },
+        {
+          "name": "A players' building with a nutrition kitchen",
+          "cost": 1291000,
+          "days": 98,
+          "upkeep": 245000,
+          "staff": 5,
+          "lifespan": 25,
+          "effects": [
+            {
+              "channel": "training.development",
+              "amount": 0.04
+            },
+            {
+              "channel": "training.injury",
+              "amount": -0.02
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "key": "gym",
+      "name": "Gym and conditioning",
+      "category": "medical",
+      "about": "Weights, bikes and conditioning: a few dumbbells first, then a full gym run by strength and conditioning coaches.",
+      "start": [
+        8,
+        6,
+        3,
+        1
+      ],
+      "levels": [
+        {
+          "name": "A few dumbbells",
+          "cost": 15000,
+          "days": 20,
+          "upkeep": 1000,
+          "staff": 1,
+          "lifespan": 12,
+          "effects": [
+            {
+              "channel": "training.development",
+              "amount": 0.0095
+            },
+            {
+              "channel": "training.injury",
+              "amount": -0.0113
+            }
+          ]
+        },
+        {
+          "name": "A weights corner",
+          "cost": 23000,
+          "days": 25,
+          "upkeep": 2500,
+          "staff": 1,
+          "lifespan": 12,
+          "effects": [
+            {
+              "channel": "training.development",
+              "amount": 0.0175
+            },
+            {
+              "channel": "training.injury",
+              "amount": -0.021
+            }
+          ]
+        },
+        {
+          "name": "A small gym",
+          "cost": 36000,
+          "days": 30,
+          "upkeep": 5000,
+          "staff": 2,
+          "lifespan": 12,
+          "effects": [
+            {
+              "channel": "training.development",
+              "amount": 0.0243
+            },
+            {
+              "channel": "training.injury",
+              "amount": -0.0292
+            }
+          ]
+        },
+        {
+          "name": "A gym",
+          "cost": 56000,
+          "days": 35,
+          "upkeep": 9000,
+          "staff": 2,
+          "lifespan": 12,
+          "effects": [
+            {
+              "channel": "training.development",
+              "amount": 0.03
+            },
+            {
+              "channel": "training.injury",
+              "amount": -0.036
+            }
+          ]
+        },
+        {
+          "name": "A gym and spin bikes",
+          "cost": 87000,
+          "days": 40,
+          "upkeep": 15000,
+          "staff": 3,
+          "lifespan": 12,
+          "effects": [
+            {
+              "channel": "training.development",
+              "amount": 0.0348
+            },
+            {
+              "channel": "training.injury",
+              "amount": -0.0418
+            }
+          ]
+        },
+        {
+          "name": "A strength and conditioning room",
+          "cost": 134000,
+          "days": 45,
+          "upkeep": 24000,
+          "staff": 3,
+          "lifespan": 12,
+          "effects": [
+            {
+              "channel": "training.development",
+              "amount": 0.039
+            },
+            {
+              "channel": "training.injury",
+              "amount": -0.0467
+            }
+          ]
+        },
+        {
+          "name": "A conditioning centre",
+          "cost": 208000,
+          "days": 50,
+          "upkeep": 40000,
+          "staff": 4,
+          "lifespan": 12,
+          "effects": [
+            {
+              "channel": "training.development",
+              "amount": 0.0425
+            },
+            {
+              "channel": "training.injury",
+              "amount": -0.0509
+            }
+          ]
+        },
+        {
+          "name": "A conditioning centre with a running track",
+          "cost": 322000,
+          "days": 55,
+          "upkeep": 61000,
+          "staff": 4,
+          "lifespan": 12,
+          "effects": [
+            {
+              "channel": "training.development",
+              "amount": 0.0454
+            },
+            {
+              "channel": "training.injury",
+              "amount": -0.0545
+            }
+          ]
+        },
+        {
+          "name": "A high-performance gym",
+          "cost": 500000,
+          "days": 60,
+          "upkeep": 95000,
+          "staff": 5,
+          "lifespan": 12,
+          "effects": [
+            {
+              "channel": "training.development",
+              "amount": 0.0479
+            },
+            {
+              "channel": "training.injury",
+              "amount": -0.0575
+            }
+          ]
+        },
+        {
+          "name": "A high-performance centre",
+          "cost": 775000,
+          "days": 65,
+          "upkeep": 147000,
+          "staff": 5,
+          "lifespan": 12,
+          "effects": [
+            {
+              "channel": "training.development",
+              "amount": 0.05
+            },
+            {
+              "channel": "training.injury",
+              "amount": -0.06
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "key": "training-medical",
+      "name": "Training-ground medical",
+      "category": "medical",
+      "about": "Treatment where the players train: a physio's bag, then treatment rooms, a scanner and a rehabilitation unit.",
+      "start": [
+        8,
+        6,
+        3,
+        1
+      ],
+      "levels": [
+        {
+          "name": "A physio's bag",
+          "cost": 20000,
+          "days": 25,
+          "upkeep": 1500,
+          "staff": 1,
+          "lifespan": 20,
+          "effects": [
+            {
+              "channel": "medical.recovery",
+              "amount": 0.0284
+            },
+            {
+              "channel": "training.injury",
+              "amount": -0.0057
+            }
+          ]
+        },
+        {
+          "name": "A treatment table",
+          "cost": 31000,
+          "days": 31,
+          "upkeep": 3500,
+          "staff": 2,
+          "lifespan": 20,
+          "effects": [
+            {
+              "channel": "medical.recovery",
+              "amount": 0.0525
+            },
+            {
+              "channel": "training.injury",
+              "amount": -0.0105
+            }
+          ]
+        },
+        {
+          "name": "A treatment room",
+          "cost": 48000,
+          "days": 38,
+          "upkeep": 6500,
+          "staff": 2,
+          "lifespan": 20,
+          "effects": [
+            {
+              "channel": "medical.recovery",
+              "amount": 0.0729
+            },
+            {
+              "channel": "training.injury",
+              "amount": -0.0146
+            }
+          ]
+        },
+        {
+          "name": "Two treatment rooms",
+          "cost": 74000,
+          "days": 44,
+          "upkeep": 12000,
+          "staff": 3,
+          "lifespan": 20,
+          "effects": [
+            {
+              "channel": "medical.recovery",
+              "amount": 0.09
+            },
+            {
+              "channel": "training.injury",
+              "amount": -0.018
+            }
+          ]
+        },
+        {
+          "name": "A physio unit",
+          "cost": 115000,
+          "days": 50,
+          "upkeep": 20000,
+          "staff": 3,
+          "lifespan": 20,
+          "effects": [
+            {
+              "channel": "medical.recovery",
+              "amount": 0.1045
+            },
+            {
+              "channel": "training.injury",
+              "amount": -0.0209
+            }
+          ]
+        },
+        {
+          "name": "A physio unit and rehab gym",
+          "cost": 179000,
+          "days": 56,
+          "upkeep": 32000,
+          "staff": 4,
+          "lifespan": 20,
+          "effects": [
+            {
+              "channel": "medical.recovery",
+              "amount": 0.1168
+            },
+            {
+              "channel": "training.injury",
+              "amount": -0.0234
+            }
+          ]
+        },
+        {
+          "name": "A rehabilitation unit",
+          "cost": 277000,
+          "days": 62,
+          "upkeep": 53000,
+          "staff": 5,
+          "lifespan": 20,
+          "effects": [
+            {
+              "channel": "medical.recovery",
+              "amount": 0.1273
+            },
+            {
+              "channel": "training.injury",
+              "amount": -0.0255
+            }
+          ]
+        },
+        {
+          "name": "A scanner on site",
+          "cost": 430000,
+          "days": 69,
+          "upkeep": 82000,
+          "staff": 5,
+          "lifespan": 20,
+          "effects": [
+            {
+              "channel": "medical.recovery",
+              "amount": 0.1362
+            },
+            {
+              "channel": "training.injury",
+              "amount": -0.0272
+            }
+          ]
+        },
+        {
+          "name": "A medical wing",
+          "cost": 666000,
+          "days": 75,
+          "upkeep": 127000,
+          "staff": 6,
+          "lifespan": 20,
+          "effects": [
+            {
+              "channel": "medical.recovery",
+              "amount": 0.1437
+            },
+            {
+              "channel": "training.injury",
+              "amount": -0.0287
+            }
+          ]
+        },
+        {
+          "name": "A medical and rehabilitation centre",
+          "cost": 1033000,
+          "days": 81,
+          "upkeep": 196000,
+          "staff": 6,
+          "lifespan": 20,
+          "effects": [
+            {
+              "channel": "medical.recovery",
+              "amount": 0.15
+            },
+            {
+              "channel": "training.injury",
+              "amount": -0.03
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "key": "sports-science",
+      "name": "Sports science",
+      "category": "medical",
+      "about": "Measuring the players to train them right and spot injuries coming: heart-rate monitors, then GPS vests, then a sports science department.",
+      "start": [
+        7,
+        4,
+        1,
+        0
+      ],
+      "levels": [
+        {
+          "name": "Heart-rate monitors",
+          "cost": 20000,
+          "days": 20,
+          "upkeep": 1500,
+          "staff": 1,
+          "lifespan": 10,
+          "requires": [
+            {
+              "key": "gym",
+              "level": 2
+            }
+          ],
+          "effects": [
+            {
+              "channel": "training.injury",
+              "amount": -0.0151
+            },
+            {
+              "channel": "training.development",
+              "amount": 0.0076
+            }
+          ]
+        },
+        {
+          "name": "A sports scientist's desk",
+          "cost": 31000,
+          "days": 25,
+          "upkeep": 3500,
+          "staff": 1,
+          "lifespan": 10,
+          "effects": [
+            {
+              "channel": "training.injury",
+              "amount": -0.028
+            },
+            {
+              "channel": "training.development",
+              "amount": 0.014
+            }
+          ]
+        },
+        {
+          "name": "Fitness testing",
+          "cost": 48000,
+          "days": 30,
+          "upkeep": 6500,
+          "staff": 2,
+          "lifespan": 10,
+          "effects": [
+            {
+              "channel": "training.injury",
+              "amount": -0.0389
+            },
+            {
+              "channel": "training.development",
+              "amount": 0.0194
+            }
+          ]
+        },
+        {
+          "name": "GPS vests",
+          "cost": 74000,
+          "days": 35,
+          "upkeep": 12000,
+          "staff": 2,
+          "lifespan": 10,
+          "effects": [
+            {
+              "channel": "training.injury",
+              "amount": -0.048
+            },
+            {
+              "channel": "training.development",
+              "amount": 0.024
+            }
+          ]
+        },
+        {
+          "name": "Load monitoring",
+          "cost": 115000,
+          "days": 40,
+          "upkeep": 20000,
+          "staff": 3,
+          "lifespan": 10,
+          "effects": [
+            {
+              "channel": "training.injury",
+              "amount": -0.0558
+            },
+            {
+              "channel": "training.development",
+              "amount": 0.0279
+            }
+          ]
+        },
+        {
+          "name": "A sports science lab",
+          "cost": 179000,
+          "days": 45,
+          "upkeep": 32000,
+          "staff": 3,
+          "lifespan": 10,
+          "effects": [
+            {
+              "channel": "training.injury",
+              "amount": -0.0623
+            },
+            {
+              "channel": "training.development",
+              "amount": 0.0312
+            }
+          ]
+        },
+        {
+          "name": "A sleep and nutrition programme",
+          "cost": 277000,
+          "days": 50,
+          "upkeep": 53000,
+          "staff": 4,
+          "lifespan": 10,
+          "effects": [
+            {
+              "channel": "training.injury",
+              "amount": -0.0679
+            },
+            {
+              "channel": "training.development",
+              "amount": 0.034
+            }
+          ]
+        },
+        {
+          "name": "A sports science department",
+          "cost": 430000,
+          "days": 55,
+          "upkeep": 82000,
+          "staff": 4,
+          "lifespan": 10,
+          "effects": [
+            {
+              "channel": "training.injury",
+              "amount": -0.0726
+            },
+            {
+              "channel": "training.development",
+              "amount": 0.0363
+            }
+          ]
+        },
+        {
+          "name": "Injury prediction",
+          "cost": 666000,
+          "days": 60,
+          "upkeep": 127000,
+          "staff": 5,
+          "lifespan": 10,
+          "effects": [
+            {
+              "channel": "training.injury",
+              "amount": -0.0766
+            },
+            {
+              "channel": "training.development",
+              "amount": 0.0383
+            }
+          ]
+        },
+        {
+          "name": "A sports science centre",
+          "cost": 1033000,
+          "days": 65,
+          "upkeep": 196000,
+          "staff": 5,
+          "lifespan": 10,
+          "effects": [
+            {
+              "channel": "training.injury",
+              "amount": -0.08
+            },
+            {
+              "channel": "training.development",
+              "amount": 0.04
             }
           ]
         }
