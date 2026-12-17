@@ -40,6 +40,7 @@ namespace Clubhouse.Core.Sessions;
 [JsonDerivedType(typeof(SetMaintenance), "set-maintenance")]
 [JsonDerivedType(typeof(BuyLand), "buy-land")]
 [JsonDerivedType(typeof(BuildOnEstate), "build-on-estate")]
+[JsonDerivedType(typeof(BuildTrainingGround), "build-training-ground")]
 [JsonDerivedType(typeof(Demolish), "demolish")]
 [JsonDerivedType(typeof(MarkRead), "mark-read")]
 [JsonDerivedType(typeof(RenewContract), "renew")]
@@ -234,6 +235,13 @@ public sealed record BuyLand(int Parcel, long Offer) : GameCommand
 {
     internal override CommandResult Run(GameSession s)
         => s.World.Career?.Club is { } club ? Clubhouse.Core.Estate.LandDeals.Offer(s.World, club, Parcel, Offer) : NoClub();
+}
+
+/// <summary>Buy land for a training ground of the club's own, and build it.</summary>
+public sealed record BuildTrainingGround : GameCommand
+{
+    internal override CommandResult Run(GameSession s)
+        => s.World.Career?.Club is { } club ? Clubhouse.Core.Clubs.TrainingGround.Build(s.World, club) : NoClub();
 }
 
 /// <summary>Put up a building on the club's land, with its top-left corner on a square, turned or not.</summary>

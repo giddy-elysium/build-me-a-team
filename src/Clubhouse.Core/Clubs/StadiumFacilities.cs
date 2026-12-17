@@ -38,6 +38,8 @@ public static class StadiumFacilities
                 ? $"Being refurbished, ready on {p.End:d MMM yyyy}."
                 : $"Level {p.FacilityLevel} is being built, ready on {p.End:d MMM yyyy}.");
         if (level >= def.MaxLevel) return (null, $"Already at the top level: {def.Level(def.MaxLevel).Name.ToLowerInvariant()}.");
+        if (def.SiteLimit > 0 && level + 1 > def.SiteLimit && club.TrainingGround is null)
+            return (null, $"Level {level + 1} needs a training ground of the club's own: there isn't room for more at the stadium.");
         var next = def.Level(level + 1);
         foreach (var n in next.Needs)
             if (LevelOf(club, n.Key) < n.Level)
@@ -96,7 +98,8 @@ public static class StadiumFacilities
         => p.Work == StadiumWork.Facility && p.Facility is { } key && Catalogue.Current.Find(key) is { } def && p.FacilityLevel >= 1 && p.FacilityLevel <= def.MaxLevel
             ? p.Section == FacilityMaintenance.Refurbishment ? $"refurbishing the {def.Name.ToLowerInvariant()}" : Describe(def, p.FacilityLevel)
             : p.Work == StadiumWork.Facility ? "a facility"
-            : p.Work == StadiumWork.Building ? Estate.EstateBuildings.Describe(p) : null;
+            : p.Work == StadiumWork.Building ? Estate.EstateBuildings.Describe(p)
+            : p.Work == StadiumWork.TrainingGround ? TrainingGround.Description : null;
 
     /// <summary>Daily, from <see cref="Stadium.Daily"/>: a facility project whose end date has come is finished.</summary>
     internal static void Finish(World world, FacilityProject p)

@@ -119,6 +119,16 @@
           </StackPanel>
         </Border>
 
+        <!-- Where the club trains: at the stadium, or a training ground of its own -->
+        <Border Classes="card" IsVisible="{Binding SiteText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+          <StackPanel Spacing="8">
+            <TextBlock Classes="card-title" Text="Training ground" />
+            <Border Classes="note" c:Kind.Class="{Binding SiteKind}"><TextBlock Text="{Binding SiteText}" TextWrapping="Wrap" /></Border>
+            <Button Name="BuildSite" Classes="primary sm" Content="{Binding SiteLabel}" Command="{Binding BuildSiteCommand}"
+                    IsVisible="{Binding CanBuildSite}" HorizontalAlignment="Left" />
+          </StackPanel>
+        </Border>
+
         <!-- How well the facilities are looked after, and whether the operations team repairs them -->
         <Border Classes="card" IsVisible="{Binding Empty, Converter={x:Static ObjectConverters.IsNull}}">
           <StackPanel Spacing="8">

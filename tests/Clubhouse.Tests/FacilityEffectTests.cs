@@ -44,7 +44,7 @@ public sealed class FacilityEffectTests
         Assert.Equal(demand, FacilityEffects.Of(club, "attendance.demand"), 9);
         Assert.Equal(1 + demand, FacilityEffects.DemandFactor(club), 9);
         Assert.Equal((long)Math.Round(1_000_000 * FacilityEffects.MatchdayShare * Amount("catering", 10, "commercial.matchday")), FacilityEffects.MatchdaySpending(club, 1_000_000));
-        Assert.Equal(StadiumFacilities.UpkeepPerYear(club) / 12, FacilityEffects.MonthlyUpkeep(club));
+        Assert.Equal((StadiumFacilities.UpkeepPerYear(club) + TrainingGround.Upkeep(club) + Clubhouse.Core.Estate.EstateBuildings.UpkeepPerYear(club)) / 12, FacilityEffects.MonthlyUpkeep(club));
     }
 
     [Fact(DisplayName = "2b The supporters' bar and public address lift the atmosphere; the home dressing room lifts the home edge")]
@@ -131,7 +131,7 @@ public sealed class FacilityEffectTests
         var worth = FacilityEffects.Season(club, comp);
         Assert.True(worth.Income > 0);
         Assert.True(worth.Savings > 0);
-        Assert.Equal(StadiumFacilities.UpkeepPerYear(club), worth.Upkeep);
+        Assert.Equal(FacilityEffects.UpkeepPerYear(club), worth.Upkeep);
         Assert.Equal(worth.Income + worth.Savings - worth.Upkeep, worth.Net);
         Assert.Equal(count, club.Facilities.Count);   // the club's own facilities are untouched
 

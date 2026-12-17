@@ -273,9 +273,10 @@ public sealed partial class StadiumViewModel(ShellViewModel shell) : ActionPage(
 
         foreach (var p in world.Projects.Where(p => p.Club == id).Reverse())
             Projects.Add(new ProjectRow(p.Work == StadiumWork.Facility ? "Facilities" : p.Work == StadiumWork.Building ? "Estate"
+                : p.Work == StadiumWork.TrainingGround ? "Training ground"
                 : StadiumRules.IsGroundWide(p.Work) ? "The ground" : Names.Stand(p.Stand), p.Work switch
                 {
-                    StadiumWork.Facility or StadiumWork.Building => ProjectRow.Capital(Clubhouse.Core.Clubs.StadiumFacilities.Describe(p)!),
+                    StadiumWork.Facility or StadiumWork.Building or StadiumWork.TrainingGround => ProjectRow.Capital(Clubhouse.Core.Clubs.StadiumFacilities.Describe(p)!),
                     StadiumWork.Roof => "Roof",
                     StadiumWork.Floodlights => "Floodlights",
                     StadiumWork.Screen => "Video screen",

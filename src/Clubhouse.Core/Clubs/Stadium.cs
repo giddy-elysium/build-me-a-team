@@ -22,7 +22,7 @@ public static class Stadium
     public static bool IsGroundWide(StadiumWork work) => work is StadiumWork.Floodlights or StadiumWork.Exterior;
 
     /// <summary>Whether a project is work on the stands or the ground (one at a time) rather than on a facility.</summary>
-    public static bool IsGroundProject(FacilityProject p) => p.Work is not (StadiumWork.Facility or StadiumWork.Building);
+    public static bool IsGroundProject(FacilityProject p) => p.Work is not (StadiumWork.Facility or StadiumWork.Building or StadiumWork.TrainingGround);
 
     /// <summary>Whether a kind of work changes a stand's seating or roof, closing it while it's built.</summary>
     static bool IsStandWork(StadiumWork work) => work is StadiumWork.Expand or StadiumWork.Tier or StadiumWork.Roof or StadiumWork.Corner;
@@ -130,6 +130,8 @@ public static class Stadium
                 return (null, "Facilities are built from the Facilities page.");
             case StadiumWork.Building:
                 return (null, "Buildings go up on the club's land, from the Estate page.");
+            case StadiumWork.TrainingGround:
+                return (null, "A training ground is bought from the Training centre page.");
             default:
                 if (stand.IsCorner) return (null, "A corner is filled in, not expanded.");
                 return (Price(world, clubId, side, 0), null);
@@ -322,6 +324,7 @@ public static class Stadium
         StadiumWork.Exterior => "a new exterior",
         StadiumWork.Facility => "work on a facility",
         StadiumWork.Building => "a building on the estate",
+        StadiumWork.TrainingGround => TrainingGround.Description,
         _ when section != "seated" => $"{seats:N0} more seats ({Catalogue.Current.Section(section).Name.ToLowerInvariant()})",
         _ => $"{seats:N0} more seats",
     };
@@ -359,7 +362,7 @@ public static class Stadium
             case StadiumWork.Floodlights: club.Ground.Floodlights = Math.Min(MaxFloodlights, club.Ground.Floodlights + 1); return;
             case StadiumWork.Exterior: club.Ground.Exterior = Math.Min(MaxExterior, club.Ground.Exterior + 1); return;
             case StadiumWork.Screen: club.Ground.Screens |= 1 << (int)side; return;
-            case StadiumWork.Facility or StadiumWork.Building: return;
+            case StadiumWork.Facility or StadiumWork.Building or StadiumWork.TrainingGround: return;
         }
         var stand = StandOf(club, side);
         stand.Add(section, work == StadiumWork.Tier ? stand.Tiers + 1 : stand.Tiers, seats);
@@ -411,6 +414,11 @@ public static class Stadium
             if (p.Work == StadiumWork.Building)
             {
                 Estate.EstateBuildings.Finish(world, p);
+                continue;
+            }
+            if (p.Work == StadiumWork.TrainingGround)
+            {
+                TrainingGround.Finish(world, p);
                 continue;
             }
             var club = world.Club(p.Club);

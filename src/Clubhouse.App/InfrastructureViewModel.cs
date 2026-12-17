@@ -92,7 +92,7 @@ public sealed partial class InfrastructureViewModel(ShellViewModel shell) : Page
         var home = world.Fixtures.Where(f => f.Played && f.Home == id && f.SeasonYear == world.SeasonYear).ToList();
         var built = club.Stands.Where(s => s.IsBuilt).ToList();
         double condition = built.Count == 0 ? 0 : built.Sum(s => s.Condition * s.Capacity) / Math.Max(1, built.Sum(s => s.Capacity));
-        long upkeep = StadiumRules.MonthlyUpkeep(club) * 12 + Clubhouse.Core.Clubs.StadiumFacilities.UpkeepPerYear(club);
+        long upkeep = StadiumRules.MonthlyUpkeep(club) * 12 + Clubhouse.Core.Clubs.FacilityEffects.UpkeepPerYear(club);
         long gate = world.Finance.Where(t => t.Club == id && t.Category == FinanceCategory.GateReceipts && SeasonOf(t.Date) == world.SeasonYear).Sum(t => t.Amount);
         long building = world.Finance.Where(t => t.Club == id && t.Category == FinanceCategory.Construction && SeasonOf(t.Date) == world.SeasonYear).Sum(t => -t.Amount);
         var running = world.Projects.Where(p => p.Club == id && p.Status == ProjectStatus.InProgress).ToList();
@@ -110,7 +110,8 @@ public sealed partial class InfrastructureViewModel(ShellViewModel shell) : Page
             building == 0 ? "Nothing spent this season" : $"{Format.Money(building)} spent this season"));
 
         foreach (var p in running)
-            Projects.Add(new ProjectRow(p.Work == StadiumWork.Facility ? "Facilities" : p.Work == StadiumWork.Building ? "Estate" : Names.Stand(p.Stand),
+            Projects.Add(new ProjectRow(p.Work == StadiumWork.Facility ? "Facilities" : p.Work == StadiumWork.Building ? "Estate"
+                : p.Work == StadiumWork.TrainingGround ? "Training ground" : Names.Stand(p.Stand),
                 Clubhouse.Core.Clubs.StadiumFacilities.Describe(p) ?? StadiumRules.Describe(p.Work, p.AddedSeats, p.Section), Format.Money(p.Cost),
                 $"Ready {Format.ShortDate(p.End)}", "Under way", "info"));
 

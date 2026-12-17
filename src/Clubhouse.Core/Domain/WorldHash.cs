@@ -114,6 +114,7 @@ public static class WorldHash
         h.Add((int)c.Setting);
         h.Add(c.Land.Count);
         foreach (var l in c.Land) { h.Add(l.Parcel); h.Add(l.Price); h.Add(l.Bought.DayNumber); }
+        h.Add(c.TrainingGround?.DayNumber ?? -1);
         h.Add(c.Buildings.Count);
         foreach (var e in c.Buildings) { h.Add(e.Key); h.Add(e.X); h.Add(e.Y); h.Add(e.Turned); h.Add(e.Built.DayNumber); h.Add(e.Condition); }
         h.Add(c.LandTalks.Count);

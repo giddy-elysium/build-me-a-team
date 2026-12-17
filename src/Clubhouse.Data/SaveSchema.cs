@@ -8,7 +8,12 @@ namespace Clubhouse.Data;
 /// </summary>
 internal static class SaveSchema
 {
-    public const int Version = 13;
+    public const int Version = 14;
+
+    /// <summary>Clubs with a training ground of their own (v14), and when it opened.</summary>
+    public const string TrainingGround = """
+        CREATE TABLE training_ground(club_id INTEGER PRIMARY KEY, opened INTEGER NOT NULL);
+        """;
 
     /// <summary>Buildings on each club's land (v11): what, where, which way round, when built, condition.</summary>
     public const string EstateBuilding = """

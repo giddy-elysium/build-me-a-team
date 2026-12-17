@@ -1,5 +1,5 @@
 {
-  "version": 6,
+  "version": 7,
   "aliases": {},
   "standSections": [
     {
@@ -6936,6 +6936,7 @@
       "key": "training-pitches",
       "name": "Training pitches",
       "category": "training",
+      "siteLimit": 3,
       "about": "Somewhere to train: a park pitch booked by the hour at first, then the club's own pitches, floodlit and kept as well as the match pitch. More pitches let more players train at once.",
       "start": [
         8,
@@ -7100,6 +7101,7 @@
       "key": "coaching-rooms",
       "name": "Coaching and analysis",
       "category": "training",
+      "siteLimit": 5,
       "about": "Rooms to plan and review training: a whiteboard in the changing room, then video analysis, then a full performance-analysis suite.",
       "start": [
         8,
@@ -7254,6 +7256,7 @@
       "key": "player-hub",
       "name": "Players' building",
       "category": "training",
+      "siteLimit": 4,
       "about": "Somewhere to change, eat and rest at the training ground: from a portable cabin to a building with a canteen, rest rooms and a lounge.",
       "start": [
         8,
@@ -7448,6 +7451,7 @@
       "key": "gym",
       "name": "Gym and conditioning",
       "category": "medical",
+      "siteLimit": 5,
       "about": "Weights, bikes and conditioning: a few dumbbells first, then a full gym run by strength and conditioning coaches.",
       "start": [
         8,
@@ -7642,6 +7646,7 @@
       "key": "training-medical",
       "name": "Training-ground medical",
       "category": "medical",
+      "siteLimit": 5,
       "about": "Treatment where the players train: a physio's bag, then treatment rooms, a scanner and a rehabilitation unit.",
       "start": [
         8,
@@ -7836,6 +7841,7 @@
       "key": "sports-science",
       "name": "Sports science",
       "category": "medical",
+      "siteLimit": 6,
       "about": "Measuring the players to train them right and spot injuries coming: heart-rate monitors, then GPS vests, then a sports science department.",
       "start": [
         7,
@@ -8036,6 +8042,7 @@
       "key": "academy-pitches",
       "name": "Academy pitches",
       "category": "academy",
+      "siteLimit": 3,
       "about": "Pitches for the youth teams: borrowed school fields at first, then the academy's own pitches and an indoor hall.",
       "start": [
         8,
@@ -8384,6 +8391,7 @@
       "key": "academy-building",
       "name": "Academy building",
       "category": "academy",
+      "siteLimit": 4,
       "about": "A base for the academy: a room in the stand, then changing rooms, classrooms and offices of its own.",
       "start": [
         7,
@@ -8926,6 +8934,7 @@
       "key": "boarding",
       "name": "Boarding",
       "category": "recruitment",
+      "siteLimit": 4,
       "about": "Somewhere to live for young players from further away: host families first, then a boarding house of the academy's own.",
       "start": [
         6,

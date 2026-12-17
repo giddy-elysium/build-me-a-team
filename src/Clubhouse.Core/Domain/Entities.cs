@@ -269,6 +269,8 @@ public sealed class Club
     public List<LandTalk> LandTalks = [];
     /// <summary>Buildings on the club's land.</summary>
     public List<EstateBuilding> Buildings = [];
+    /// <summary>When the club's own training ground opened, or null if it trains at the stadium.</summary>
+    public DateOnly? TrainingGround;
     /// <summary>The ground rules of its division the ground doesn't meet, in catalogue order.</summary>
     public List<GroundIssue> GroundIssues = [];
     /// <summary>Key staff by role (index = (int)StaffRole); null is a vacancy.</summary>

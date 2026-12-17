@@ -219,6 +219,7 @@ public static class FacilityMaintenance
         foreach (var club in world.Clubs)
         {
             if (world.Career?.Club == club.Id || club.Balance <= 0) continue;
+            TrainingGround.AiBuild(world, club);
             var comp = world.Competition(club.Competition);
             long budget = Math.Min(club.Balance / 4, (long)(Simulation.Economics.ProjectedSeasonRevenue(club, comp) * 0.03));
             long authority = Stadium.Authority(comp.Tier);

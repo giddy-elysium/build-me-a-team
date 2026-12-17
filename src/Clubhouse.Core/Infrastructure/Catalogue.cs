@@ -40,7 +40,10 @@ public sealed record FacilityLevel(string Name, long Cost, int Days, long Upkeep
 /// or at the training centre (<see cref="Catalogue.TrainingCategories"/>).
 /// </summary>
 /// <param name="Start">The level a ground starts with in each division, top division first (the last entry serves any lower).</param>
-public sealed record FacilityDef(string Key, string Name, string Category, string About, IReadOnlyList<int> Start, IReadOnlyList<FacilityLevel> Levels)
+/// <param name="SiteLimit">For the training centre and academy: the highest level there is room for at the stadium;
+/// higher levels need a training ground of the club's own. 0: no limit.</param>
+public sealed record FacilityDef(string Key, string Name, string Category, string About, IReadOnlyList<int> Start, IReadOnlyList<FacilityLevel> Levels,
+                                 int SiteLimit = 0)
 {
     public int MaxLevel => Levels.Count;
     /// <summary>The level a ground in a division (1 = top) starts with.</summary>
@@ -262,6 +265,8 @@ public sealed class Catalogue
             if (!categories.Contains(f.Category)) problems.Add($"Facility '{f.Key}' is in category '{f.Category}', which isn't a facility category.");
             if (f.Levels is null || f.Levels.Count == 0) { problems.Add($"Facility '{f.Key}' has no levels."); continue; }
             if (f.Start is null || f.Start.Count == 0) problems.Add($"Facility '{f.Key}' has no starting levels.");
+            if (f.SiteLimit < 0 || f.SiteLimit > f.Levels.Count) problems.Add($"Facility '{f.Key}' has room at the stadium for a level it doesn't have.");
+            if (f.SiteLimit > 0 && Categories.Any(c => c.Key == f.Category)) problems.Add($"Facility '{f.Key}' is at the stadium, so it can't need a training ground.");
             else if (f.Start.Any(l => l < 0 || l > f.Levels.Count)) problems.Add($"Facility '{f.Key}' starts at a level it doesn't have.");
             for (int i = 0; i < f.Levels.Count; i++)
             {

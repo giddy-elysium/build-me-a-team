@@ -163,6 +163,8 @@ public static class WorldGenerator
         var built = club.Stands.Where(s => s.IsBuilt).ToList();
         double condition = built.Count == 0 ? 0.9 : Math.Round(built.Average(s => s.Condition), 2);
         club.Facilities = StadiumFacilities.Starting(tier, condition);
+        // Grounds whose training centre or academy has outgrown the stadium start with a training ground.
+        club.TrainingGround = TrainingGround.NeedsOne(club) ? TrainingGround.Founded : null;
     }
 
     /// <summary>

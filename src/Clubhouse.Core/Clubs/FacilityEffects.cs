@@ -95,7 +95,11 @@ public static class FacilityEffects
     public static double RunningCostFactor(Club club) => Math.Max(0.5, 1 + Of(club, "costs.operating"));
 
     /// <summary>A month's upkeep of the facilities and the buildings on the club's land, in pounds.</summary>
-    public static long MonthlyUpkeep(Club club) => (StadiumFacilities.UpkeepPerYear(club) + Estate.EstateBuildings.UpkeepPerYear(club)) / 12;
+    public static long MonthlyUpkeep(Club club) => UpkeepPerYear(club) / 12;
+
+    /// <summary>The facilities', the estate buildings' and the training ground's upkeep a year, in pounds.</summary>
+    public static long UpkeepPerYear(Club club)
+        => StadiumFacilities.UpkeepPerYear(club) + Estate.EstateBuildings.UpkeepPerYear(club) + TrainingGround.Upkeep(club);
 
     /// <summary>The channels that change the game today; the rest wait for the systems they belong to.</summary>
     public static readonly IReadOnlySet<string> Live = new HashSet<string>
@@ -125,6 +129,6 @@ public static class FacilityEffects
         long revenue = Simulation.Economics.ProjectedSeasonRevenue(club, comp);
         long income = revenue - Simulation.Economics.ProjectedSeasonRevenue(bare, comp);
         long savings = (long)Math.Round(revenue * Simulation.Economics.RunningCostShare * (1 - RunningCostFactor(club)));
-        return new SeasonWorth(income, savings, StadiumFacilities.UpkeepPerYear(club) + Estate.EstateBuildings.UpkeepPerYear(club));
+        return new SeasonWorth(income, savings, UpkeepPerYear(club));
     }
 }

@@ -86,6 +86,15 @@ public sealed partial class FacilitiesViewModel(ShellViewModel shell, FacilityPa
     [ObservableProperty] public partial string Note { get; set; } = "";
     [ObservableProperty] public partial string NoteKind { get; set; } = "neutral";
 
+    // The training ground, on the Training centre and Youth academy pages.
+    /// <summary>Whether the page shows the training ground card.</summary>
+    public bool ShowSite => kind != FacilityPage.Stadium;
+    /// <summary>Where the club trains, and what a training ground of its own would give and cost.</summary>
+    [ObservableProperty] public partial string SiteText { get; set; } = "";
+    [ObservableProperty] public partial string SiteKind { get; set; } = "neutral";
+    [ObservableProperty] public partial bool CanBuildSite { get; set; }
+    [ObservableProperty] public partial string SiteLabel { get; set; } = "";
+
     public ObservableCollection<StatTile> Tiles { get; } = [];
     public ObservableCollection<FacilityGroup> Groups { get; } = [];
     /// <summary>What all the facilities together do today: one row per effect that is in play.</summary>
@@ -217,6 +226,7 @@ public sealed partial class FacilitiesViewModel(ShellViewModel shell, FacilityPa
             Later = "";
             if (kind == FacilityPage.Training) DescribeTraining(world, id);
             else DescribeAcademy(world, id);
+            DescribeSite(world, id);
         }
         Tiles.Add(new StatTile("Being built", building.Count == 0 ? "None" : building.Count.ToString(inv),
             building.Count == 0 ? "Pick a facility to build its next level" : $"Next ready {Format.ShortDate(building.Min(p => p.End))}"));
@@ -242,12 +252,12 @@ public sealed partial class FacilitiesViewModel(ShellViewModel shell, FacilityPa
             {
                 int level = StadiumFacilities.LevelOf(club, def.Key);
                 var mine = club.Facilities.FirstOrDefault(f => f.Key == def.Key);
-                var (next, _) = StadiumFacilities.Next(world, id, def.Key);
+                var (next, nextWhy) = StadiumFacilities.Next(world, id, def.Key);
                 var (status, kind) = StadiumFacilities.Building(world, id, def.Key) is { } p
                         ? (p.Section == FacilityMaintenance.Refurbishment ? $"Refurbishing, ready {Format.ShortDate(p.End)}" : $"Building, ready {Format.ShortDate(p.End)}", "info")
                     : mine is { Level: > 0 } && mine.Condition < FacilityMaintenance.WornOut ? ("Worn out", "bad")
                     : level >= def.MaxLevel ? ("Top level", "good")
-                    : next is null ? ("Needs others first", "neutral")
+                    : next is null ? (nextWhy?.Contains("training ground", StringComparison.Ordinal) == true ? "Needs a training ground" : "Needs others first", "neutral")
                     : (level == 0 ? "Can be built" : "Can be upgraded", "neutral");
                 string facilityKey = def.Key;
                 var row = new FacilityRow(def.Key, def.Name, level, def.MaxLevel, level == 0 ? "" : def.Level(level).Name,
@@ -296,6 +306,48 @@ public sealed partial class FacilitiesViewModel(ShellViewModel shell, FacilityPa
         }
         else Note = "Each effect only shifts the odds: better facilities make good outcomes likelier, never certain.";
     }
+
+    /// <summary>The training ground card: where the club trains, and buying a training ground of its own.</summary>
+    void DescribeSite(World world, ClubId id)
+    {
+        var club = world.Club(id);
+        CanBuildSite = false;
+        SiteKind = "neutral";
+        if (club.TrainingGround is { } opened)
+        {
+            SiteText = (opened == TrainingGround.Founded ? "The club has its own training ground." : $"The club's own training ground opened on {Format.ShortDate(opened)}.")
+                       + $" There is room for every level of the training centre and academy. Upkeep {Format.Money(TrainingGround.UpkeepPerYear)} a year.";
+            SiteKind = "good";
+            return;
+        }
+        if (TrainingGround.Building(world, id) is { } p)
+        {
+            SiteText = $"The club's own training ground is being built, ready on {Format.ShortDate(p.End)}. Until then, the stadium has room only for the lower levels.";
+            SiteKind = "info";
+            return;
+        }
+        long cost = TrainingGround.Cost(world.Tier(id));
+        SiteText = "The club trains at the stadium, where there is only room for the lower levels of some facilities. A training ground of its own lifts that limit: "
+                   + $"{Format.Money(cost)} to buy the land and build it, {TrainingGround.Days} days, then {Format.Money(TrainingGround.UpkeepPerYear)} a year.";
+        if (TrainingGround.CantBuild(world, id) is { } why)
+        {
+            SiteText += " " + why;
+            SiteKind = "warn";
+            return;
+        }
+        long authority = StadiumRules.Authority(world.Tier(id));
+        if (cost > authority)
+        {
+            var (ok, reason) = StadiumRules.BoardDecision(world, id, cost);
+            SiteText += $" Above your {Format.Money(authority)} authority, so the board decides. {reason}";
+            SiteKind = ok ? "neutral" : "bad";
+        }
+        CanBuildSite = true;
+        SiteLabel = $"Buy a training ground: {Format.Money(cost)}";
+    }
+
+    [RelayCommand]
+    async Task BuildSite() => await Act(new BuildTrainingGround());
 
     /// <summary>The Youth academy's tiles, what it does for the intake, and what the next grade needs.</summary>
     void DescribeAcademy(World world, ClubId id)

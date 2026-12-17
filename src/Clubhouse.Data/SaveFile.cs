@@ -101,6 +101,7 @@ public static class SaveFile
                 Sql.Exec(conn, SaveSchema.Estate, tx);
                 Sql.Exec(conn, SaveSchema.Land, tx);
                 Sql.Exec(conn, SaveSchema.EstateBuilding, tx);
+                Sql.Exec(conn, SaveSchema.TrainingGround, tx);
                 WriteWorld(conn, tx, world, meta);
                 Sql.Exec(conn, SaveSchema.Indexes, tx);
                 if (timings is not null) { timings.Rows = sw.Elapsed.TotalMilliseconds; sw.Restart(); }
@@ -266,6 +267,7 @@ public static class SaveFile
         using (var land = T("land", 5))
         using (var talk = T("land_talk", 4))
         using (var building = T("estate_building", 8))
+        using (var site = T("training_ground", 2))
         using (var board = T("board", 18))
         using (var obj = T("board_objective", 7))
             foreach (var cl in w.Clubs)
@@ -281,6 +283,7 @@ public static class SaveFile
                 estate.Row(cl.Id.Value, (long)cl.Setting, (long)Clubhouse.Core.Estate.EstateGenerator.Version);
                 for (int i = 0; i < cl.Land.Count; i++) land.Row(cl.Id.Value, i, cl.Land[i].Parcel, cl.Land[i].Price, cl.Land[i].Bought);
                 for (int i = 0; i < cl.LandTalks.Count; i++) talk.Row(cl.Id.Value, i, cl.LandTalks[i].Parcel, cl.LandTalks[i].Until);
+                if (cl.TrainingGround is { } opened) site.Row(cl.Id.Value, opened);
                 for (int i = 0; i < cl.Buildings.Count; i++)
                 {
                     var eb = cl.Buildings[i];
@@ -583,6 +586,8 @@ public static class SaveFile
                 {
                     Key = bdef.Key, X = r.GetInt32(2), Y = r.GetInt32(3), Turned = r.Bool(4), Built = r.Date(5), Condition = r.GetDouble(6),
                 });
+        foreach (var r in Sql.Rows(c, "SELECT club_id, opened FROM training_ground ORDER BY club_id"))
+            w.Clubs[r.GetInt32(0)].TrainingGround = r.Date(1);
         foreach (var r in Sql.Rows(c, "SELECT club_id, parcel, until FROM land_talk ORDER BY club_id, ord"))
             w.Clubs[r.GetInt32(0)].LandTalks.Add(new LandTalk { Parcel = r.GetInt32(1), Until = r.Date(2) });
         foreach (var r in Sql.Rows(c, "SELECT club_id, rule, since, deadline, enforced FROM ground_issue ORDER BY club_id, ord"))

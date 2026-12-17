@@ -132,7 +132,7 @@ public sealed class TrainingCentreTests
             c.Open();
             using var cmd = c.CreateCommand();
             cmd.CommandText = $"DELETE FROM facility WHERE key IN ({string.Join(", ", Keys.Select(k => $"'{k}'"))});"
-                              + "UPDATE save_meta SET value = '11' WHERE key = 'schema_version'; PRAGMA user_version=11;";
+                              + "DROP TABLE training_ground; UPDATE save_meta SET value = '11' WHERE key = 'schema_version'; PRAGMA user_version=11;";
             cmd.ExecuteNonQuery();
         }
         var (back, _) = SaveFile.Read(path);

@@ -56,7 +56,7 @@ public sealed class InfrastructureOverviewTests : IDisposable
         Assert.Equal(["Capacity", "Average crowd", "Atmosphere", "Condition", "Value of the ground", "Upkeep a year", "Gate this season", "Building work"],
                      o.Tiles.Select(t => t.Caption));
         Assert.Equal(club.TotalOpenCapacity.ToString("N0", System.Globalization.CultureInfo.InvariantCulture), o.Tiles[0].Value);
-        Assert.Equal(Format.Money(Stadium.MonthlyUpkeep(club) * 12 + StadiumFacilities.UpkeepPerYear(club)), o.Tiles[5].Value);
+        Assert.Equal(Format.Money(Stadium.MonthlyUpkeep(club) * 12 + FacilityEffects.UpkeepPerYear(club)), o.Tiles[5].Value);
         Assert.Equal("None", o.Tiles[7].Value);
         Assert.True(InfrastructureViewModel.GroundValue(shell.World, club) > 0);
         Assert.Contains(o.Recommendations, r => r.Title.StartsWith("Fill in the", StringComparison.Ordinal));
