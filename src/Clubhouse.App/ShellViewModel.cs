@@ -36,7 +36,7 @@ public sealed partial class ShellViewModel : ViewModelBase, IDisposable
 
         Home = new HomeViewModel(this);
         Inbox = new InboxViewModel(this);
-        Calendar = new CalendarViewModel();
+        Calendar = new CalendarViewModel(this);
         Squad = new SquadViewModel(this);
         Tactics = new TacticsViewModel(this);
         Staff = new StaffViewModel(this);

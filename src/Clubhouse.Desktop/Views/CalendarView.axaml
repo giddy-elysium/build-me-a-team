@@ -1,38 +1,232 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:Clubhouse.App"
-             xmlns:c="using:Clubhouse.Desktop.Controls"
+             xmlns:d="using:Clubhouse.Desktop"
              x:Class="Clubhouse.Desktop.Views.CalendarView"
              x:DataType="vm:CalendarViewModel">
-  <ScrollViewer>
-    <ItemsControl Name="Weeks" ItemsSource="{Binding Weeks}">
-      <ItemsControl.ItemTemplate>
-        <DataTemplate x:DataType="vm:CalendarWeek">
-          <Border Classes="card" Margin="0,0,0,16">
-            <StackPanel Spacing="8">
-              <TextBlock Classes="card-title" Text="{Binding Title}" />
-              <ItemsControl ItemsSource="{Binding Events}">
-                <ItemsControl.ItemTemplate>
-                  <DataTemplate x:DataType="vm:CalendarEvent">
-                    <Grid ColumnDefinitions="50,110,110,*" Margin="0,4">
-                      <TextBlock Classes="label muted" Text="{Binding DayText}" VerticalAlignment="Center" />
-                      <TextBlock Grid.Column="1" Classes="body muted" Text="{Binding DateText}" />
-                      <Border Grid.Column="2" Classes="chip" c:Kind.Class="{Binding Chip}">
-                        <TextBlock Text="{Binding KindText}" />
+  <UserControl.Styles>
+    <!-- An event on the calendar: a coloured square for its category, then its title. Clicking it shows it in the panel. -->
+    <Style Selector="Button.cal-event">
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="BorderThickness" Value="0" />
+      <Setter Property="Padding" Value="4,2" />
+      <Setter Property="CornerRadius" Value="4" />
+      <Setter Property="HorizontalAlignment" Value="Stretch" />
+      <Setter Property="HorizontalContentAlignment" Value="Left" />
+      <Setter Property="MinHeight" Value="22" />
+    </Style>
+    <Style Selector="Button.cal-event:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="{StaticResource Brush.surface-sunken}" />
+    </Style>
+    <Style Selector="Button.cal-more">
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="BorderThickness" Value="0" />
+      <Setter Property="Padding" Value="4,0" />
+      <Setter Property="Foreground" Value="{StaticResource Brush.ink-muted}" />
+    </Style>
+    <Style Selector="Border.cal-cell">
+      <Setter Property="Background" Value="{StaticResource Brush.surface}" />
+      <Setter Property="BorderBrush" Value="{StaticResource Brush.line-soft}" />
+      <Setter Property="BorderThickness" Value="0,0,1,1" />
+      <Setter Property="Padding" Value="6,4" />
+      <Setter Property="MinHeight" Value="104" />
+    </Style>
+    <Style Selector="Border.cal-cell.outside"><Setter Property="Background" Value="{StaticResource Brush.surface-sunken}" /></Style>
+    <Style Selector="Border.cal-cell.outside TextBlock.cal-number"><Setter Property="Foreground" Value="{StaticResource Brush.ink-muted}" /></Style>
+    <Style Selector="Border.cal-today">
+      <Setter Property="CornerRadius" Value="11" />
+      <Setter Property="MinWidth" Value="22" />
+      <Setter Property="Height" Value="22" />
+      <Setter Property="HorizontalAlignment" Value="Left" />
+    </Style>
+    <Style Selector="Border.cal-today.today"><Setter Property="Background" Value="{StaticResource Brush.green-700}" /></Style>
+    <Style Selector="Border.cal-today.today TextBlock"><Setter Property="Foreground" Value="White" /></Style>
+  </UserControl.Styles>
+
+  <UserControl.Resources>
+    <DataTemplate x:Key="EventChip" x:DataType="vm:CalendarItem">
+      <Button Classes="cal-event" Command="{Binding Select}" AutomationProperties.Name="{Binding Title}" ToolTip.Tip="{Binding Detail}">
+        <StackPanel Orientation="Horizontal" Spacing="6">
+          <Border Width="8" Height="8" CornerRadius="2" VerticalAlignment="Center"
+                  Background="{Binding Colour, Converter={x:Static d:Converters.HexBrush}}" />
+          <TextBlock Classes="caption" Text="{Binding Title}" TextTrimming="CharacterEllipsis" />
+        </StackPanel>
+      </Button>
+    </DataTemplate>
+    <!-- An event with its detail, for the day view, the season and the agenda -->
+    <DataTemplate x:Key="EventRow" x:DataType="vm:CalendarItem">
+      <Button Classes="cal-event" Command="{Binding Select}" AutomationProperties.Name="{Binding Title}" Padding="6,4">
+        <Grid ColumnDefinitions="14,96,*">
+          <Border Width="10" Height="10" CornerRadius="2" VerticalAlignment="Top" Margin="0,5,0,0"
+                  Background="{Binding Colour, Converter={x:Static d:Converters.HexBrush}}" />
+          <TextBlock Grid.Column="1" Classes="small muted" Text="{Binding DateText}" />
+          <StackPanel Grid.Column="2">
+            <TextBlock Classes="body-strong" Text="{Binding Title}" TextWrapping="Wrap" />
+            <TextBlock Classes="small muted" Text="{Binding Detail}" TextWrapping="Wrap"
+                       IsVisible="{Binding Detail, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+          </StackPanel>
+        </Grid>
+      </Button>
+    </DataTemplate>
+  </UserControl.Resources>
+
+  <DockPanel>
+    <!-- The period, moving through it, and what to show -->
+    <StackPanel DockPanel.Dock="Top" Spacing="10" Margin="0,0,0,12">
+      <DockPanel>
+        <StackPanel Orientation="Horizontal" Spacing="8">
+          <Button Name="Previous" Classes="secondary sm" Command="{Binding PreviousCommand}" IsEnabled="{Binding CanMove}"
+                  AutomationProperties.Name="Previous" Content="‹" MinWidth="36" />
+          <TextBlock Name="Period" Classes="section-title" Text="{Binding PeriodTitle}" VerticalAlignment="Center" MinWidth="220" />
+          <Button Classes="secondary sm" Command="{Binding NextCommand}" IsEnabled="{Binding CanMove}"
+                  AutomationProperties.Name="Next" Content="›" MinWidth="36" />
+          <Button Classes="secondary sm" Command="{Binding TodayCommand}" Content="Today" />
+        </StackPanel>
+        <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right">
+          <TextBlock Classes="small muted" Text="Show" VerticalAlignment="Center" />
+          <ComboBox Name="Preset" ItemsSource="{Binding Presets}" SelectedItem="{Binding Preset}" MinWidth="160" />
+        </StackPanel>
+      </DockPanel>
+      <ItemsControl Name="Filters" ItemsSource="{Binding Filters}">
+        <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+        <ItemsControl.ItemTemplate>
+          <DataTemplate x:DataType="vm:CalendarFilter">
+            <CheckBox IsChecked="{Binding On}" Margin="0,0,16,0">
+              <StackPanel Orientation="Horizontal" Spacing="6">
+                <Border Width="10" Height="10" CornerRadius="2" VerticalAlignment="Center"
+                        Background="{Binding Colour, Converter={x:Static d:Converters.HexBrush}}" />
+                <TextBlock Classes="small" Text="{Binding Name}" />
+              </StackPanel>
+            </CheckBox>
+          </DataTemplate>
+        </ItemsControl.ItemTemplate>
+      </ItemsControl>
+    </StackPanel>
+
+    <!-- The event picked: what it is, and the screen that deals with it -->
+    <Border DockPanel.Dock="Right" Classes="card" Width="320" Margin="16,0,0,0" VerticalAlignment="Top">
+      <StackPanel Spacing="8">
+        <TextBlock Classes="small muted" Text="Pick an event to see it here." TextWrapping="Wrap"
+                   IsVisible="{Binding !HasSelection}" />
+        <StackPanel Spacing="8" IsVisible="{Binding HasSelection}">
+          <StackPanel Orientation="Horizontal" Spacing="8">
+            <Border Width="10" Height="10" CornerRadius="2" VerticalAlignment="Center"
+                    Background="{Binding SelectedEvent.Colour, Converter={x:Static d:Converters.HexBrush}, FallbackValue={x:Null}}" />
+            <TextBlock Classes="small muted" Text="{Binding SelectedWhen}" />
+          </StackPanel>
+          <TextBlock Name="SelectedTitle" Classes="card-title" Text="{Binding SelectedEvent.Title, FallbackValue={x:Null}}" TextWrapping="Wrap" />
+          <TextBlock Classes="body" Text="{Binding SelectedEvent.Detail, FallbackValue={x:Null}}" TextWrapping="Wrap" />
+          <Button Name="OpenSelected" Classes="primary sm" Content="{Binding OpenText}" Command="{Binding OpenSelectedCommand}"
+                  IsVisible="{Binding CanOpen}" HorizontalAlignment="Left" />
+        </StackPanel>
+      </StackPanel>
+    </Border>
+
+    <Panel>
+      <!-- Month: seven columns, Monday to Sunday -->
+      <DockPanel IsVisible="{Binding IsMonth}">
+        <ItemsControl DockPanel.Dock="Top" ItemsSource="{Binding WeekDays}">
+          <ItemsControl.ItemsPanel><ItemsPanelTemplate><UniformGrid Columns="7" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+          <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="x:String">
+              <TextBlock Classes="label muted" Text="{Binding}" Margin="6,0,0,6" />
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+        <ScrollViewer>
+          <Border BorderBrush="{StaticResource Brush.line-soft}" BorderThickness="1,1,0,0">
+            <ItemsControl Name="Days" ItemsSource="{Binding Days}">
+              <ItemsControl.ItemsPanel><ItemsPanelTemplate><UniformGrid Columns="7" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="vm:CalendarDay">
+                  <Border Classes="cal-cell" Classes.outside="{Binding !InPeriod}">
+                    <StackPanel Spacing="2">
+                      <Border Classes="cal-today" Classes.today="{Binding IsToday}">
+                        <TextBlock Classes="small cal-number" Text="{Binding Number}" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="4,0" />
                       </Border>
-                      <StackPanel Grid.Column="3">
-                        <TextBlock Classes="body-strong" Text="{Binding Title}" TextWrapping="Wrap" />
-                        <TextBlock Classes="small muted" Text="{Binding Detail}" TextWrapping="Wrap"
-                                   IsVisible="{Binding Detail, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
-                      </StackPanel>
-                    </Grid>
-                  </DataTemplate>
-                </ItemsControl.ItemTemplate>
-              </ItemsControl>
-            </StackPanel>
+                      <ItemsControl ItemsSource="{Binding Events}" ItemTemplate="{StaticResource EventChip}" />
+                      <Button Classes="cal-more caption" Content="{Binding MoreText}" Command="{Binding ShowDay}" IsVisible="{Binding HasMore}" />
+                    </StackPanel>
+                  </Border>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
           </Border>
-        </DataTemplate>
-      </ItemsControl.ItemTemplate>
-    </ItemsControl>
-  </ScrollViewer>
+        </ScrollViewer>
+      </DockPanel>
+
+      <!-- Week: one column a day, every event -->
+      <ScrollViewer IsVisible="{Binding IsWeek}">
+        <ItemsControl Name="WeekDaysList" ItemsSource="{Binding Days}">
+          <ItemsControl.ItemsPanel><ItemsPanelTemplate><UniformGrid Columns="7" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+          <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="vm:CalendarDay">
+              <Border Classes="cal-cell" MinHeight="320">
+                <StackPanel Spacing="4">
+                  <Button Classes="cal-more" Command="{Binding ShowDay}" AutomationProperties.Name="{Binding Heading}">
+                    <Border Classes="cal-today" Classes.today="{Binding IsToday}">
+                      <TextBlock Classes="label" Text="{Binding Heading}" VerticalAlignment="Center" Margin="6,0" />
+                    </Border>
+                  </Button>
+                  <ItemsControl ItemsSource="{Binding Events}" ItemTemplate="{StaticResource EventChip}" />
+                  <TextBlock Classes="caption muted" Text="Nothing on" IsVisible="{Binding IsEmpty}" Margin="4,0" />
+                </StackPanel>
+              </Border>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+      </ScrollViewer>
+
+      <!-- Day: everything on one day, with its detail -->
+      <ScrollViewer IsVisible="{Binding IsDay}">
+        <ItemsControl Name="DayList" ItemsSource="{Binding Days}">
+          <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="vm:CalendarDay">
+              <Border Classes="card">
+                <StackPanel Spacing="4">
+                  <ItemsControl ItemsSource="{Binding Events}" ItemTemplate="{StaticResource EventRow}" />
+                  <TextBlock Classes="body muted" Text="Nothing on this day." IsVisible="{Binding IsEmpty}" />
+                </StackPanel>
+              </Border>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+      </ScrollViewer>
+
+      <!-- Season: a strip for each month -->
+      <ScrollViewer IsVisible="{Binding IsSeason}">
+        <ItemsControl Name="Months" ItemsSource="{Binding Months}">
+          <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="vm:CalendarMonth">
+              <Border Classes="card" Margin="0,0,0,12">
+                <Grid ColumnDefinitions="180,*">
+                  <StackPanel Spacing="2">
+                    <TextBlock Classes="body-strong" Text="{Binding Title}" />
+                    <TextBlock Classes="small muted" Text="{Binding Summary}" />
+                  </StackPanel>
+                  <ItemsControl Grid.Column="1" ItemsSource="{Binding Events}" ItemTemplate="{StaticResource EventRow}" />
+                </Grid>
+              </Border>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+      </ScrollViewer>
+
+      <!-- Agenda: what is coming, week by week -->
+      <ScrollViewer IsVisible="{Binding IsAgenda}">
+        <ItemsControl Name="Weeks" ItemsSource="{Binding Weeks}">
+          <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="vm:CalendarWeek">
+              <Border Classes="card" Margin="0,0,0,16">
+                <StackPanel Spacing="4">
+                  <TextBlock Classes="card-title" Text="{Binding Title}" />
+                  <ItemsControl ItemsSource="{Binding Events}" ItemTemplate="{StaticResource EventRow}" />
+                </StackPanel>
+              </Border>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+      </ScrollViewer>
+    </Panel>
+  </DockPanel>
 </UserControl>

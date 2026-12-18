@@ -134,4 +134,95 @@ public sealed class CalendarTests
             }
         }
     }
+
+    [Fact(DisplayName = "G11b The month view is the default: whole weeks from Monday, today marked, at most three events a day")]
+    public void Month_view()
+    {
+        var (w, _, _) = TestWorlds.WithCareer();
+        var calendar = new CalendarViewModel();
+        calendar.Refresh(w);
+        Assert.Equal(CalendarViewModel.Month, calendar.SelectedSubTab);
+        Assert.Equal(0, calendar.Days.Count % 7);
+        Assert.Equal(DayOfWeek.Monday, calendar.Days[0].Date.DayOfWeek);
+        Assert.Contains(calendar.Days, d => d.Date == new DateOnly(w.Date.Year, w.Date.Month, 1) && d.InPeriod);
+        Assert.Single(calendar.Days, d => d.IsToday);
+        Assert.All(calendar.Days, d => Assert.InRange(d.Events.Count, 0, CalendarViewModel.PerCell));
+        Assert.Equal(w.Date.ToString("MMMM yyyy", System.Globalization.CultureInfo.InvariantCulture), calendar.PeriodTitle);
+
+        calendar.NextCommand.Execute(null);
+        Assert.Equal(w.Date.AddMonths(1).Month, calendar.Anchor.Month);
+        calendar.TodayCommand.Execute(null);
+        Assert.Equal(w.Date, calendar.Anchor);
+    }
+
+    [Fact(DisplayName = "G11b Week, day and season views: seven days, one day, twelve months from July")]
+    public void Other_views()
+    {
+        var (w, _, _) = TestWorlds.WithCareer();
+        var calendar = new CalendarViewModel();
+        calendar.Refresh(w);
+        calendar.SelectedSubTab = CalendarViewModel.Week;
+        Assert.Equal(7, calendar.Days.Count);
+        calendar.SelectedSubTab = CalendarViewModel.Day;
+        Assert.Equal(w.Date, Assert.Single(calendar.Days).Date);
+        calendar.SelectedSubTab = CalendarViewModel.Season;
+        Assert.Equal(12, calendar.Months.Count);
+        Assert.StartsWith("July", calendar.Months[0].Title, StringComparison.Ordinal);
+        Assert.Contains(calendar.Months, m => m.Summary.EndsWith("matches", StringComparison.Ordinal));
+
+        // "+N more" opens that day
+        calendar.SelectedSubTab = CalendarViewModel.Month;
+        var day = calendar.Days[10];
+        day.ShowDay.Execute(null);
+        Assert.Equal((CalendarViewModel.Day, day.Date), (calendar.SelectedSubTab, calendar.Anchor));
+    }
+
+    [Fact(DisplayName = "G11b Filters and presets: Matches only shows matches alone, and a picked event leaves the panel when it is hidden")]
+    public void Filters_and_presets()
+    {
+        var (w, _, _) = TestWorlds.WithCareer();
+        var calendar = new CalendarViewModel();
+        calendar.Refresh(w);
+        calendar.SelectedSubTab = CalendarViewModel.Season;
+        var deadline = calendar.Months.SelectMany(m => m.Events).First(e => e.Title == "Transfer deadline day");
+        deadline.Select.Execute(null);
+        Assert.Equal("Transfer deadline day", calendar.SelectedEvent!.Title);
+
+        calendar.Preset = "Matches only";
+        Assert.All(calendar.Filters, f => Assert.Equal(f.Category == CalendarCategory.Match, f.On));
+        calendar.SelectedSubTab = CalendarViewModel.Agenda;
+        Assert.All(calendar.Weeks.SelectMany(x => x.Events), e => Assert.Equal(CalendarCategory.Match, e.Event.Category));
+        Assert.Null(calendar.SelectedEvent);
+
+        calendar.Filters.Single(f => f.Category == CalendarCategory.Transfers).On = true;
+        Assert.Contains(calendar.Weeks.SelectMany(x => x.Events), e => e.Event.Category == CalendarCategory.Transfers);
+        calendar.Preset = "Everything";
+        Assert.All(calendar.Filters, f => Assert.True(f.On));
+    }
+
+    [Fact(DisplayName = "G11b Every category has its own colour, and no two are the same")]
+    public void Colours()
+    {
+        var colours = Enum.GetValues<CalendarCategory>().Select(CalendarEvents.ColourFor).ToList();
+        Assert.Equal(colours.Count, colours.Distinct(StringComparer.OrdinalIgnoreCase).Count());
+    }
+
+    [Fact(DisplayName = "G11b (AC-135) Picking an event and opening it from the panel shows its screen")]
+    public async Task Open_from_the_panel()
+    {
+        using var dir = new TempDir();
+        using var worker = new GameWorker();
+        var (shell, _) = await AppTests.NewCareer(new CareerStore(dir.Path), worker);
+        using (shell)
+        {
+            shell.Navigate(shell.Calendar);
+            shell.Calendar.SelectedSubTab = CalendarViewModel.Season;
+            var item = shell.Calendar.Months.SelectMany(m => m.Events).First(e => e.Event.Link == CalendarLink.Transfers);
+            item.Select.Execute(null);
+            Assert.True(shell.Calendar.CanOpen);
+            Assert.Equal("Open Transfers", shell.Calendar.OpenText);
+            shell.Calendar.OpenSelectedCommand.Execute(null);
+            Assert.Same(shell.Transfers, shell.SelectedPage);
+        }
+    }
 }

@@ -46,6 +46,8 @@ public sealed record CalendarEvent(DateOnly Date, CalendarKind Kind, string Titl
     };
 
     public string CategoryText => CalendarEvents.CategoryName(Category);
+    /// <summary>The category's colour, as a hex string.</summary>
+    public string Colour => CalendarEvents.ColourFor(Category);
 
     /// <summary>The sidebar title of the screen the event opens, or null.</summary>
     public string? LinkPage => CalendarEvents.PageFor(Link);
@@ -83,6 +85,22 @@ public static class CalendarEvents
         CalendarCategory.Medical => "Medical",
         CalendarCategory.Youth => "Youth",
         _ => "Season",
+    };
+
+    /// <summary>
+    /// Each category's colour. They differ in lightness as well as hue, so they can be told apart without colour vision,
+    /// and each is dark enough for white text and for a 4.5:1 contrast on the page.
+    /// </summary>
+    public static string ColourFor(CalendarCategory c) => c switch
+    {
+        CalendarCategory.Match => "#1F5FBF",
+        CalendarCategory.Transfers => "#B0245A",
+        CalendarCategory.Infrastructure => "#B44A12",
+        CalendarCategory.Club => "#7B3FB5",
+        CalendarCategory.Finance => "#806000",
+        CalendarCategory.Medical => "#00796B",
+        CalendarCategory.Youth => "#2E7D32",
+        _ => "#546E7A",
     };
 
     public static string? PageFor(CalendarLink link) => link switch

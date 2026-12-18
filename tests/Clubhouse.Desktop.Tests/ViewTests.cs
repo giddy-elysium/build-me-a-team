@@ -163,7 +163,7 @@ public sealed class ViewTests : IDisposable
         shell.SelectedPage = shell.Fixtures;
         Assert.True(Shown<FixturesView>(window).FindControl<ItemsControl>("Fixtures")!.ItemCount > 30);
         shell.SelectedPage = shell.Calendar;
-        Assert.True(Shown<CalendarView>(window).FindControl<ItemsControl>("Weeks")!.ItemCount > 0);
+        Assert.True(Shown<CalendarView>(window).FindControl<ItemsControl>("Days")!.ItemCount >= 28);
         Snapshot(window, "calendar");
         shell.SelectedPage = shell.Saves;
         Assert.True(Shown<SavesView>(window).FindControl<ListBox>("Saves")!.ItemCount > 0);

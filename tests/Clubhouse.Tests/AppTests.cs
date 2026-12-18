@@ -361,11 +361,9 @@ public class AppTests
 
         var calendar = new CalendarViewModel();
         calendar.Refresh(w);
+        calendar.SelectedSubTab = CalendarViewModel.Agenda;
         Assert.Equal("This week", calendar.Weeks[0].Title);
-        int nearWeeks = calendar.Weeks.Count;
-        Assert.InRange(nearWeeks, 1, 8);
-        calendar.SelectedSubTab = 1;
-        Assert.True(calendar.Weeks.Count > nearWeeks);
+        Assert.True(calendar.Weeks.Count > 8);
     }
 
     [Fact(DisplayName = "Tables and squad: division pills, the picked club's card, and the picked player's panel")]
