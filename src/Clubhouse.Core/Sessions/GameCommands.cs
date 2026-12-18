@@ -69,18 +69,21 @@ public sealed record StartCareer(int? Club, string FirstName = "Alex", string La
 /// <summary>
 /// Continue: advance until something needs the player, or for at most <paramref name="MaxDays"/> days. With
 /// <paramref name="StopForMatches"/> (the desktop app), it also stops at kick-off of the player's matches; then
-/// <see cref="PlayMatch"/> plays the day on.
+/// <see cref="PlayMatch"/> plays the day on. With <paramref name="Until"/> (the calendar), it goes no further than that
+/// date, and stops early on the last day of a decision still waiting for an answer.
 /// </summary>
 public sealed record ContinueCommand(
     int MaxDays = 400,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] bool StopForMatches = false) : GameCommand
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] bool StopForMatches = false,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] DateOnly? Until = null) : GameCommand
 {
     internal override bool AdvancesTime => true;
 
     internal override CommandResult Run(GameSession s)
     {
         if (s.World.Career is null) return CommandResult.Fail("No player career.");
-        var r = CareerCommands.Continue(s.Simulator, MaxDays, StopForMatches);
+        if (Until is { } u && u <= s.World.Date) return CommandResult.Fail($"{u:d MMMM yyyy} is not in the future.");
+        var r = CareerCommands.Continue(s.Simulator, MaxDays, StopForMatches, Until);
         s.LastContinue = r;
         return CommandResult.Success($"{r.DaysAdvanced} days. {r.Reason}");
     }

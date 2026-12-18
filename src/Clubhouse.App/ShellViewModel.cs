@@ -314,7 +314,16 @@ public sealed partial class ShellViewModel : ViewModelBase, IDisposable
     /// pressed again on the match centre, it takes the result and carries on.
     /// </summary>
     [RelayCommand(CanExecute = nameof(NotBusy))]
-    async Task Continue()
+    Task Continue() => RunContinue(new ContinueCommand(StopForMatches: true));
+
+    /// <summary>
+    /// Continue to a date chosen on the calendar. It still stops when something needs you, at your matches, and on
+    /// the last day of a decision you have not answered, so nothing lapses unseen.
+    /// </summary>
+    public Task ContinueTo(DateOnly date) =>
+        NotBusy() && date > World.Date ? RunContinue(new ContinueCommand(StopForMatches: true, Until: date)) : Task.CompletedTask;
+
+    async Task RunContinue(ContinueCommand command)
     {
         Status = null;
         if (World.MatchesPending && GameSimulator.PlayerFixtureToday(World) is not null && SelectedPage != MatchCentre)
@@ -326,12 +335,14 @@ public sealed partial class ShellViewModel : ViewModelBase, IDisposable
         var sim = _game.Session.Simulator;
         void OnDay() { var d = sim.World.Date; _ui.Post(() => DateText = Format.Date(d)); }
         sim.DayAdvanced += OnDay;
-        try { await Execute(new ContinueCommand(StopForMatches: true)); }
+        try { await Execute(command); }
         finally { sim.DayAdvanced -= OnDay; }
 
         var stop = _game.Session.LastContinue;
         if (stop is null) return;
-        Status = stop.StoppedOn.Count == 0 && stop.Match is null ? $"{stop.DaysAdvanced} days passed." : $"{stop.DaysAdvanced} days. {stop.Reason}";
+        Status = stop.StoppedOn.Count == 0 && stop.Match is null
+            ? stop.Reached is not null ? $"{stop.DaysAdvanced} days passed. {stop.Reason}" : $"{stop.DaysAdvanced} days passed."
+            : $"{stop.DaysAdvanced} days. {stop.Reason}";
         if (_game.LastAutosaveError is { } err) Status += $" Autosave failed: {err}";
         if (stop.Match is not null) Navigate(MatchCentre);
         else if (stop.StoppedOn.Count > 0)

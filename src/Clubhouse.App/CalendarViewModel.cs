@@ -1,5 +1,6 @@
 using System.Collections.ObjectModel;
 using System.Globalization;
+using Clubhouse.Core.Careers;
 using Clubhouse.Core.Domain;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -80,12 +81,29 @@ public sealed partial class CalendarViewModel : PageViewModel
     public IReadOnlyList<string> Presets => PresetNames;
     [ObservableProperty] public partial string Preset { get; set; } = "Everything";
 
-    [ObservableProperty, NotifyPropertyChangedFor(nameof(HasSelection), nameof(OpenText), nameof(CanOpen), nameof(SelectedWhen))]
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(HasSelection), nameof(OpenText), nameof(CanOpen), nameof(SelectedWhen),
+        nameof(CanContinueTo), nameof(ContinueToText), nameof(Lapsing), nameof(HasLapsing), nameof(LapsingText))]
     public partial CalendarEvent? SelectedEvent { get; set; }
     public bool HasSelection => SelectedEvent is not null;
     public bool CanOpen => SelectedEvent?.LinkPage is not null && _shell is not null;
     public string OpenText => SelectedEvent?.Link == CalendarLink.Inbox ? "Open the decision" : $"Open {SelectedEvent?.LinkPage}";
     public string SelectedWhen => SelectedEvent is { } e ? $"{e.CategoryText} · {e.Date.ToString("ddd d MMMM yyyy", CultureInfo.InvariantCulture)}" : "";
+
+    /// <summary>Continue to the selected event's day: only for days still to come.</summary>
+    public bool CanContinueTo => SelectedEvent is { } e && _world is { } w && e.Date > w.Date && _shell is not null;
+    public string ContinueToText => SelectedEvent is { } e ? $"Continue to {e.Date.ToString("ddd d MMMM", CultureInfo.InvariantCulture)}" : "";
+
+    /// <summary>Decisions that would lapse before the selected day: Continue stops on each one's last day.</summary>
+    public IReadOnlyList<string> Lapsing => CanContinueTo && _world is { } w
+        ? [.. CareerCommands.LapsingBefore(w, SelectedEvent!.Date).Select(i => $"{i.Title} (last day {i.Expires!.Value.AddDays(-1).ToString("d MMM", CultureInfo.InvariantCulture)})")]
+        : [];
+    public bool HasLapsing => Lapsing.Count > 0;
+    public string LapsingText => Lapsing.Count switch
+    {
+        0 => "",
+        1 => "1 decision needs an answer first. Continue will stop on its last day:",
+        int n => $"{n} decisions need answers first. Continue will stop on the last day of each:",
+    };
 
     public bool IsMonth => SelectedSubTab == Month;
     public bool IsWeek => SelectedSubTab == Week;
@@ -161,6 +179,9 @@ public sealed partial class CalendarViewModel : PageViewModel
     {
         if (SelectedEvent is { } e) _shell?.OpenEvent(e);
     }
+
+    [RelayCommand]
+    Task ContinueToSelected() => SelectedEvent is { } e && _shell is not null ? _shell.ContinueTo(e.Date) : Task.CompletedTask;
 
     void Move(int step)
     {

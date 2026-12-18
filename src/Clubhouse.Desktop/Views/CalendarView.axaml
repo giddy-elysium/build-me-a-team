@@ -118,6 +118,18 @@
           <TextBlock Classes="body" Text="{Binding SelectedEvent.Detail, FallbackValue={x:Null}}" TextWrapping="Wrap" />
           <Button Name="OpenSelected" Classes="primary sm" Content="{Binding OpenText}" Command="{Binding OpenSelectedCommand}"
                   IsVisible="{Binding CanOpen}" HorizontalAlignment="Left" />
+          <StackPanel Spacing="4" IsVisible="{Binding HasLapsing}">
+            <TextBlock Name="LapsingWarning" Classes="body" Foreground="#B0245A" Text="{Binding LapsingText}" TextWrapping="Wrap" />
+            <ItemsControl Name="Lapsing" ItemsSource="{Binding Lapsing}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="x:String">
+                  <TextBlock Classes="caption" Text="{Binding StringFormat='• {0}'}" TextWrapping="Wrap" />
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </StackPanel>
+          <Button Name="ContinueTo" Classes="sm" Content="{Binding ContinueToText}" Command="{Binding ContinueToSelectedCommand}"
+                  IsVisible="{Binding CanContinueTo}" HorizontalAlignment="Left" />
         </StackPanel>
       </StackPanel>
     </Border>

@@ -8,11 +8,13 @@ using Clubhouse.Core.Simulation;
 namespace Clubhouse.Core.Careers;
 
 /// <param name="Match">Set when Continue stopped at kick-off of the player's match (<see cref="World.MatchesPending"/> is set).</param>
-public sealed record ContinueResult(int DaysAdvanced, IReadOnlyList<InboxItem> StoppedOn, Fixture? Match = null, string? MatchTitle = null)
+/// <param name="Reached">Set when Continue went to a date and got there.</param>
+/// <param name="LastDay">Set when Continue to a date stopped because <paramref name="StoppedOn"/> lapse tomorrow.</param>
+public sealed record ContinueResult(int DaysAdvanced, IReadOnlyList<InboxItem> StoppedOn, Fixture? Match = null, string? MatchTitle = null, DateOnly? Reached = null, bool LastDay = false)
 {
     public string Reason => StoppedOn.Count == 0 && MatchTitle is null
-        ? "Reached the day limit."
-        : string.Join("; ", StoppedOn.Select(i => i.Title).Append(MatchTitle).OfType<string>());
+        ? Reached is { } d ? $"Reached {d:d MMMM}." : "Reached the day limit."
+        : string.Join("; ", StoppedOn.Select(i => LastDay ? $"Last day to decide: {i.Title}" : i.Title).Append(MatchTitle).OfType<string>());
 }
 
 /// <summary>Career-level player commands: start a career, apply for jobs, answer offers, and Continue.</summary>
@@ -110,11 +112,12 @@ public static class CareerCommands
     /// <paramref name="stopForMatches"/>, it also stops at kick-off on the player's match days, with the day begun
     /// and its matches unplayed, so the match can be watched live. A match left waiting is played first.
     /// </summary>
-    public static ContinueResult Continue(GameSimulator sim, int maxDays = 400, bool stopForMatches = false)
+    public static ContinueResult Continue(GameSimulator sim, int maxDays = 400, bool stopForMatches = false, DateOnly? until = null)
     {
         var w = sim.World;
         var career = w.Career ?? throw new InvalidOperationException("No player career.");
         List<InboxItem> NewStops(int from) => [.. career.Inbox.Skip(from).Where(i => i.StopsTime)];
+        if (until is { } target) maxDays = Math.Clamp(target.DayNumber - w.Date.DayNumber, 0, maxDays);
 
         if (w.MatchesPending)
         {
@@ -124,6 +127,8 @@ public static class CareerCommands
         }
         for (int day = 1; day <= maxDays; day++)
         {
+            // Continuing to a date stops on the last day of a decision, so it can still be answered.
+            if (until is not null && day > 1 && LastDay(w, career) is { Count: > 0 } lapsing) return new ContinueResult(day - 1, lapsing, LastDay: true);
             int before = career.Inbox.Count;
             sim.BeginDay();
             if (stopForMatches && GameSimulator.PlayerFixtureToday(w) is { } match)
@@ -131,6 +136,16 @@ public static class CareerCommands
             sim.FinishDay();
             if (NewStops(before) is { Count: > 0 } stops) return new ContinueResult(day, stops);
         }
-        return new ContinueResult(maxDays, []);
+        return new ContinueResult(maxDays, [], Reached: until);
     }
+
+    /// <summary>
+    /// Decisions waiting for the player whose last day is today: they lapse when the date reaches
+    /// <see cref="InboxItem.Expires"/>, so tomorrow is too late.
+    /// </summary>
+    public static List<InboxItem> LastDay(World w, PlayerCareer career) => [.. career.PendingDecisions.Where(i => i.Expires is { } e && e <= w.Date.AddDays(1))];
+
+    /// <summary>Decisions waiting for the player that would lapse before <paramref name="date"/>.</summary>
+    public static List<InboxItem> LapsingBefore(World w, DateOnly date) =>
+        w.Career is { } c ? [.. c.PendingDecisions.Where(i => i.Expires is { } e && e <= date).OrderBy(i => i.Expires)] : [];
 }

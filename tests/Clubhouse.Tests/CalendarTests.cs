@@ -1,7 +1,9 @@
 using Clubhouse.App;
+using Clubhouse.Core.Careers;
 using Clubhouse.Core.Clubs;
 using Clubhouse.Core.Domain;
 using Clubhouse.Core.Infrastructure;
+using Clubhouse.Core.Sessions;
 using Clubhouse.Data;
 
 namespace Clubhouse.Tests;
@@ -223,6 +225,85 @@ public sealed class CalendarTests
             Assert.Equal("Open Transfers", shell.Calendar.OpenText);
             shell.Calendar.OpenSelectedCommand.Execute(null);
             Assert.Same(shell.Transfers, shell.SelectedPage);
+        }
+    }
+
+    [Fact(DisplayName = "G11c AC-134 Continuing to the 20th with a decision expiring on the 12th stops before it lapses and names it")]
+    public void Continue_to_a_date()
+    {
+        var (w, sim, _) = TestWorlds.WithCareer();
+        var start = w.Date;
+        var item = new InboxItem
+        {
+            Id = 9002, Date = w.Date, Category = InboxCategory.Recruitment, Title = "Sign a striker", Body = "",
+            Decision = DecisionKind.SignPlayer, Expires = start.AddDays(12),
+        };
+        w.Career!.Inbox.Add(item);
+        var target = start.AddDays(20);
+        Assert.Contains(item, CareerCommands.LapsingBefore(w, target));
+
+        ContinueResult? named = null;
+        for (int guard = 0; guard < 20 && w.Date < target && named is null; guard++)
+        {
+            var r = CareerCommands.Continue(sim, until: target);
+            Assert.True(w.Date <= target);
+            if (r.StoppedOn.Contains(item)) named = r;
+            else Assert.True(item.NeedsAction, "The decision lapsed without Continue stopping for it.");
+        }
+        Assert.NotNull(named);
+        Assert.True(named!.LastDay);
+        Assert.Contains("Last day to decide: Sign a striker", named.Reason);
+        Assert.True(w.Date <= start.AddDays(12));
+        Assert.True(item.NeedsAction);
+    }
+
+    [Fact(DisplayName = "G11c Continue to a date goes no further than the date, and refuses a date that is not in the future")]
+    public void Continue_until()
+    {
+        var (w, sim, _) = TestWorlds.WithCareer();
+        var target = w.Date.AddDays(4);
+        var r = CareerCommands.Continue(sim, until: target);
+        Assert.True(w.Date <= target);
+        Assert.True(r.DaysAdvanced <= 4);
+        if (r.StoppedOn.Count == 0) Assert.Equal((target, "Reached " + target.ToString("d MMMM", System.Globalization.CultureInfo.InvariantCulture) + "."), (w.Date, r.Reason));
+
+        var session = new GameSession(w);
+        Assert.False(session.Execute(new ContinueCommand(Until: w.Date)).Ok);
+    }
+
+    [Fact(DisplayName = "G11c The panel offers Continue to a day still to come, and warns of decisions that would lapse first")]
+    public async Task Continue_from_the_panel()
+    {
+        using var dir = new TempDir();
+        using var worker = new GameWorker();
+        var (shell, _) = await AppTests.NewCareer(new CareerStore(dir.Path), worker);
+        using (shell)
+        {
+            var w = shell.World;
+            w.Career!.Inbox.Add(new InboxItem
+            {
+                Id = 9003, Date = w.Date, Category = InboxCategory.Recruitment, Title = "Sign a winger", Body = "",
+                Decision = DecisionKind.SignPlayer, Expires = w.Date.AddDays(5),
+            });
+            shell.Navigate(shell.Calendar);
+            shell.Calendar.SelectedSubTab = CalendarViewModel.Season;
+            var later = shell.Calendar.Months.SelectMany(m => m.Events).First(e => e.Event.Date > w.Date.AddDays(5));
+            later.Select.Execute(null);
+            Assert.True(shell.Calendar.CanContinueTo);
+            Assert.StartsWith("Continue to ", shell.Calendar.ContinueToText);
+            Assert.True(shell.Calendar.HasLapsing);
+            Assert.Contains(shell.Calendar.Lapsing, s => s.StartsWith("Sign a winger (last day "));
+
+            var start = w.Date;
+            await shell.ContinueTo(start.AddDays(3));
+            Assert.InRange(shell.World.Date, start.AddDays(1), start.AddDays(3));
+
+            var past = shell.Calendar.Months.SelectMany(m => m.Events).FirstOrDefault(e => e.Event.Date <= shell.World.Date);
+            if (past is not null)
+            {
+                past.Select.Execute(null);
+                Assert.False(shell.Calendar.CanContinueTo);
+            }
         }
     }
 }
