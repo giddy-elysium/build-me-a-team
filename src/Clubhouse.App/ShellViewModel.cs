@@ -294,6 +294,13 @@ public sealed partial class ShellViewModel : ViewModelBase, IDisposable
         Inbox.Select(id);
     }
 
+    /// <summary>Open the screen a calendar event links to: the inbox on its decision, or the page that deals with it.</summary>
+    public void OpenEvent(CalendarEvent e)
+    {
+        if (e is { Link: CalendarLink.Inbox, LinkId: { } id }) OpenInbox(id);
+        else if (e.LinkPage is { } page) NavigateTo(page);
+    }
+
     /// <summary>The / key: Scouting, ready to type a name.</summary>
     public void OpenSearch()
     {
