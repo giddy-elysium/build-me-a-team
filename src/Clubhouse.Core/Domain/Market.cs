@@ -26,7 +26,11 @@ public sealed class Loan
 /// <see cref="Scheduled"/> is approved, to start on its start date; <see cref="Cancelled"/> was stopped by the club.
 /// The numbers are saved, so new states go on the end.
 /// </summary>
-public enum ProjectStatus : byte { InProgress, Complete, Rejected, Scheduled, Cancelled }
+/// <summary>
+/// Where a project is. Saved as its number, so new states go on the end: Proposed (G9) is work in the masterplan that
+/// costs nothing and hasn't been put to the board.
+/// </summary>
+public enum ProjectStatus : byte { InProgress, Complete, Rejected, Scheduled, Cancelled, Proposed }
 
 /// <summary>
 /// What a stadium project does: more seats, a second tier, a roof, filling an empty corner, a fitting (floodlights, a
@@ -69,5 +73,5 @@ public sealed class FacilityProject
 
     /// <summary>Under construction, or approved and waiting to start: the work is the club's to do.</summary>
     public bool Booked => Status is ProjectStatus.InProgress or ProjectStatus.Scheduled;
-    public long Owed => Status is ProjectStatus.Cancelled or ProjectStatus.Rejected ? 0 : Math.Max(0, Cost - Paid);
+    public long Owed => Status is ProjectStatus.Cancelled or ProjectStatus.Rejected or ProjectStatus.Proposed ? 0 : Math.Max(0, Cost - Paid);
 }

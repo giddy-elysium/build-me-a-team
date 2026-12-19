@@ -148,6 +148,7 @@ public sealed record ProjectRow(string Stand, string Seats, string Cost, string 
         ProjectStatus.Complete => "Finished",
         ProjectStatus.Scheduled => "Planned",
         ProjectStatus.Cancelled => "Cancelled",
+        ProjectStatus.Proposed => "Proposed",
         _ => "Board said no",
     };
 
@@ -156,7 +157,7 @@ public sealed record ProjectRow(string Stand, string Seats, string Cost, string 
     {
         ProjectStatus.InProgress or ProjectStatus.Scheduled => "info",
         ProjectStatus.Complete => "good",
-        ProjectStatus.Cancelled => "neutral",
+        ProjectStatus.Cancelled or ProjectStatus.Proposed => "neutral",
         _ => "bad",
     };
 }
@@ -200,7 +201,7 @@ public sealed partial class StadiumViewModel(ShellViewModel shell) : ActionPage(
     public ObservableCollection<Choice> Sides { get; } = [];
     /// <summary>What can be built on the chosen part.</summary>
     public ObservableCollection<Choice> Works { get; } = [];
-    [ObservableProperty] public partial string? Empty { get; set; }
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(CanBuild), nameof(CanPlan), nameof(CanOrder))] public partial string? Empty { get; set; }
     [ObservableProperty] public partial Choice? Side { get; set; }
     [ObservableProperty, NotifyPropertyChangedFor(nameof(IsExpand))] public partial Choice? Work { get; set; }
     [ObservableProperty] public partial decimal Seats { get; set; } = 2_000;
@@ -215,10 +216,29 @@ public sealed partial class StadiumViewModel(ShellViewModel shell) : ActionPage(
     [ObservableProperty] public partial string Approval { get; set; } = "";
     [ObservableProperty] public partial string ApprovalKind { get; set; } = "neutral";
     /// <summary>Why nothing more can be built on the chosen part, or null.</summary>
-    [ObservableProperty, NotifyPropertyChangedFor(nameof(CanBuild))] public partial string? NoWork { get; set; }
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(CanBuild), nameof(CanPlan), nameof(CanOrder))] public partial string? NoWork { get; set; }
     /// <summary>Why no project can start now (one is under way), or null.</summary>
-    [ObservableProperty, NotifyPropertyChangedFor(nameof(CanBuild))] public partial string? Busy { get; set; }
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(CanBuild), nameof(CanOrder))] public partial string? Busy { get; set; }
     public bool CanBuild => Busy is null && Empty is null && NoWork is null;
+    /// <summary>Work can be chosen and quoted: while other ground work is under way it can still be proposed.</summary>
+    public bool CanPlan => Empty is null && NoWork is null;
+    /// <summary>The button can be pressed: to order the work, or to propose it for the masterplan.</summary>
+    public bool CanOrder => CanBuild || (CanPlan && Shell.ProjectTerms.Propose);
+    public string OrderText => Shell.ProjectTerms.Propose ? "Add to the masterplan" : "Order the work";
+    bool _watching;
+
+    /// <summary>Follow the shared terms, so the button follows the propose-only box.</summary>
+    void Watch()
+    {
+        if (_watching) return;
+        _watching = true;
+        Shell.ProjectTerms.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName != nameof(ProjectTermsChoice.Propose)) return;
+            OnPropertyChanged(nameof(CanOrder));
+            OnPropertyChanged(nameof(OrderText));
+        };
+    }
     public bool IsExpand => (StadiumWork?)Work?.Value == StadiumWork.Expand;
 
     // The ground plan, one cell per part.
@@ -258,6 +278,7 @@ public sealed partial class StadiumViewModel(ShellViewModel shell) : ActionPage(
     public override void Refresh(World world)
     {
         _world = world;
+        Watch();
         _refreshing = true;
         Projects.Clear();
         Tiles.Clear();
@@ -487,8 +508,8 @@ public sealed partial class StadiumViewModel(ShellViewModel shell) : ActionPage(
         var stand = StandFor(side);
         var t = Shell.ProjectTerms;
         await Act((StadiumWork)work.Value == StadiumWork.Expand
-            ? new ExpandStand(stand, (int)Seats, SectionKey == "seated" ? null : SectionKey, t.StartOn, t.Staged)
-            : new BuildStand(stand, (StadiumWork)work.Value, t.StartOn, t.Staged));
+            ? new ExpandStand(stand, (int)Seats, SectionKey == "seated" ? null : SectionKey, t.StartOn, t.Staged, t.Propose)
+            : new BuildStand(stand, (StadiumWork)work.Value, t.StartOn, t.Staged, t.Propose));
     }
 }
 

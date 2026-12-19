@@ -1,0 +1,44 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Clubhouse.App"
+             xmlns:c="using:Clubhouse.Desktop.Controls"
+             x:Class="Clubhouse.Desktop.Views.ProjectTimelineView"
+             x:DataType="vm:ProjectTimeline">
+  <!-- The project timeline (G9): a bar per piece of work against the months, overlaps marked, places closed per month.
+       Shared by the Projects page and the calendar. -->
+  <StackPanel Spacing="2">
+    <TextBlock Classes="caption muted" Text="{Binding Window}" Margin="0,0,0,6" />
+    <Grid ColumnDefinitions="260,*">
+      <TextBlock Classes="caption muted" Text="Work" VerticalAlignment="Center" />
+      <c:TimelineStrip Grid.Column="1" Name="Months" Ticks="{Binding Ticks}" Labels="{Binding MonthLabels}" Today="{Binding Today}"
+                       Grid="{StaticResource Brush.line}" Text="{StaticResource Brush.ink-muted}" />
+    </Grid>
+    <ItemsControl Name="Bars" ItemsSource="{Binding Rows}">
+      <ItemsControl.ItemTemplate>
+        <DataTemplate x:DataType="vm:TimelineRow">
+          <Grid ColumnDefinitions="260,*" Margin="0,3">
+            <StackPanel Spacing="1" Margin="0,0,12,0" ClipToBounds="True">
+              <Grid ColumnDefinitions="Auto,6,*">
+                <Border Classes="chip" c:Kind.Class="{Binding StatusKind}"><TextBlock Text="{Binding Status}" /></Border>
+                <TextBlock Grid.Column="2" Classes="small" FontWeight="SemiBold" Text="{Binding Name}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" ToolTip.Tip="{Binding Name}" />
+              </Grid>
+              <TextBlock Classes="caption muted" Text="{Binding Detail}" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Detail}" />
+            </StackPanel>
+            <c:TimelineStrip Grid.Column="1" Height="34" From="{Binding From}" To="{Binding To}" Outline="{Binding Proposed}" Highlights="{Binding Highlights}"
+                             Ticks="{Binding $parent[ItemsControl].((vm:ProjectTimeline)DataContext).Ticks}"
+                             Today="{Binding $parent[ItemsControl].((vm:ProjectTimeline)DataContext).Today}"
+                             Fill="{StaticResource Brush.green-600}" Highlight="{StaticResource Brush.red-600}"
+                             Grid="{StaticResource Brush.line-soft}" Text="{StaticResource Brush.ink-muted}" />
+          </Grid>
+        </DataTemplate>
+      </ItemsControl.ItemTemplate>
+    </ItemsControl>
+    <Grid ColumnDefinitions="260,*" IsVisible="{Binding HasLoss}" Margin="0,6,0,0">
+      <TextBlock Classes="caption muted" Text="Places closed (worst day)" VerticalAlignment="Center" />
+      <c:TimelineStrip Grid.Column="1" Name="Losses" Ticks="{Binding Ticks}" Labels="{Binding LossLabels}"
+                       Grid="{StaticResource Brush.line}" Text="{StaticResource Brush.red-800}" />
+    </Grid>
+    <TextBlock Classes="caption muted" TextWrapping="Wrap" Margin="0,8,0,0"
+               Text="Solid bars are approved work; dashed bars are proposals. Red under a bar marks where it overlaps other work on the ground: only one piece can go ahead at a time. The dotted line is today." />
+  </StackPanel>
+</UserControl>

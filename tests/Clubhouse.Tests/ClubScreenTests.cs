@@ -384,9 +384,9 @@ public sealed class ClubScreenTests : IDisposable
         var st = shell.Stadium;
         Assert.StartsWith("Building: ", st.Stands[0].Status, StringComparison.Ordinal);
         Assert.Equal(("Closed", "warn"), (st.Stands[1].Status, st.Stands[1].StatusKind));
-        Assert.Equal(["Cancelled", "Planned", "Board said no", "Finished", "Under way"], st.Projects.Select(p => p.Status));
-        Assert.Equal(["neutral", "info", "bad", "good", "info"], st.Projects.Select(p => p.StatusKind));
-        Assert.DoesNotContain(" to ", st.Projects[2].Dates, StringComparison.Ordinal);   // a refusal has only a date
+        Assert.Equal(["Proposed", "Cancelled", "Planned", "Board said no", "Finished", "Under way"], st.Projects.Select(p => p.Status));
+        Assert.Equal(["neutral", "neutral", "info", "bad", "good", "info"], st.Projects.Select(p => p.StatusKind));
+        Assert.DoesNotContain(" to ", st.Projects[3].Dates, StringComparison.Ordinal);   // a refusal has only a date
         Assert.NotNull(st.Busy);
         Assert.False(st.CanBuild);
         st.Seats = 30_000;

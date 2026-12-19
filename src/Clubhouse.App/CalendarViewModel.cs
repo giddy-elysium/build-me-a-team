@@ -51,7 +51,7 @@ public sealed partial class CalendarFilter(CalendarCategory category, Action cha
 /// </summary>
 public sealed partial class CalendarViewModel : PageViewModel
 {
-    public const int Month = 0, Week = 1, Day = 2, Season = 3, Agenda = 4;
+    public const int Month = 0, Week = 1, Day = 2, Season = 3, Agenda = 4, Timeline = 5;
     /// <summary>A month cell shows this many events, then "+N more".</summary>
     public const int PerCell = 3;
 
@@ -66,7 +66,10 @@ public sealed partial class CalendarViewModel : PageViewModel
     }
 
     public override string Title => "Calendar";
-    public override IReadOnlyList<string> SubTabs { get; } = ["Month", "Week", "Day", "Season", "Agenda"];
+    public override IReadOnlyList<string> SubTabs { get; } = ["Month", "Week", "Day", "Season", "Agenda", "Timeline"];
+
+    /// <summary>The project timeline (G9): the club's building work, approved and proposed, as bars against the months.</summary>
+    [ObservableProperty] public partial ProjectTimeline Gantt { get; set; } = ProjectTimeline.None;
 
     /// <summary>The day the view is on: its month, its week or itself.</summary>
     [ObservableProperty] public partial DateOnly Anchor { get; set; }
@@ -115,7 +118,8 @@ public sealed partial class CalendarViewModel : PageViewModel
     public bool IsDay => SelectedSubTab == Day;
     public bool IsSeason => SelectedSubTab == Season;
     public bool IsAgenda => SelectedSubTab == Agenda;
-    public bool CanMove => SelectedSubTab != Agenda;
+    public bool IsTimeline => SelectedSubTab == Timeline;
+    public bool CanMove => SelectedSubTab is not (Agenda or Timeline);
 
     public override void Refresh(World world)
     {
@@ -132,6 +136,7 @@ public sealed partial class CalendarViewModel : PageViewModel
         OnPropertyChanged(nameof(IsDay));
         OnPropertyChanged(nameof(IsSeason));
         OnPropertyChanged(nameof(IsAgenda));
+        OnPropertyChanged(nameof(IsTimeline));
         OnPropertyChanged(nameof(CanMove));
         Build();
     }
@@ -259,6 +264,10 @@ public sealed partial class CalendarViewModel : PageViewModel
                 PeriodTitle = $"Season {start.Year}/{(start.Year + 1) % 100:00}";
                 break;
             }
+            case Timeline:
+                Gantt = w.Career?.Club is { } club ? ProjectTimeline.Build(w, club, proposals: true) : ProjectTimeline.None;
+                PeriodTitle = "Building work, approved and proposed";
+                break;
             default:
             {
                 var monday = MondayOf(w.Date);

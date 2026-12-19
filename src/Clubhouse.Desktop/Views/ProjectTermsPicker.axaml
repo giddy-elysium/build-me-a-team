@@ -9,6 +9,7 @@
       <ComboBox Name="TermsStart" ItemsSource="{Binding Starts}" SelectedItem="{Binding Start}" HorizontalAlignment="Stretch" />
       <ComboBox Grid.Column="2" Name="TermsPayment" ItemsSource="{Binding Payments}" SelectedItem="{Binding Payment}" HorizontalAlignment="Stretch" />
     </Grid>
+    <CheckBox Name="TermsPropose" IsChecked="{Binding Propose}" Content="Propose only: add it to the masterplan" />
     <TextBlock Name="TermsSummary" Classes="small muted" Text="{Binding Summary}" TextWrapping="Wrap" />
   </StackPanel>
 </UserControl>

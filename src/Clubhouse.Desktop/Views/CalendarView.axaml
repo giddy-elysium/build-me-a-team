@@ -2,6 +2,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:Clubhouse.App"
              xmlns:d="using:Clubhouse.Desktop"
+             xmlns:views="using:Clubhouse.Desktop.Views"
              x:Class="Clubhouse.Desktop.Views.CalendarView"
              x:DataType="vm:CalendarViewModel">
   <UserControl.Styles>
@@ -80,14 +81,14 @@
           <TextBlock Name="Period" Classes="section-title" Text="{Binding PeriodTitle}" VerticalAlignment="Center" MinWidth="220" />
           <Button Classes="secondary sm" Command="{Binding NextCommand}" IsEnabled="{Binding CanMove}"
                   AutomationProperties.Name="Next" Content="›" MinWidth="36" />
-          <Button Classes="secondary sm" Command="{Binding TodayCommand}" Content="Today" />
+          <Button Classes="secondary sm" Command="{Binding TodayCommand}" Content="Today" IsVisible="{Binding !IsTimeline}" />
         </StackPanel>
-        <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right">
+        <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right" IsVisible="{Binding !IsTimeline}">
           <TextBlock Classes="small muted" Text="Show" VerticalAlignment="Center" />
           <ComboBox Name="Preset" ItemsSource="{Binding Presets}" SelectedItem="{Binding Preset}" MinWidth="160" />
         </StackPanel>
       </DockPanel>
-      <ItemsControl Name="Filters" ItemsSource="{Binding Filters}">
+      <ItemsControl Name="Filters" ItemsSource="{Binding Filters}" IsVisible="{Binding !IsTimeline}">
         <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
         <ItemsControl.ItemTemplate>
           <DataTemplate x:DataType="vm:CalendarFilter">
@@ -238,6 +239,16 @@
             </DataTemplate>
           </ItemsControl.ItemTemplate>
         </ItemsControl>
+      </ScrollViewer>
+
+      <!-- Timeline (G9): the club's building work as bars against the months, the same as on the Projects page -->
+      <ScrollViewer IsVisible="{Binding IsTimeline}">
+        <Border Classes="card">
+          <StackPanel Spacing="8">
+            <TextBlock Classes="small muted" Text="No building work is planned, under way or proposed." IsVisible="{Binding !Gantt.HasRows}" />
+            <views:ProjectTimelineView Name="Gantt" DataContext="{Binding Gantt}" IsVisible="{Binding HasRows}" />
+          </StackPanel>
+        </Border>
       </ScrollViewer>
     </Panel>
   </DockPanel>
