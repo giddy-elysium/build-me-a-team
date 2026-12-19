@@ -109,11 +109,12 @@ public sealed partial class InfrastructureViewModel(ShellViewModel shell) : Page
         Tiles.Add(new StatTile("Building work", running.Count == 0 ? "None" : $"{running.Count} under way",
             building == 0 ? "Nothing spent this season" : $"{Format.Money(building)} spent this season"));
 
-        foreach (var p in running)
+        foreach (var p in running.Concat(world.Projects.Where(p => p.Club == id && p.Status == ProjectStatus.Scheduled).OrderBy(p => p.Start)))
             Projects.Add(new ProjectRow(p.Work == StadiumWork.Facility ? "Facilities" : p.Work == StadiumWork.Building ? "Estate"
                 : p.Work == StadiumWork.TrainingGround ? "Training ground" : Names.Stand(p.Stand),
                 Clubhouse.Core.Clubs.StadiumFacilities.Describe(p) ?? StadiumRules.Describe(p.Work, p.AddedSeats, p.Section), Format.Money(p.Cost),
-                $"Ready {Format.ShortDate(p.End)}", "Under way", "info"));
+                p.Status == ProjectStatus.Scheduled ? $"Starts {Format.ShortDate(p.Start)}" : $"Ready {Format.ShortDate(p.End)}",
+                ProjectRow.TextOf(p.Status), ProjectRow.KindOf(p.Status)));
 
         // ---- what to build
         var go = new RelayCommand(() => shell.NavigateTo("Stadium"));

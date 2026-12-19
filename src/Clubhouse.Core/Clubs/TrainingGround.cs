@@ -31,9 +31,9 @@ public static class TrainingGround
     public static bool NeedsOne(Club club)
         => club.Facilities.Any(f => Catalogue.Current.Find(f.Key) is { SiteLimit: > 0 } def && f.Level > def.SiteLimit);
 
-    /// <summary>The club's training ground project under way, if there is one.</summary>
+    /// <summary>The club's training ground project under way, or scheduled to start, if there is one.</summary>
     public static FacilityProject? Building(World world, ClubId club)
-        => world.Projects.FirstOrDefault(p => p.Club == club && p.Status == ProjectStatus.InProgress && p.Work == StadiumWork.TrainingGround);
+        => world.Projects.FirstOrDefault(p => p.Club == club && p.Booked && p.Work == StadiumWork.TrainingGround);
 
     /// <summary>The club's training ground upkeep a year: nothing without one.</summary>
     public static long Upkeep(Club club) => club.TrainingGround is null ? 0 : UpkeepPerYear;
@@ -43,7 +43,10 @@ public static class TrainingGround
     {
         var club = world.Club(clubId);
         if (club.TrainingGround is { } opened) return $"The club has had a training ground of its own since {opened:yyyy}.";
-        if (Building(world, clubId) is { } p) return $"The training ground is being built, ready on {p.End:d MMM yyyy}.";
+        if (Building(world, clubId) is { } p)
+            return p.Status == ProjectStatus.Scheduled
+                ? $"The training ground is planned, to start on {p.Start:d MMM yyyy}."
+                : $"The training ground is being built, ready on {p.End:d MMM yyyy}.";
         long cost = Cost(world.Tier(clubId));
         if (cost > club.Balance) return $"It costs £{cost:N0}; the club has £{club.Balance:N0}.";
         return null;
@@ -53,9 +56,10 @@ public static class TrainingGround
     /// Start a training ground: paid now; approved by the board above the manager's authority. Computer-run clubs decide
     /// for themselves (<paramref name="board"/> false) and stay out of the news.
     /// </summary>
-    public static CommandResult Build(World world, ClubId clubId, bool board = true)
+    public static CommandResult Build(World world, ClubId clubId, bool board = true, ProjectTerms terms = default)
     {
         if (CantBuild(world, clubId) is { } why) return CommandResult.Fail(why);
+        if (Projects.CantSchedule(world, terms) is { } when) return CommandResult.Fail(when);
         var club = world.Club(clubId);
         long cost = Cost(world.Tier(clubId));
         string approval = "";
@@ -65,18 +69,18 @@ public static class TrainingGround
             if (!ok) return CommandResult.Fail(reason);
             approval = " " + reason;
         }
-        int id = world.Projects.Count;
-        world.Ledger.Run($"project:{id}", () =>
+        var project = new FacilityProject
         {
-            world.Post(clubId, FinanceCategory.Construction, -cost, $"project:{id}");
-            world.Projects.Add(new FacilityProject
-            {
-                Id = id, Club = clubId, Stand = StandSide.West, Work = StadiumWork.TrainingGround, Cost = cost, AddedSeats = 0, ClosedSeats = 0,
-                Start = world.Date, End = world.Date.AddDays(Days), Status = ProjectStatus.InProgress,
-            });
+            Id = world.Projects.Count, Club = clubId, Stand = StandSide.West, Work = StadiumWork.TrainingGround, Cost = cost, AddedSeats = 0, ClosedSeats = 0,
+            Start = world.Date, End = world.Date.AddDays(Days), Status = ProjectStatus.InProgress,
+        };
+        Projects.Commit(world, project, terms, () =>
+        {
             if (board) world.News.Add($"{world.Date:d MMM yyyy}: {club.Name} buy land for a training ground of their own (£{cost:N0}).");
         });
-        return CommandResult.Success($"Work on the training ground starts: £{cost:N0}, ready by {world.Date.AddDays(Days):d MMM yyyy}.{approval}");
+        if (project.Status == ProjectStatus.Scheduled)
+            return CommandResult.Success($"The training ground is planned to start on {project.Start:d MMM yyyy}: £{cost:N0}, ready by {project.End:d MMM yyyy}.{Stadium.Paying(terms)}{approval}");
+        return CommandResult.Success($"Work on the training ground starts: £{cost:N0}, ready by {world.Date.AddDays(Days):d MMM yyyy}.{Stadium.Paying(terms)}{approval}");
     }
 
     /// <summary>What a training ground project builds, in words.</summary>

@@ -3,6 +3,7 @@ using Clubhouse.Core.Clubs;
 using Clubhouse.Core.Domain;
 using Clubhouse.Core.Infrastructure;
 using Clubhouse.Core.Simulation;
+using ProjectLife = Clubhouse.Core.Clubs.Projects;
 
 namespace Clubhouse.App;
 
@@ -237,14 +238,37 @@ public static class CalendarEvents
         return CalendarLink.Facilities;
     }
 
-    /// <summary>Building work under way at the player's club, on the day it finishes.</summary>
+    /// <summary>
+    /// Building work at the player's club: the day planned work starts, the day work finishes, and each stage payment
+    /// still to be made for work paid in stages.
+    /// </summary>
     public static IEnumerable<CalendarEvent> Projects(World w, ClubId? club, DateOnly from, DateOnly to)
     {
         if (club is not { } mine) yield break;
         foreach (var p in w.Projects)
-            if (p.Club == mine && p.Status == ProjectStatus.InProgress && p.End >= from && p.End <= to)
-                yield return ProjectEnds(p);
+        {
+            if (p.Club != mine || !p.Booked) continue;
+            var ends = ProjectEnds(p);
+            if (p.Status == ProjectStatus.Scheduled && p.Start >= from && p.Start <= to)
+                yield return ends with
+                {
+                    Date = p.Start, Title = "Building work starts", Detail = $"{Cap(ProjectLife.Describe(p))}, planned and approved: {Money(p.Cost)}.",
+                };
+            if (p.End >= from && p.End <= to) yield return ends;
+            if (!p.Staged) continue;
+            var stages = ProjectLife.Stages(p);
+            foreach (var s in stages)
+                if (s.Due >= from && s.Due <= to && s.Due >= w.Date && !w.Ledger.Contains(ProjectLife.Key(p, s.Index)))
+                    yield return new CalendarEvent(s.Due, CalendarKind.Club, $"Stage payment: {Money(s.Amount)}",
+                        $"{s.Label} of {stages.Count} for {ProjectLife.Describe(p)}.")
+                    {
+                        Category = CalendarCategory.Finance, Link = ends.Link, LinkId = p.Id,
+                    };
+        }
     }
+
+    static string Cap(string s) => s.Length == 0 ? s : $"{char.ToUpperInvariant(s[0])}{s[1..]}";
+    static string Money(long amount) => $"£{amount.ToString("N0", CultureInfo.InvariantCulture)}";
 
     /// <summary>Players' and staff contracts at the player's club, on the day they end: one event a day for each.</summary>
     public static IEnumerable<CalendarEvent> Contracts(World w, ClubId? club, DateOnly from, DateOnly to)

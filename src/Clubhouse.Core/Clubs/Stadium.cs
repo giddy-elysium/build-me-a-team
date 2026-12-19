@@ -25,7 +25,7 @@ public static class Stadium
     public static bool IsGroundProject(FacilityProject p) => p.Work is not (StadiumWork.Facility or StadiumWork.Building or StadiumWork.TrainingGround);
 
     /// <summary>Whether a kind of work changes a stand's seating or roof, closing it while it's built.</summary>
-    static bool IsStandWork(StadiumWork work) => work is StadiumWork.Expand or StadiumWork.Tier or StadiumWork.Roof or StadiumWork.Corner;
+    internal static bool IsStandWork(StadiumWork work) => work is StadiumWork.Expand or StadiumWork.Tier or StadiumWork.Roof or StadiumWork.Corner;
 
     /// <summary>The four sides, then the four corners, in the order the ground lists them.</summary>
     public static readonly StandSide[] Layout =
@@ -140,7 +140,7 @@ public static class Stadium
 
     static int Round100(int n) => n / 100 * 100;
 
-    static Stand StandOf(Club club, StandSide side) => club.Stands.First(s => s.Side == side);
+    internal static Stand StandOf(Club club, StandSide side) => club.Stands.First(s => s.Side == side);
 
     /// <summary>Atmosphere of one stand, 0..1: roofs, a second tier and filled corners next to it raise it.</summary>
     public static double Atmosphere(Club club, Stand stand)
@@ -266,7 +266,7 @@ public static class Stadium
     /// Start a stand expansion: paid once from the club's balance, the stand partly closes until completion.
     /// Above the manager's authority the board decides, and the reason is returned either way.
     /// </summary>
-    public static CommandResult Expand(World world, ClubId clubId, StandSide side, int seats, string section = "seated")
+    public static CommandResult Expand(World world, ClubId clubId, StandSide side, int seats, string section = "seated", ProjectTerms terms = default)
     {
         var club = world.Club(clubId);
         if (club.Stands.FirstOrDefault(s => s.Side == side) is not { } stand) return CommandResult.Fail("The ground has no such stand.");
@@ -277,22 +277,25 @@ public static class Stadium
         var (min, max) = ExpansionLimits(section);
         if (seats < min || seats > max)
             return CommandResult.Fail($"An expansion of {kind.Name.ToLowerInvariant()} adds between {min:N0} and {max:N0} seats.");
-        return Commission(world, club, Price(world, clubId, side, seats, section));
+        return Commission(world, club, Price(world, clubId, side, seats, section), terms);
     }
 
     /// <summary>Start a second tier, a roof or a corner infill, as quoted by <see cref="Plan"/>.</summary>
-    public static CommandResult Build(World world, ClubId clubId, StandSide side, StadiumWork work)
+    public static CommandResult Build(World world, ClubId clubId, StandSide side, StadiumWork work, ProjectTerms terms = default)
     {
         if (work == StadiumWork.Expand) return CommandResult.Fail("Say how many seats to add to expand a stand.");
         var (q, why) = Plan(world, clubId, side, work);
-        return q is null ? CommandResult.Fail(why!) : Commission(world, world.Club(clubId), q);
+        return q is null ? CommandResult.Fail(why!) : Commission(world, world.Club(clubId), q, terms);
     }
 
-    static CommandResult Commission(World world, Club club, Quote q)
+    static CommandResult Commission(World world, Club club, Quote q, ProjectTerms terms)
     {
         var clubId = club.Id;
-        if (world.Projects.Any(p => p.Club == clubId && p.Status == ProjectStatus.InProgress && IsGroundProject(p)))
-            return CommandResult.Fail("A building project is already under way.");
+        if (world.Projects.FirstOrDefault(p => p.Club == clubId && p.Booked && IsGroundProject(p)) is { } booked)
+            return CommandResult.Fail(booked.Status == ProjectStatus.Scheduled
+                ? $"Work on the ground is already planned, to start on {booked.Start:d MMM yyyy}."
+                : "A building project is already under way.");
+        if (Projects.CantSchedule(world, terms) is { } when) return CommandResult.Fail(when);
         if (q.Cost > club.Balance) return CommandResult.Fail($"The project costs £{q.Cost:N0}; the club has £{club.Balance:N0}.");
         string approval = "";
         if (q.Cost > Authority(world.Tier(clubId)))
@@ -309,8 +312,11 @@ public static class Stadium
             }
             approval = " " + reason;
         }
-        Start(world, club, q);
-        return CommandResult.Success($"Work on {(IsGroundWide(q.Work) ? "the ground" : $"the {Names.Stand(q.Stand)}")} starts: {Describe(q.Work, q.Seats, q.Section)}, £{q.Cost:N0}, ready by {world.Date.AddDays(q.Days):d MMM yyyy}.{approval}");
+        Start(world, club, q, terms);
+        string where = IsGroundWide(q.Work) ? "the ground" : $"the {Names.Stand(q.Stand)}";
+        if (Projects.Later(world, terms) && terms.StartOn is { } on)
+            return CommandResult.Success($"Work on {where} is planned to start on {on:d MMM yyyy}: {Describe(q.Work, q.Seats, q.Section)}, £{q.Cost:N0}, ready by {on.AddDays(q.Days):d MMM yyyy}.{Paying(terms)}{approval}");
+        return CommandResult.Success($"Work on {where} starts: {Describe(q.Work, q.Seats, q.Section)}, £{q.Cost:N0}, ready by {world.Date.AddDays(q.Days):d MMM yyyy}.{Paying(terms)}{approval}");
     }
 
     /// <summary>"2,000 more seats", "a second tier of 3,000 seats", "a roof", "900 seats in the corner".</summary>
@@ -329,23 +335,18 @@ public static class Stadium
         _ => $"{seats:N0} more seats",
     };
 
-    static void Start(World world, Club club, Quote q)
+    /// <summary>A sentence on paying in stages, for staged terms; nothing otherwise.</summary>
+    internal static string Paying(ProjectTerms terms) => terms.Staged ? " Paid in stages: a deposit when work starts, then month by month." : "";
+
+    static void Start(World world, Club club, Quote q, ProjectTerms terms)
     {
-        int id = world.Projects.Count;
-        world.Ledger.Run($"project:{id}", () =>
+        var p = new FacilityProject
         {
-            world.Post(club.Id, FinanceCategory.Construction, -q.Cost, $"project:{id}");
-            if (IsStandWork(q.Work))
-            {
-                var stand = StandOf(club, q.Stand);
-                stand.Status = StandStatus.UnderConstruction;
-                stand.ClosedSeats = q.ClosedSeats;
-            }
-            world.Projects.Add(new FacilityProject
-            {
-                Id = id, Club = club.Id, Stand = q.Stand, Work = q.Work, Section = q.Section, Cost = q.Cost, AddedSeats = q.Seats, ClosedSeats = q.ClosedSeats,
-                Start = world.Date, End = world.Date.AddDays(q.Days),
-            });
+            Id = world.Projects.Count, Club = club.Id, Stand = q.Stand, Work = q.Work, Section = q.Section, Cost = q.Cost, AddedSeats = q.Seats, ClosedSeats = q.ClosedSeats,
+            Start = world.Date, End = world.Date.AddDays(q.Days),
+        };
+        Projects.Commit(world, p, terms, () =>
+        {
             string where = IsGroundWide(q.Work) ? "the ground" : $"the {Names.Stand(q.Stand)}";
             world.News.Add($"{world.Date:d MMM yyyy}: {club.Name} start work on {where}: {Describe(q.Work, q.Seats, q.Section)} (£{q.Cost:N0}).");
         });
@@ -400,9 +401,10 @@ public static class Stadium
         return new(before.Stands.Sum(s => s.OpenCapacity), Atmosphere(before), after.Stands.Sum(s => s.OpenCapacity), Atmosphere(after));
     }
 
-    /// <summary>Daily: finish projects whose end date has come.</summary>
+    /// <summary>Daily: start scheduled projects and pay stages that are due, then finish projects whose end date has come.</summary>
     public static void Daily(World world)
     {
+        Projects.Daily(world);
         foreach (var p in world.Projects)
         {
             if (p.Status != ProjectStatus.InProgress || p.End > world.Date) continue;

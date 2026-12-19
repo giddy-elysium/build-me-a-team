@@ -32,7 +32,7 @@ public static class EstateBuildings
     public static IEnumerable<(FacilityProject Project, BuildingDef Def, int X, int Y, bool Turned)> Building(World world, ClubId clubId)
     {
         foreach (var p in world.Projects)
-            if (p.Club == clubId && p.Status == ProjectStatus.InProgress && p.Work == StadiumWork.Building && p.Facility is { } key
+            if (p.Club == clubId && p.Booked && p.Work == StadiumWork.Building && p.Facility is { } key
                 && Catalogue.Current.FindBuilding(key) is { } def)
             {
                 var (x, y, t) = Where(p);
@@ -87,12 +87,13 @@ public static class EstateBuildings
     }
 
     /// <summary>Start a building on the club's land: paid now, approved by the board above the manager's authority.</summary>
-    public static CommandResult Build(World world, ClubId clubId, string key, int x, int y, bool turned)
+    public static CommandResult Build(World world, ClubId clubId, string key, int x, int y, bool turned, ProjectTerms terms = default)
     {
         if (Catalogue.Current.FindBuilding(key) is not { } def) return CommandResult.Fail($"There is no building called '{key}'.");
         var club = world.Club(clubId);
         if (CantPlace(world, club, def, x, y, turned) is { } why) return CommandResult.Fail(why);
         if (def.Cost > club.Balance) return CommandResult.Fail($"It costs £{def.Cost:N0}; the club has £{club.Balance:N0}.");
+        if (Projects.CantSchedule(world, terms) is { } when) return CommandResult.Fail(when);
         string approval = "";
         if (def.Cost > Stadium.Authority(world.Tier(clubId)))
         {
@@ -100,19 +101,17 @@ public static class EstateBuildings
             if (!ok) return CommandResult.Fail(reason);
             approval = " " + reason;
         }
-        int id = world.Projects.Count;
-        world.Ledger.Run($"project:{id}", () =>
+        var project = new FacilityProject
         {
-            world.Post(club.Id, FinanceCategory.Construction, -def.Cost, $"project:{id}");
-            world.Projects.Add(new FacilityProject
-            {
-                Id = id, Club = club.Id, Stand = StandSide.West, Work = StadiumWork.Building, Section = Place(x, y, turned), Facility = def.Key,
-                FacilityLevel = 1, Cost = def.Cost, AddedSeats = 0, ClosedSeats = 0, Start = world.Date, End = world.Date.AddDays(def.Days),
-                Status = ProjectStatus.InProgress,
-            });
-            world.News.Add($"{world.Date:d MMM yyyy}: {club.Name} start building next to their ground: {def.Name.ToLowerInvariant()} (£{def.Cost:N0}).");
-        });
-        return CommandResult.Success($"Work on the {def.Name.ToLowerInvariant()} starts: £{def.Cost:N0}, ready by {world.Date.AddDays(def.Days):d MMM yyyy}.{approval}");
+            Id = world.Projects.Count, Club = club.Id, Stand = StandSide.West, Work = StadiumWork.Building, Section = Place(x, y, turned), Facility = def.Key,
+            FacilityLevel = 1, Cost = def.Cost, AddedSeats = 0, ClosedSeats = 0, Start = world.Date, End = world.Date.AddDays(def.Days),
+            Status = ProjectStatus.InProgress,
+        };
+        Projects.Commit(world, project, terms, () =>
+            world.News.Add($"{world.Date:d MMM yyyy}: {club.Name} start building next to their ground: {def.Name.ToLowerInvariant()} (£{def.Cost:N0})."));
+        if (project.Status == ProjectStatus.Scheduled)
+            return CommandResult.Success($"The {def.Name.ToLowerInvariant()} is planned to start on {project.Start:d MMM yyyy}: £{def.Cost:N0}, ready by {project.End:d MMM yyyy}.{Stadium.Paying(terms)}{approval}");
+        return CommandResult.Success($"Work on the {def.Name.ToLowerInvariant()} starts: £{def.Cost:N0}, ready by {world.Date.AddDays(def.Days):d MMM yyyy}.{Stadium.Paying(terms)}{approval}");
     }
 
     /// <summary>What a building project is building: "club shop on the estate".</summary>

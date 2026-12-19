@@ -53,7 +53,7 @@ public static class FacilityMaintenance
         if (Catalogue.Current.Find(key) is not { } def) return (0, $"There is no facility called '{key}'.");
         var club = world.Club(clubId);
         if (club.Facilities.FirstOrDefault(f => f.Key == def.Key) is not { } f) return (0, "The ground doesn't have one yet.");
-        if (StadiumFacilities.Building(world, clubId, def.Key) is { } p)
+        if (StadiumFacilities.Building(world, clubId, def.Key) is { Status: ProjectStatus.InProgress } p)
             return (0, p.Section == Refurbishment ? $"Being refurbished, ready on {p.End:d MMM yyyy}." : $"Level {p.FacilityLevel} is being built, ready on {p.End:d MMM yyyy}.");
         if (f.Condition < WornOut) return (0, $"Worn out at {f.Condition:0%}: it needs refurbishing, not repairs.");
         if (f.Condition >= 0.995) return (0, "In good repair.");
@@ -90,7 +90,7 @@ public static class FacilityMaintenance
         if (Catalogue.Current.Find(key) is not { } def) return (0, 0, $"There is no facility called '{key}'.");
         var club = world.Club(clubId);
         if (club.Facilities.FirstOrDefault(f => f.Key == def.Key) is not { } f) return (0, 0, "The ground doesn't have one yet.");
-        if (StadiumFacilities.Building(world, clubId, def.Key) is { } p)
+        if (StadiumFacilities.Building(world, clubId, def.Key) is { Status: ProjectStatus.InProgress } p)
             return (0, 0, p.Section == Refurbishment ? $"Being refurbished, ready on {p.End:d MMM yyyy}." : $"Level {p.FacilityLevel} is being built, ready on {p.End:d MMM yyyy}.");
         var level = def.Level(Math.Min(f.Level, def.MaxLevel));
         long cost = Math.Max(100, Round100(level.Cost * 0.5));

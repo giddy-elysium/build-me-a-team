@@ -8,7 +8,7 @@ namespace Clubhouse.Data;
 /// </summary>
 internal static class SaveSchema
 {
-    public const int Version = 14;
+    public const int Version = 15;
 
     /// <summary>Clubs with a training ground of their own (v14), and when it opened.</summary>
     public const string TrainingGround = """
@@ -148,7 +148,7 @@ internal static class SaveSchema
         CREATE TABLE facility_project(id INTEGER PRIMARY KEY, club_id INTEGER NOT NULL, stand INTEGER NOT NULL, cost INTEGER NOT NULL,
             added_seats INTEGER NOT NULL, closed_seats INTEGER NOT NULL, start_date INTEGER NOT NULL, end_date INTEGER NOT NULL,
             status INTEGER NOT NULL, work INTEGER NOT NULL DEFAULT 0, section TEXT NOT NULL DEFAULT 'seated', facility TEXT,
-            facility_level INTEGER NOT NULL DEFAULT 0);
+            facility_level INTEGER NOT NULL DEFAULT 0, staged INTEGER NOT NULL DEFAULT 0, paid INTEGER NOT NULL DEFAULT 0);
 
         CREATE TABLE career(id INTEGER PRIMARY KEY CHECK (id = 1), manager_id INTEGER NOT NULL, club_id INTEGER,
             next_inbox_id INTEGER NOT NULL, selected_starters BLOB, selected_bench BLOB);

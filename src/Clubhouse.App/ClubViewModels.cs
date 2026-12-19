@@ -140,6 +140,25 @@ public sealed record ProjectRow(string Stand, string Seats, string Cost, string 
 {
     /// <summary>A description with a capital letter, for a table cell.</summary>
     public static string Capital(string text) => text.Length == 0 ? text : char.ToUpperInvariant(text[0]) + text[1..];
+
+    /// <summary>A project's status, in words.</summary>
+    public static string TextOf(ProjectStatus status) => status switch
+    {
+        ProjectStatus.InProgress => "Under way",
+        ProjectStatus.Complete => "Finished",
+        ProjectStatus.Scheduled => "Planned",
+        ProjectStatus.Cancelled => "Cancelled",
+        _ => "Board said no",
+    };
+
+    /// <summary>A project's status, as a badge kind.</summary>
+    public static string KindOf(ProjectStatus status) => status switch
+    {
+        ProjectStatus.InProgress or ProjectStatus.Scheduled => "info",
+        ProjectStatus.Complete => "good",
+        ProjectStatus.Cancelled => "neutral",
+        _ => "bad",
+    };
 }
 
 /// <summary>
@@ -287,10 +306,10 @@ public sealed partial class StadiumViewModel(ShellViewModel shell) : ActionPage(
                 },
                 Format.Money(p.Cost),
                 p.Status == ProjectStatus.Rejected ? Format.ShortDate(p.Start) : $"{Format.ShortDate(p.Start)} to {Format.ShortDate(p.End)}",
-                p.Status switch { ProjectStatus.InProgress => "Under way", ProjectStatus.Complete => "Finished", _ => "Board said no" },
-                p.Status switch { ProjectStatus.InProgress => "info", ProjectStatus.Complete => "good", _ => "bad" }));
-        var running = world.Projects.FirstOrDefault(p => p.Club == id && p.Status == ProjectStatus.InProgress && StadiumRules.IsGroundProject(p));
+                ProjectRow.TextOf(p.Status), ProjectRow.KindOf(p.Status)));
+        var running = world.Projects.FirstOrDefault(p => p.Club == id && p.Booked && StadiumRules.IsGroundProject(p));
         Busy = running is null ? null
+            : running.Status == ProjectStatus.Scheduled ? $"Work on {(StadiumRules.IsGroundWide(running.Work) ? "the ground" : $"the {Names.Stand(running.Stand)}")} is planned to start on {Format.ShortDate(running.Start)}. One project at a time."
             : StadiumRules.IsGroundWide(running.Work) ? $"Work on {StadiumRules.Describe(running.Work, 0)} finishes on {Format.ShortDate(running.End)}. One project at a time."
             : $"The {Names.Stand(running.Stand)} work finishes on {Format.ShortDate(running.End)}. One project at a time.";
 

@@ -230,7 +230,8 @@ public sealed partial class EstateViewModel(ShellViewModel shell) : ActionPage(s
                     new CommunityToolkit.Mvvm.Input.AsyncRelayCommand(() => Act(new Clubhouse.Core.Sessions.Demolish(bx, by)))));
             }
         foreach (var (p, def, _, _, _) in EstateBuildings.Building(world, club.Id))
-            Buildings.Add(new OwnedBuildingRow(def.Name, $"Being built, ready {Format.ShortDate(p.End)}", "", null));
+            Buildings.Add(new OwnedBuildingRow(def.Name, p.Status == ProjectStatus.Scheduled
+                ? $"Planned, starts {Format.ShortDate(p.Start)}" : $"Being built, ready {Format.ShortDate(p.End)}", "", null));
     }
 
     /// <summary>"Retail +12 · Crowds +2", with effects that wait for later updates marked.</summary>

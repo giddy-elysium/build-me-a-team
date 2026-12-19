@@ -21,7 +21,12 @@ public sealed class Loan
     public bool Active = true;
 }
 
-public enum ProjectStatus : byte { InProgress, Complete, Rejected }
+/// <summary>
+/// Where a project is. <see cref="InProgress"/> is under construction; <see cref="Rejected"/> is the board saying no;
+/// <see cref="Scheduled"/> is approved, to start on its start date; <see cref="Cancelled"/> was stopped by the club.
+/// The numbers are saved, so new states go on the end.
+/// </summary>
+public enum ProjectStatus : byte { InProgress, Complete, Rejected, Scheduled, Cancelled }
 
 /// <summary>
 /// What a stadium project does: more seats, a second tier, a roof, filling an empty corner, a fitting (floodlights, a
@@ -53,7 +58,16 @@ public sealed class FacilityProject
     public required long Cost { get; init; }
     public required int AddedSeats { get; init; }
     public required int ClosedSeats { get; init; }
-    public required DateOnly Start { get; init; }
-    public required DateOnly End { get; init; }
+    /// <summary>When work starts (or started); for a scheduled project, the planned start.</summary>
+    public required DateOnly Start { get; set; }
+    public required DateOnly End { get; set; }
     public ProjectStatus Status = ProjectStatus.InProgress;
+    /// <summary>Paid in stages (a deposit, monthly stages and the rest at completion) rather than in full at the start.</summary>
+    public bool Staged;
+    /// <summary>What the club has paid for the work so far: never more than <see cref="Cost"/>.</summary>
+    public long Paid;
+
+    /// <summary>Under construction, or approved and waiting to start: the work is the club's to do.</summary>
+    public bool Booked => Status is ProjectStatus.InProgress or ProjectStatus.Scheduled;
+    public long Owed => Status is ProjectStatus.Cancelled or ProjectStatus.Rejected ? 0 : Math.Max(0, Cost - Paid);
 }

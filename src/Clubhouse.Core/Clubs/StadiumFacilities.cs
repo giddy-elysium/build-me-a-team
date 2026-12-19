@@ -23,9 +23,9 @@ public static class StadiumFacilities
         => [.. Catalogue.Current.Facilities.Where(f => f.StartLevel(tier) > 0)
                 .Select(f => new Facility { Key = f.Key, Level = f.StartLevel(tier), Condition = condition })];
 
-    /// <summary>The facility's project under way, if one is.</summary>
+    /// <summary>The facility's project under way, or scheduled to start, if one is.</summary>
     public static FacilityProject? Building(World world, ClubId clubId, string key)
-        => world.Projects.FirstOrDefault(p => p.Club == clubId && p.Status == ProjectStatus.InProgress && p.Work == StadiumWork.Facility && p.Facility == key);
+        => world.Projects.FirstOrDefault(p => p.Club == clubId && p.Booked && p.Work == StadiumWork.Facility && p.Facility == key);
 
     /// <summary>The next level of a facility, or why it can't be built now.</summary>
     public static (FacilityLevel? Next, string? Why) Next(World world, ClubId clubId, string key)
@@ -33,6 +33,8 @@ public static class StadiumFacilities
         if (Catalogue.Current.Find(key) is not { } def) return (null, $"There is no facility called '{key}'.");
         var club = world.Club(clubId);
         int level = LevelOf(club, def.Key);
+        if (Building(world, clubId, def.Key) is { Status: ProjectStatus.Scheduled } planned)
+            return (null, $"Level {planned.FacilityLevel} is planned, to start on {planned.Start:d MMM yyyy}.");
         if (Building(world, clubId, def.Key) is { } p)
             return (null, p.Section == FacilityMaintenance.Refurbishment
                 ? $"Being refurbished, ready on {p.End:d MMM yyyy}."
@@ -51,10 +53,11 @@ public static class StadiumFacilities
     }
 
     /// <summary>Start building the next level of a facility; <paramref name="news"/> puts it in the news (not for every computer-run club).</summary>
-    public static CommandResult Upgrade(World world, ClubId clubId, string key, bool news = true)
+    public static CommandResult Upgrade(World world, ClubId clubId, string key, bool news = true, ProjectTerms terms = default)
     {
         var (next, why) = Next(world, clubId, key);
         if (next is null) return CommandResult.Fail(why!);
+        if (Projects.CantSchedule(world, terms) is { } when) return CommandResult.Fail(when);
         var def = Catalogue.Current.Facility(key);
         var club = world.Club(clubId);
         int level = LevelOf(club, def.Key) + 1;
@@ -70,14 +73,14 @@ public static class StadiumFacilities
             }
             approval = " " + reason;
         }
-        int id = world.Projects.Count;
-        world.Ledger.Run($"project:{id}", () =>
+        var project = Project(world.Projects.Count, world, clubId, def, level, next, ProjectStatus.InProgress);
+        Projects.Commit(world, project, terms, () =>
         {
-            world.Post(clubId, FinanceCategory.Construction, -next.Cost, $"project:{id}");
-            world.Projects.Add(Project(id, world, clubId, def, level, next, ProjectStatus.InProgress));
             if (news) world.News.Add($"{world.Date:d MMM yyyy}: {club.Name} start work on {Describe(def, level)} (£{next.Cost:N0}).");
         });
-        return CommandResult.Success($"Work starts on {Describe(def, level)}: £{next.Cost:N0}, ready by {world.Date.AddDays(next.Days):d MMM yyyy}.{approval}");
+        if (project.Status == ProjectStatus.Scheduled)
+            return CommandResult.Success($"Work on {Describe(def, level)} is planned to start on {project.Start:d MMM yyyy}: £{next.Cost:N0}, ready by {project.End:d MMM yyyy}.{Stadium.Paying(terms)}{approval}");
+        return CommandResult.Success($"Work starts on {Describe(def, level)}: £{next.Cost:N0}, ready by {world.Date.AddDays(next.Days):d MMM yyyy}.{Stadium.Paying(terms)}{approval}");
     }
 
     static FacilityProject Project(int id, World world, ClubId clubId, FacilityDef def, int level, FacilityLevel next, ProjectStatus status) => new()

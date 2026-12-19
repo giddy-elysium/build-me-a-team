@@ -410,9 +410,10 @@ public static class SaveFile
                 var x = w.Heritage[i];
                 t.Row(i, x.Club.Value, x.Year, x.Kind, x.Text, x.BeforeSave);
             }
-        using (var t = T("facility_project", 13))
+        using (var t = T("facility_project", 15))
             foreach (var p in w.Projects)
-                t.Row(p.Id, p.Club.Value, p.Stand, p.Cost, p.AddedSeats, p.ClosedSeats, p.Start, p.End, p.Status, p.Work, p.Section, p.Facility, p.FacilityLevel);
+                t.Row(p.Id, p.Club.Value, p.Stand, p.Cost, p.AddedSeats, p.ClosedSeats, p.Start, p.End, p.Status, p.Work, p.Section, p.Facility, p.FacilityLevel,
+                      p.Staged, p.Paid);
 
         if (w.Career is { } career) WriteCareer(c, tx, career);
     }
@@ -687,7 +688,8 @@ public static class SaveFile
             w.InfraChanges.Add(new InfraChange(r.Date(0), new ClubId(r.GetInt32(1)), (StandSide)r.GetInt32(2), (InfraChangeKind)r.GetInt32(3),
                                                r.GetInt32(4), r.GetInt32(5)));
         foreach (var r in Sql.Rows(c, """
-            SELECT id, club_id, stand, cost, added_seats, closed_seats, start_date, end_date, status, work, section, facility, facility_level
+            SELECT id, club_id, stand, cost, added_seats, closed_seats, start_date, end_date, status, work, section, facility, facility_level,
+                   staged, paid
             FROM facility_project ORDER BY id
             """))
             w.Projects.Add(new FacilityProject
@@ -696,6 +698,7 @@ public static class SaveFile
                 Cost = r.GetInt64(3), AddedSeats = r.GetInt32(4), ClosedSeats = r.GetInt32(5), Start = r.Date(6), End = r.Date(7),
                 Status = (ProjectStatus)r.GetInt32(8), Work = (StadiumWork)r.GetInt32(9), Section = r.GetString(10),
                 Facility = r.IsDBNull(11) ? null : catalogue.Resolve(r.GetString(11)), FacilityLevel = r.GetInt32(12),
+                Staged = r.Bool(13), Paid = r.GetInt64(14),
             });
 
         foreach (var r in Sql.Rows(c, """

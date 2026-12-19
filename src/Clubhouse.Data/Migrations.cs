@@ -36,7 +36,7 @@ internal abstract class Migration
 internal static class Migrations
 {
     /// <summary>Every step, in order. The last step's From + 1 is <see cref="SaveSchema.Version"/>.</summary>
-    public static readonly Migration[] Steps = [new V1ToV2(), new V2ToV3(), new V3ToV4(), new V4ToV5(), new V5ToV6(), new V6ToV7(), new V7ToV8(), new V8ToV9(), new V9ToV10(), new V10ToV11(), new V11ToV12(), new V12ToV13(), new V13ToV14()];
+    public static readonly Migration[] Steps = [new V1ToV2(), new V2ToV3(), new V3ToV4(), new V4ToV5(), new V5ToV6(), new V6ToV7(), new V7ToV8(), new V8ToV9(), new V9ToV10(), new V10ToV11(), new V11ToV12(), new V12ToV13(), new V13ToV14(), new V14ToV15()];
 
     /// <summary>
     /// Bring an open save up to the current version: copy it into memory, run each missing step in one transaction and
@@ -252,6 +252,26 @@ internal sealed class V13ToV14 : Migration
             club.Value = id;
             insert.ExecuteNonQuery();
         }
+    }
+}
+
+/// <summary>
+/// v14 to v15, the project lifecycle: projects can be scheduled and paid in stages. Every project in an older save was
+/// paid in full when it started, so work under way or finished is marked paid; work the board turned down cost nothing.
+/// </summary>
+internal sealed class V14ToV15 : Migration
+{
+    public override int From => 14;
+    public override string Name => "project stages";
+
+    public override void Apply(SqliteConnection c, SqliteTransaction tx)
+    {
+        if (HasColumn(c, tx, "facility_project", "staged")) return;
+        Sql.Exec(c, """
+            ALTER TABLE facility_project ADD COLUMN staged INTEGER NOT NULL DEFAULT 0;
+            ALTER TABLE facility_project ADD COLUMN paid INTEGER NOT NULL DEFAULT 0;
+            UPDATE facility_project SET paid = cost WHERE status IN (0, 1);
+            """, tx);
     }
 }
 

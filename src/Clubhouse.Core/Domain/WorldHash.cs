@@ -77,6 +77,7 @@ public static class WorldHash
         {
             h.Add(pr.Id); h.Add(pr.Club.Value); h.Add((int)pr.Stand); h.Add((int)pr.Work); h.Add(pr.Section); h.Add(pr.Cost); h.Add(pr.AddedSeats); h.Add(pr.ClosedSeats);
             h.Add(pr.Start.DayNumber); h.Add(pr.End.DayNumber); h.Add((int)pr.Status); h.Add(pr.Facility ?? ""); h.Add(pr.FacilityLevel);
+            h.Add(pr.Staged); h.Add(pr.Paid);
         }
         h.Add(w.Fixtures.Count);
         foreach (var f in w.Fixtures) Fixture(h, f);

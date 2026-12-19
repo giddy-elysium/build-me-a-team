@@ -42,6 +42,7 @@ namespace Clubhouse.Core.Sessions;
 [JsonDerivedType(typeof(BuildOnEstate), "build-on-estate")]
 [JsonDerivedType(typeof(BuildTrainingGround), "build-training-ground")]
 [JsonDerivedType(typeof(Demolish), "demolish")]
+[JsonDerivedType(typeof(CancelProject), "cancel-project")]
 [JsonDerivedType(typeof(MarkRead), "mark-read")]
 [JsonDerivedType(typeof(RenewContract), "renew")]
 [JsonDerivedType(typeof(PlayMatch), "play-match")]
@@ -198,25 +199,41 @@ public sealed record DismissStaff(int Staff) : GameCommand
         => s.World.Career?.Club is { } club ? Staffing.Dismiss(s.World, club, new PersonId(Staff)) : NoClub();
 }
 
+// Building work: StartOn schedules it for a later day, and Staged pays in stages (see Projects). Both are left out of
+// the journal when not used, so journals written before them read the same.
+
 /// <summary>Add seats to a stand; <paramref name="Section"/> is the kind of seating (a catalogue key; seated when left out).</summary>
-public sealed record ExpandStand(StandSide Side, int Seats, [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? Section = null) : GameCommand
+public sealed record ExpandStand(StandSide Side, int Seats, [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? Section = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] DateOnly? StartOn = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] bool Staged = false) : GameCommand
 {
     internal override CommandResult Run(GameSession s)
-        => s.World.Career?.Club is { } club ? Stadium.Expand(s.World, club, Side, Seats, Section ?? "seated") : NoClub();
+        => s.World.Career?.Club is { } club ? Stadium.Expand(s.World, club, Side, Seats, Section ?? "seated", new ProjectTerms(StartOn, Staged)) : NoClub();
 }
 
 /// <summary>Add a second tier or a roof to a stand, or fill in an empty corner.</summary>
-public sealed record BuildStand(StandSide Side, StadiumWork Work) : GameCommand
+public sealed record BuildStand(StandSide Side, StadiumWork Work,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] DateOnly? StartOn = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] bool Staged = false) : GameCommand
 {
     internal override CommandResult Run(GameSession s)
-        => s.World.Career?.Club is { } club ? Stadium.Build(s.World, club, Side, Work) : NoClub();
+        => s.World.Career?.Club is { } club ? Stadium.Build(s.World, club, Side, Work, new ProjectTerms(StartOn, Staged)) : NoClub();
 }
 
 /// <summary>Build the next level of a stadium facility (a catalogue key).</summary>
-public sealed record UpgradeFacility(string Key) : GameCommand
+public sealed record UpgradeFacility(string Key,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] DateOnly? StartOn = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] bool Staged = false) : GameCommand
 {
     internal override CommandResult Run(GameSession s)
-        => s.World.Career?.Club is { } club ? StadiumFacilities.Upgrade(s.World, club, Key) : NoClub();
+        => s.World.Career?.Club is { } club ? StadiumFacilities.Upgrade(s.World, club, Key, terms: new ProjectTerms(StartOn, Staged)) : NoClub();
+}
+
+/// <summary>Call off one of the club's projects, scheduled or under way (its id).</summary>
+public sealed record CancelProject(int Project) : GameCommand
+{
+    internal override CommandResult Run(GameSession s)
+        => s.World.Career?.Club is { } club ? Projects.Cancel(s.World, club, Project) : NoClub();
 }
 
 /// <summary>Repair a worn facility to new, paid now.</summary>
@@ -241,17 +258,21 @@ public sealed record BuyLand(int Parcel, long Offer) : GameCommand
 }
 
 /// <summary>Buy land for a training ground of the club's own, and build it.</summary>
-public sealed record BuildTrainingGround : GameCommand
+public sealed record BuildTrainingGround(
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] DateOnly? StartOn = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] bool Staged = false) : GameCommand
 {
     internal override CommandResult Run(GameSession s)
-        => s.World.Career?.Club is { } club ? Clubhouse.Core.Clubs.TrainingGround.Build(s.World, club) : NoClub();
+        => s.World.Career?.Club is { } club ? Clubhouse.Core.Clubs.TrainingGround.Build(s.World, club, terms: new ProjectTerms(StartOn, Staged)) : NoClub();
 }
 
 /// <summary>Put up a building on the club's land, with its top-left corner on a square, turned or not.</summary>
-public sealed record BuildOnEstate(string Key, int X, int Y, bool Turned) : GameCommand
+public sealed record BuildOnEstate(string Key, int X, int Y, bool Turned,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] DateOnly? StartOn = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] bool Staged = false) : GameCommand
 {
     internal override CommandResult Run(GameSession s)
-        => s.World.Career?.Club is { } club ? Clubhouse.Core.Estate.EstateBuildings.Build(s.World, club, Key, X, Y, Turned) : NoClub();
+        => s.World.Career?.Club is { } club ? Clubhouse.Core.Estate.EstateBuildings.Build(s.World, club, Key, X, Y, Turned, new ProjectTerms(StartOn, Staged)) : NoClub();
 }
 
 /// <summary>Knock down the building that covers a square of the club's land.</summary>
