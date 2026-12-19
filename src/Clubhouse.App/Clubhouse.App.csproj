@@ -8,6 +8,11 @@
   </ItemGroup>
 
   <ItemGroup>
+    <!-- How the campuses' buildings and pitches are drawn, stage by stage -->
+    <EmbeddedResource Include="Content\art.json" LogicalName="Clubhouse.App.Content.art.json" />
+  </ItemGroup>
+
+  <ItemGroup>
     <PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.2" />
   </ItemGroup>
 
