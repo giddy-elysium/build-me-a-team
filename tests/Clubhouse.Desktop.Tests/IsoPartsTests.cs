@@ -120,4 +120,32 @@ public sealed class IsoPartsTests
         Assert.Equal(4, cache.Painted);
         Assert.Equal(["a", "c", "c", "c", "c"], painted);
     }
+
+    [AvaloniaFact(DisplayName = "G4c AC-125 The training ground draws eight full-size pitches at level 10, one at level 1, and the all-weather pitch and indoor hall when the level has them")]
+    public void Campus_pitches()
+    {
+        var w = Clubhouse.Core.Generation.WorldGenerator.Generate(1234);
+        var club = w.Club(w.Competitions[1].Clubs[0]);
+        club.TrainingGround = Clubhouse.Core.Clubs.TrainingGround.Founded;
+        var pitches = club.Facilities.First(f => f.Key == "training-pitches");
+        (int Pitches, int AllWeather, bool Indoor) Drawn(int level)
+        {
+            pitches.Level = level;
+            club.Campus.Clear();
+            Clubhouse.Core.Clubs.Campus.PlaceAll(w, club);
+            var scene = CampusScene.Of(w, club.Id, Clubhouse.Core.Clubs.CampusKind.Senior);
+            using var bitmap = new RenderTargetBitmap(new PixelSize(1000, 600), new Vector(96, 96));
+            var painter = new Clubhouse.Desktop.Controls.CampusPainter(scene, GroundLook.Tycoon, 1000, 600, FontFamily.Default);
+            using (var ctx = bitmap.CreateDrawingContext()) painter.Paint(ctx);
+            using var png = new MemoryStream();
+            bitmap.Save(png, new PngBitmapEncoderOptions());
+            Snapshot($"campus-pitches-{level}", png.ToArray());
+            return (painter.Pitches, painter.AllWeather, painter.Indoor);
+        }
+        Assert.Equal((8, 1, true), Drawn(10));
+        Assert.Equal((1, 0, false), Drawn(1));
+        Assert.Equal((4, 1, false), Drawn(7));
+        Assert.Equal((6, 1, true), Drawn(9));
+    }
 }
+

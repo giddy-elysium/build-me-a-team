@@ -21,6 +21,11 @@ internal sealed class CampusPainter : IsoPainter
     public List<(string Plot, Point[] Outline)> Regions { get; } = [];
     /// <summary>A point over each plot (the top of its building, or its middle), for tests.</summary>
     public Dictionary<string, Point> Marks { get; } = [];
+    /// <summary>How many full-size or youth pitches the picture shows, and how many of them are all-weather, for tests.</summary>
+    public int Pitches { get; private set; }
+    public int AllWeather { get; private set; }
+    /// <summary>Whether the picture shows an indoor pitch or hall.</summary>
+    public bool Indoor { get; private set; }
 
     static IsoView ViewOf(CampusScene c)
     {
@@ -97,7 +102,12 @@ internal sealed class CampusPainter : IsoPainter
                 else PlotMarking(q.X0 + 0.5, q.Y0 + 0.5, q.X1 - 0.5, q.Y1 - 0.5, stake: p.Facility is null);
                 break;
             case PlotKind.Pitch:
-                if (p.InUse) PitchSurface(mx, my, q.W - 8, q.D - 8, p.Surface);
+                if (p.InUse)
+                {
+                    PitchSurface(mx, my, q.W - 8, q.D - 8, p.Surface);
+                    Pitches++;
+                    if (p.Surface == "3g") AllWeather++;
+                }
                 else Poly(Rect3(q.X0 + 2, q.Y0 + 2, q.X1 - 2, q.Y1 - 2), S.Grass2.Shade(0.97).C(0.55));
                 break;
             case PlotKind.Keepers or PlotKind.SmallSided:
@@ -156,6 +166,7 @@ internal sealed class CampusPainter : IsoPainter
                 // An indoor pitch is a vault over part of the plot; the full-size hall covers it.
                 double x1 = p.Full ? q.X1 - 1 : q.X0 + 1 + (q.W - 2) * 0.62;
                 HallAt(q.X0 + 1, q.Y0 + 1, x1, q.Y1 - 1, p.Full ? 14 : 10, S.Tilt ? H("#f4f2ec") : H("#dfe4e8"));
+                Indoor = true;
                 Regions.Add((p.Id, Outline(q, p.Full ? 14 : 10)));
                 Marks[p.Id] = P((q.X0 + x1) / 2, my, p.Full ? 14 : 10);
                 break;

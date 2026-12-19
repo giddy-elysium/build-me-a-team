@@ -319,4 +319,82 @@ public sealed class CampusTests
         Assert.False(page.CampusDrawing!.Piece(other)!.Preview);
         Assert.Contains("being built", page.CampusDrawing!.Piece(other)!.Tip);
     }
+
+    // ---------------------------------------------------------------- G4c: pitches by level, the all-weather pitch and the indoor hall
+
+    /// <summary>A career club with its own training ground and its training pitches at a level.</summary>
+    static (World World, Club Club) WithPitches(int level)
+    {
+        var (w, _, club) = TestWorlds.WithCareer();
+        club.TrainingGround = TrainingGround.Founded;
+        var pitches = club.Facilities.FirstOrDefault(f => f.Key == "training-pitches");
+        if (pitches is null) club.Facilities.Add(pitches = new Facility { Key = "training-pitches" });
+        pitches.Level = level;
+        club.Campus.Clear();
+        Campus.PlaceAll(w, club);
+        return (w, club);
+    }
+
+    [Fact(DisplayName = "G4c AC-125 Given a pitch facility at level 10, eight full-size pitches are drawn; at level 1, one")]
+    public void Pitches_by_level()
+    {
+        var art = ArtCatalogue.Current.PitchesOf("training-pitches")!;
+        for (int level = 1; level <= 10; level++)
+        {
+            var (w, club) = WithPitches(level);
+            var scene = CampusScene.Of(w, club.Id, CampusKind.Senior);
+            var pitches = scene.Pieces.Where(p => p.Kind == PlotKind.Pitch && p.InUse).ToList();
+            Assert.Equal(art.PitchesAt(level), pitches.Count);
+            Assert.All(pitches, p => Assert.Equal(PlotSize.Large, p.Plot.Size));
+            Assert.Equal(art.FloodlitAt(level), pitches.Count(p => p.Floodlit));
+            Assert.Equal(art.AllWeatherAt(level) ? 1 : 0, pitches.Count(p => p.Surface == "3g"));
+            Assert.Equal(art.KeepersAt(level), scene.Pieces.Single(p => p.Kind == PlotKind.Keepers).InUse);
+            var hall = scene.Pieces.Single(p => p.Kind == PlotKind.Hall);
+            Assert.Equal(art.IndoorAt(level) || art.HallAt(level), hall.InUse);
+            Assert.Equal(art.HallAt(level), hall.Full);
+        }
+        Assert.Equal(8, art.PitchesAt(10));
+        Assert.Equal(1, art.PitchesAt(1));
+    }
+
+    [Fact(DisplayName = "G4c The all-weather pitch and the indoor pitch and hall are levels of the catalogue, with effects on the existing channels")]
+    public void All_weather_and_indoor_are_levels()
+    {
+        var channels = Catalogue.Channels.Select(c => c.Key).ToHashSet();
+        foreach (var (facility, words) in new[] { ("training-pitches", new[] { "all-weather", "indoor" }), ("academy-pitches", new[] { "all-weather", "indoor" }) })
+        {
+            var def = Catalogue.Current.Facility(facility);
+            var art = ArtCatalogue.Current.PitchesOf(facility)!;
+            Assert.Contains(words[0], def.Level(art.AllWeatherFrom).Name, StringComparison.OrdinalIgnoreCase);
+            Assert.Contains(words[1], def.Level(art.IndoorFrom).Name, StringComparison.OrdinalIgnoreCase);
+            Assert.Contains(words[1], def.Level(art.HallFrom).Name, StringComparison.OrdinalIgnoreCase);
+            foreach (int level in new[] { art.AllWeatherFrom, art.IndoorFrom, art.HallFrom })
+            {
+                Assert.NotEmpty(def.Level(level).Gives);
+                Assert.All(def.Level(level).Gives, g => Assert.Contains(g.Channel, channels));
+            }
+        }
+    }
+
+    [Fact(DisplayName = "G4c The Training centre page says what the pitches have and what the next level adds")]
+    public async Task Page_describes_pitches()
+    {
+        using var dir = new TempDir();
+        using var worker = new GameWorker();
+        var (shell, _) = await AppTests.NewCareer(new CareerStore(dir.Path), worker);
+        using var _shell = shell;
+        var club = shell.World.Club(shell.World.Career!.Club!.Value);
+        club.TrainingGround = TrainingGround.Founded;
+        club.Facilities.First(f => f.Key == "training-pitches").Level = 6;
+        club.Campus.Clear();
+        Campus.PlaceAll(shell.World, club);
+        var page = shell.Training;
+        shell.NavigateTo("Training centre");
+        page.Refresh(shell.World);
+        page.Selected = page.Groups.SelectMany(g => g.Rows).First(r => r.Key == "training-pitches");
+        Assert.Equal("The training ground", page.CampusTitle);
+        Assert.Contains("4 of the 8 pitch plots", page.PlotText);
+        Assert.Contains("Level 7 adds", page.LookText);
+        Assert.Contains("an all-weather pitch", page.LookText);
+    }
 }

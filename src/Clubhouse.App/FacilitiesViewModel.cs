@@ -593,6 +593,7 @@ public sealed partial class FacilitiesViewModel(ShellViewModel shell, FacilityPa
             int count = ArtCatalogue.Current.PitchesOf(def.Key)?.PitchesAt(level) ?? 0;
             PlotText = $"{Math.Min(count, plots)} of the {plots} pitch plots {where} are in use.";
             SelectedPlot = pitch.Id;
+            if (ArtCatalogue.Current.PitchesOf(def.Key) is { } pitches) LookText = PitchesChange(pitches, level);
         }
         else SelectedPlot = null;
         ChoosesPlot = PlotChoices.Count > 0;
@@ -622,6 +623,31 @@ public sealed partial class FacilitiesViewModel(ShellViewModel shell, FacilityPa
             lines.Add($"Work: {ProjectsViewModel.StageOf(progress).ToLowerInvariant()}, {progress:0%} of the way.");
         }
         LookText = string.Join(" ", lines);
+    }
+
+    /// <summary>What the pitches have at a level, and what the next level adds to them, in words.</summary>
+    static string PitchesChange(PitchArt art, int level)
+    {
+        var now = new List<string>();
+        int pitches = art.PitchesAt(level), lit = art.FloodlitAt(level);
+        if (art.SchoolAt(level) && pitches == 0) now.Add("a borrowed school field");
+        if (pitches > 0) now.Add(pitches == 1 ? "one pitch" : $"{pitches} pitches");
+        if (lit > 0) now.Add($"{lit} floodlit");
+        if (art.AllWeatherAt(level)) now.Add("one of them all-weather");
+        if (art.KeepersAt(level)) now.Add("a goalkeepers' area");
+        if (art.HallAt(level)) now.Add("a full-size indoor hall");
+        else if (art.IndoorAt(level)) now.Add("an indoor pitch");
+        string text = now.Count == 0 ? "No pitches of its own yet." : $"Now: {string.Join(", ", now)}.";
+        if (level >= 10) return text;
+        var adds = new List<string>();
+        int more = art.PitchesAt(level + 1) - pitches, moreLit = art.FloodlitAt(level + 1) - lit;
+        if (more > 0) adds.Add(more == 1 ? "another pitch" : $"{more} more pitches");
+        if (moreLit > 0) adds.Add(moreLit == 1 ? "floodlights on another pitch" : $"floodlights on {moreLit} more pitches");
+        if (!art.AllWeatherAt(level) && art.AllWeatherAt(level + 1)) adds.Add("an all-weather pitch");
+        if (!art.KeepersAt(level) && art.KeepersAt(level + 1)) adds.Add("a goalkeepers' area");
+        if (!art.IndoorAt(level) && art.IndoorAt(level + 1)) adds.Add("an indoor pitch");
+        if (!art.HallAt(level) && art.HallAt(level + 1)) adds.Add("a full-size indoor hall");
+        return adds.Count == 0 ? text : $"{text} Level {level + 1} adds {string.Join(" and ", adds)}.";
     }
 
     static string Article(string word) => "aeiouAEIOU".Contains(word[0], StringComparison.Ordinal) ? "an" : "a";
