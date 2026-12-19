@@ -28,6 +28,83 @@
           <ItemsControl.ItemsPanel><ItemsPanelTemplate><UniformGrid Columns="4" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
         </ItemsControl>
 
+        <!-- The licence (G10c): where the ground stands with the league, in a sentence -->
+        <Border Name="Licence" Classes="note" c:Kind.Class="{Binding LicenceKind}"><TextBlock Text="{Binding Licence}" TextWrapping="Wrap" /></Border>
+
+        <!-- When the league looks at the ground, and what to do about each rule it falls short of -->
+        <Grid ColumnDefinitions="2*,20,3*">
+          <Border Classes="card" VerticalAlignment="Top">
+            <StackPanel Spacing="8">
+              <TextBlock Classes="card-title" Text="Inspections and deadlines" />
+              <ItemsControl Name="Inspections" ItemsSource="{Binding Inspections}">
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate x:DataType="vm:InspectionRow">
+                    <Grid ColumnDefinitions="96,*" Margin="0,5">
+                      <TextBlock Classes="small" FontWeight="SemiBold" Text="{Binding Date}" />
+                      <StackPanel Grid.Column="1" Spacing="2">
+                        <Border Classes="chip" c:Kind.Class="{Binding Kind}" HorizontalAlignment="Left"><TextBlock Text="{Binding Title}" TextWrapping="Wrap" /></Border>
+                        <TextBlock Classes="caption muted" Text="{Binding Detail}" TextWrapping="Wrap" />
+                      </StackPanel>
+                    </Grid>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+            </StackPanel>
+          </Border>
+          <Border Grid.Column="2" Classes="card" VerticalAlignment="Top">
+            <StackPanel Spacing="8">
+              <TextBlock Classes="card-title" Text="What to do" />
+              <TextBlock Classes="small muted" Text="Nothing: the ground meets its division's rules and the minimums of the division above." TextWrapping="Wrap"
+                         IsVisible="{Binding !Actions.Count}" />
+              <ItemsControl Name="Actions" ItemsSource="{Binding Actions}">
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate x:DataType="vm:LicenceAction">
+                    <Grid ColumnDefinitions="*,Auto" Margin="0,6">
+                      <StackPanel Spacing="2">
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                          <Border Classes="chip" c:Kind.Class="{Binding Kind}"><TextBlock Text="{Binding When}" /></Border>
+                          <TextBlock Classes="body-strong" Text="{Binding Title}" TextWrapping="Wrap" VerticalAlignment="Center" />
+                        </StackPanel>
+                        <TextBlock Classes="small muted" Text="{Binding Detail}" TextWrapping="Wrap" />
+                      </StackPanel>
+                      <Button Grid.Column="1" Classes="sm" Content="{Binding Where}" Command="{Binding Go}" VerticalAlignment="Center" Margin="12,0,0,0" />
+                    </Grid>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+            </StackPanel>
+          </Border>
+        </Grid>
+
+        <!-- Now against the division above: each requirement in both, against the ground -->
+        <Border Classes="card">
+          <StackPanel Spacing="8">
+            <TextBlock Classes="card-title" Text="{Binding CompareTitle}" />
+            <TextBlock Classes="small muted" Text="{Binding CompareNote}" TextWrapping="Wrap" />
+            <Grid ColumnDefinitions="2*,2*,3*,2*,Auto" IsVisible="{Binding HasCompare}">
+              <TextBlock Classes="caption muted" Text="Requirement" />
+              <TextBlock Grid.Column="1" Classes="caption muted" Text="This division" Margin="12,0,0,0" />
+              <TextBlock Grid.Column="2" Classes="caption muted" Text="The division above" Margin="12,0,0,0" />
+              <TextBlock Grid.Column="3" Classes="caption muted" Text="The ground has" Margin="12,0,0,0" />
+            </Grid>
+            <ItemsControl Name="Compare" ItemsSource="{Binding Compare}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="vm:CompareRow">
+                  <Grid ColumnDefinitions="2*,2*,3*,2*,Auto" Margin="0,5">
+                    <TextBlock Classes="body-strong" Text="{Binding Name}" TextWrapping="Wrap" VerticalAlignment="Center" />
+                    <TextBlock Grid.Column="1" Classes="small" Text="{Binding Now}" TextWrapping="Wrap" VerticalAlignment="Center" Margin="12,0,0,0" />
+                    <TextBlock Grid.Column="2" Classes="small" Text="{Binding Next}" TextWrapping="Wrap" VerticalAlignment="Center" Margin="12,0,0,0" />
+                    <TextBlock Grid.Column="3" Classes="small muted" Text="{Binding Has}" TextWrapping="Wrap" VerticalAlignment="Center" Margin="12,0,0,0" />
+                    <Border Grid.Column="4" Classes="chip" c:Kind.Class="{Binding Kind}" VerticalAlignment="Center" Margin="12,0,0,0">
+                      <TextBlock Text="{Binding Status}" />
+                    </Border>
+                  </Grid>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </StackPanel>
+        </Border>
+
         <Border Classes="card">
           <StackPanel Spacing="8">
             <TextBlock Classes="card-title" Text="{Binding DivisionTitle}" />

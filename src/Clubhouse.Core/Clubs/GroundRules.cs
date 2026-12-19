@@ -93,6 +93,62 @@ public static class GroundRules
             : "None",
     };
 
+    /// <summary>
+    /// What meeting a rule would take (G10c): the next piece of work, what it costs and how long it takes at today's
+    /// prices, the page it is ordered from, and whether more work follows it; or why it can't be quoted now.
+    /// </summary>
+    public sealed record Remedy(string Work, long Cost, int Days, string Page, bool More = false, string? Why = null);
+
+    /// <summary>The first of next month: when the league next checks every ground against its rules.</summary>
+    public static DateOnly NextInspection(DateOnly today) => new DateOnly(today.Year, today.Month, 1).AddMonths(1);
+
+    /// <summary>
+    /// What it would take for the ground to reach <paramref name="minimum"/> on a rule, or null if it already does:
+    /// seats on the smallest open stand, the next set of floodlights, the facility's missing levels, or refurbishing a
+    /// worn-out facility.
+    /// </summary>
+    public static Remedy? RemedyFor(World world, ClubId clubId, GroundRule rule, int minimum)
+    {
+        var club = world.Club(clubId);
+        int has = Has(club, rule);
+        if (has >= minimum) return null;
+        switch (rule.Kind)
+        {
+            case "capacity":
+                {
+                    var (lo, hi) = Stadium.ExpansionLimits("seated");
+                    int need = minimum - has;
+                    int seats = Math.Clamp((need + 499) / 500 * 500, lo, hi);
+                    var stand = club.Stands.Where(s => !s.IsCorner && s.Status == StandStatus.Open).MinBy(s => s.Capacity);
+                    if (stand is null) return new Remedy($"{need:N0} more places", 0, 0, "Stadium", Why: "No stand is open to expand.");
+                    var q = Stadium.Price(world, clubId, stand.Side, seats);
+                    return new Remedy($"{seats:N0} more seats on the {stand.Name}", q.Cost, q.Days, "Stadium", More: seats < need);
+                }
+            case "floodlights":
+                {
+                    var (q, why) = Stadium.Plan(world, clubId, StandSide.West, StadiumWork.Floodlights);
+                    string work = club.Ground.Floodlights == 0 ? "Floodlights" : "Broadcast-standard floodlights";
+                    return q is null ? new Remedy(work, 0, 0, "Stadium", Why: why)
+                        : new Remedy(work, q.Cost, q.Days, "Stadium", More: club.Ground.Floodlights + 1 < minimum);
+                }
+            default:
+                {
+                    if (rule.Facility is null || Catalogue.Current.Find(rule.Facility) is not { } def) return null;
+                    string page = Catalogue.AcademyCategories.Any(c => c.Key == def.Category) ? "Youth academy"
+                        : Catalogue.TrainingCategories.Any(c => c.Key == def.Category) ? "Training centre" : "Facilities";
+                    int level = StadiumFacilities.LevelOf(club, def.Key);
+                    if (level >= minimum)   // it is there but worn out: refurbishing brings it back
+                    {
+                        var (cost, days, refurbish) = FacilityMaintenance.RefurbishQuote(world, clubId, def.Key);
+                        return new Remedy($"Refurbishing the {def.Name.ToLowerInvariant()}", cost, days, page, Why: refurbish);
+                    }
+                    var (next, why) = StadiumFacilities.Next(world, clubId, def.Key);
+                    if (next is null) return new Remedy(StadiumFacilities.Describe(def, level + 1), 0, 0, page, Why: why);
+                    return new Remedy(StadiumFacilities.Describe(def, level + 1), next.Cost, next.Days, page, More: level + 1 < minimum);
+                }
+        }
+    }
+
     /// <summary>The share of its seats the ground may fill: less for each enforced safety rule.</summary>
     public static double CapacityShare(Club club)
     {

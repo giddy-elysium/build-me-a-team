@@ -276,6 +276,15 @@ public sealed class ViewTests : IDisposable
         Dispatcher.UIThread.RunJobs();
         Assert.Equal(shown.Key, drawn.SelectedPin);
         Snapshot(window, "facilities-picked");
+
+        // Ground rules (G10c): the licence, the league's dates, now against the division above, and what to do
+        Visit(shell, shell.GroundRules);
+        var rules = Shown<GroundRulesView>(window);
+        Assert.False(string.IsNullOrEmpty(((TextBlock)rules.FindControl<Border>("Licence")!.Child!).Text));
+        Assert.True(rules.FindControl<ItemsControl>("Inspections")!.ItemCount > 0);
+        Assert.Equal(shell.GroundRules.Compare.Count, rules.FindControl<ItemsControl>("Compare")!.ItemCount);
+        Assert.Equal(shell.GroundRules.Actions.Count, rules.FindControl<ItemsControl>("Actions")!.ItemCount);
+        Snapshot(window, "ground-rules");
         Visit(shell, shell.Board);
         Snapshot(window, "board");
         Visit(shell, shell.Career);
