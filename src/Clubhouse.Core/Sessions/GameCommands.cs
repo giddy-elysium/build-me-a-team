@@ -42,6 +42,7 @@ namespace Clubhouse.Core.Sessions;
 [JsonDerivedType(typeof(BuildOnEstate), "build-on-estate")]
 [JsonDerivedType(typeof(BuildTrainingGround), "build-training-ground")]
 [JsonDerivedType(typeof(Demolish), "demolish")]
+[JsonDerivedType(typeof(UpgradeOnEstate), "upgrade-on-estate")]
 [JsonDerivedType(typeof(CancelProject), "cancel-project")]
 [JsonDerivedType(typeof(MarkRead), "mark-read")]
 [JsonDerivedType(typeof(RenewContract), "renew")]
@@ -273,6 +274,15 @@ public sealed record BuildOnEstate(string Key, int X, int Y, bool Turned,
 {
     internal override CommandResult Run(GameSession s)
         => s.World.Career?.Club is { } club ? Clubhouse.Core.Estate.EstateBuildings.Build(s.World, club, Key, X, Y, Turned, new ProjectTerms(StartOn, Staged)) : NoClub();
+}
+
+/// <summary>Upgrade the building that covers a square of the club's land to the next in its chain.</summary>
+public sealed record UpgradeOnEstate(int X, int Y,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] DateOnly? StartOn = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] bool Staged = false) : GameCommand
+{
+    internal override CommandResult Run(GameSession s)
+        => s.World.Career?.Club is { } club ? Clubhouse.Core.Estate.EstateBuildings.Upgrade(s.World, club, X, Y, new ProjectTerms(StartOn, Staged)) : NoClub();
 }
 
 /// <summary>Knock down the building that covers a square of the club's land.</summary>

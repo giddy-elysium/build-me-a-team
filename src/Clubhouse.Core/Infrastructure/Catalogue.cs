@@ -78,9 +78,12 @@ public sealed record GroundRule(string Key, int Tier, string Name, string Kind, 
 /// <param name="NeedsRoad">It must have a road next to one of its squares.</param>
 /// <param name="NearGround">It must be within this many squares of the ground (0: anywhere).</param>
 /// <param name="Revenue">What it earns as a business, if it is one (<c>Estate.EstateRevenue</c>).</param>
+/// <param name="Category">What kind of building it is, one of <see cref="Catalogue.BuildingCategories"/>.</param>
+/// <param name="UpgradeOf">The building it is made from: a building in an upgrade chain (a shop to a megastore) is only
+/// ever built by upgrading the one before it, on the same squares. Its cost and time are the upgrade's.</param>
 public sealed record BuildingDef(string Key, string Name, string Label, string About, int W, int H, long Cost, int Days, long Upkeep,
                                  bool NeedsRoad = false, int NearGround = 0, IReadOnlyList<FacilityEffect>? Effects = null,
-                                 BuildingRevenue? Revenue = null)
+                                 BuildingRevenue? Revenue = null, string Category = "commercial", string? UpgradeOf = null)
 {
     public IReadOnlyList<FacilityEffect> Gives => Effects ?? [];
 }
@@ -147,6 +150,20 @@ public sealed class Catalogue
     /// <summary>The youth academy's facility categories, as the Youth academy page lists them.</summary>
     public static readonly IReadOnlyList<(string Key, string Name)> AcademyCategories =
         [("academy", "Academy facilities"), ("recruitment", "Recruitment and welfare")];
+
+    /// <summary>The kinds of building that go on the club's land, as the Estate page groups them.</summary>
+    public static readonly IReadOnlyList<(string Key, string Name)> BuildingCategories =
+    [
+        ("commercial", "Commercial"), ("supporters", "Supporters"), ("sustainability", "Sustainability"),
+        ("football", "Football"), ("community", "Community"),
+    ];
+
+    /// <summary>The building a building upgrades to, or null at the top of its chain.</summary>
+    public BuildingDef? UpgradeTo(string key)
+    {
+        string k = Resolve(key);
+        return Buildings.FirstOrDefault(b => b.UpgradeOf == k);
+    }
 
     /// <summary>Every facility category: the stadium's, the training centre's and the academy's.</summary>
     public static IEnumerable<(string Key, string Name)> AllCategories => Categories.Concat(TrainingCategories).Concat(AcademyCategories);
@@ -335,6 +352,20 @@ public sealed class Catalogue
                 if (r.Operating is < 0 or >= 1 || r.Staff < 0) problems.Add($"{at} has running costs outside 0 to 1 of takings, or staff below zero.");
             }
             if (b.Gives.Count == 0 && b.Revenue is null) problems.Add($"{at} neither earns nor gives anything.");
+            if (!BuildingCategories.Any(c => c.Key == b.Category)) problems.Add($"{at} is in category '{b.Category}', which isn't a building category.");
+            if (b.UpgradeOf is { } from)
+            {
+                if (Buildings.FirstOrDefault(o => o.Key == from) is not { } before) problems.Add($"{at} upgrades '{from}', which isn't a building.");
+                else if ((before.W, before.H) != (b.W, b.H)) problems.Add($"{at} must cover the same squares as '{from}', which it is built on.");
+                if (Buildings.Count(o => o.UpgradeOf == from) > 1) problems.Add($"'{from}' has more than one upgrade.");
+                // the chain must end
+                var step = b;
+                for (int hops = 0; step?.UpgradeOf is { } prev; hops++)
+                {
+                    if (hops > Buildings.Count) { problems.Add($"{at} is in an upgrade chain that goes round in a circle."); break; }
+                    step = Buildings.FirstOrDefault(o => o.Key == prev);
+                }
+            }
         }
     }
 

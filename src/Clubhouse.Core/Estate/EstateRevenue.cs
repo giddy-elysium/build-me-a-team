@@ -159,8 +159,21 @@ public static class EstateRevenue
     {
         if (def.Revenue is not { } r) return null;
         int before = club.Buildings.Count(b => Catalogue.Current.FindBuilding(b.Key)?.Revenue?.Market == r.Market)
-                     + EstateBuildings.Building(world, club.Id).Count(p => p.Def.Revenue?.Market == r.Market);
+                     + EstateBuildings.Building(world, club.Id).Count(p => p.Def.Revenue?.Market == r.Market && p.Def.UpgradeOf is null);
         return Trade(world, club, EstateMap.Of(world, club), def, x, y, turned, before, 1, Crowd(world, club));
+    }
+
+    /// <summary>
+    /// What one of the club's buildings would trade once upgraded to <paramref name="to"/>, keeping its place in its
+    /// market, or null if the upgrade doesn't trade.
+    /// </summary>
+    public static Trading? Upgraded(World world, Club club, EstateBuilding building, BuildingDef to)
+    {
+        if (to.Revenue is not { } r) return null;
+        var order = club.Buildings.Select((b, i) => (b, i)).OrderBy(t => t.b.Built).ThenBy(t => t.i).Select(t => t.b).ToList();
+        int before = order.TakeWhile(b => !ReferenceEquals(b, building))
+                          .Count(b => Catalogue.Current.FindBuilding(b.Key)?.Revenue?.Market == r.Market);
+        return Trade(world, club, EstateMap.Of(world, club), to, building.X, building.Y, building.Turned, before, 1, Crowd(world, club));
     }
 
     /// <summary>A year's takings, running costs and staff of all the club's trading buildings (upkeep is posted with the facilities').</summary>

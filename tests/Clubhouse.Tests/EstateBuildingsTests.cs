@@ -36,11 +36,11 @@ public sealed class EstateBuildingsTests
         return squares.First(s => EstateBuildings.CantPlace(w, club, def, s.x, s.y, turned) is null);
     }
 
-    [Fact(DisplayName = "3c The catalogue has eight buildings, each with a size, cost, time and upkeep")]
+    [Fact(DisplayName = "3c The catalogue has the eight first buildings among the rest, each with a size, cost, time and upkeep")]
     public void Catalogue_buildings()
     {
         var cat = Catalogue.Current;
-        Assert.Equal(8, cat.Buildings.Count);
+        Assert.Subset(cat.Buildings.Select(b => b.Key).ToHashSet(), new HashSet<string> { "club-shop", "car-park", "fan-zone", "hotel", "offices", "training-pitch", "academy-centre", "community-pitch" });
         Assert.All(cat.Buildings, b =>
         {
             Assert.True(b.W > 0 && b.H > 0 && b.Cost > 0 && b.Days > 0 && b.Upkeep > 0, b.Key);
@@ -213,7 +213,7 @@ public sealed class EstateBuildingsTests
         var page = shell.Estate;
         shell.NavigateTo("Estate");
         page.Refresh(w);
-        Assert.Equal(8, page.BuildingOptions.Count);
+        Assert.Equal(Catalogue.Current.Buildings.Count(b => b.UpgradeOf is null), page.BuildingOptions.Count);   // upgrades are offered on the building they upgrade
         Assert.Empty(page.Buildings);
 
         var option = page.BuildingOptions.First(o => o.Key == "club-shop");

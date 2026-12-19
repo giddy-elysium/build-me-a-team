@@ -90,6 +90,8 @@ public static class EstateBuildings
     public static CommandResult Build(World world, ClubId clubId, string key, int x, int y, bool turned, ProjectTerms terms = default)
     {
         if (Catalogue.Current.FindBuilding(key) is not { } def) return CommandResult.Fail($"There is no building called '{key}'.");
+        if (def.UpgradeOf is { } from && Catalogue.Current.FindBuilding(from) is { } before)
+            return CommandResult.Fail($"A {def.Name.ToLowerInvariant()} is made by upgrading a {before.Name.ToLowerInvariant()}.");
         var club = world.Club(clubId);
         if (CantPlace(world, club, def, x, y, turned) is { } why) return CommandResult.Fail(why);
         if (def.Cost > club.Balance) return CommandResult.Fail($"It costs £{def.Cost:N0}; the club has £{club.Balance:N0}.");
@@ -114,19 +116,92 @@ public static class EstateBuildings
         return CommandResult.Success($"Work on the {def.Name.ToLowerInvariant()} starts: £{def.Cost:N0}, ready by {world.Date.AddDays(def.Days):d MMM yyyy}.{Stadium.Paying(terms)}{approval}");
     }
 
-    /// <summary>What a building project is building: "club shop on the estate".</summary>
+    /// <summary>What a building project is building: "club shop on the estate", or "megastore in place of the club shop".</summary>
     public static string Describe(FacilityProject p)
-        => p.Facility is { } key && Catalogue.Current.FindBuilding(key) is { } def ? $"{def.Name.ToLowerInvariant()} on the estate" : "a building on the estate";
+    {
+        if (p.Facility is not { } key || Catalogue.Current.FindBuilding(key) is not { } def) return "a building on the estate";
+        return def.UpgradeOf is { } from && Catalogue.Current.FindBuilding(from) is { } before
+            ? $"{def.Name.ToLowerInvariant()} in place of the {before.Name.ToLowerInvariant()}"
+            : $"{def.Name.ToLowerInvariant()} on the estate";
+    }
 
-    /// <summary>A building project is done: the building stands, as new.</summary>
+    /// <summary>The club's building standing at exactly a place, or null.</summary>
+    static EstateBuilding? At(Club club, int x, int y) => club.Buildings.FirstOrDefault(b => b.X == x && b.Y == y);
+
+    /// <summary>
+    /// A building project is done: the building stands, as new. An upgrade takes the place of the building it was made
+    /// from, in the same spot in the club's list, so it keeps its place in its market.
+    /// </summary>
     internal static void Finish(World world, FacilityProject p)
     {
         p.Status = ProjectStatus.Complete;
         if (p.Facility is not { } key || Catalogue.Current.FindBuilding(key) is not { } def) return;
         var club = world.Club(p.Club);
         var (x, y, turned) = Where(p);
-        club.Buildings.Add(new EstateBuilding { Key = def.Key, X = x, Y = y, Turned = turned, Built = world.Date, Condition = 1 });
+        var made = new EstateBuilding { Key = def.Key, X = x, Y = y, Turned = turned, Built = world.Date, Condition = 1 };
+        if (def.UpgradeOf is not null && At(club, x, y) is { } old && Catalogue.Current.Resolve(old.Key) == def.UpgradeOf)
+        {
+            made.Built = old.Built;
+            club.Buildings[club.Buildings.IndexOf(old)] = made;
+            Staffing.Notify(world, club.Id, InboxCategory.Finance, $"{def.Name} open",
+                $"The {Catalogue.Current.FindBuilding(old.Key)?.Name.ToLowerInvariant() ?? "building"} is now a {def.Name.ToLowerInvariant()}, finished and open.", stops: true);
+            return;
+        }
+        club.Buildings.Add(made);
         Staffing.Notify(world, club.Id, InboxCategory.Finance, $"{def.Name} open", $"The {def.Name.ToLowerInvariant()} is finished and open.", stops: true);
+    }
+
+    /// <summary>The upgrade under way (or planned) for the building at a place, or null.</summary>
+    public static FacilityProject? Upgrading(World world, ClubId clubId, EstateBuilding b)
+    {
+        string place = Place(b.X, b.Y, b.Turned);
+        return world.Projects.FirstOrDefault(p => p.Club == clubId && p.Booked && p.Work == StadiumWork.Building && p.Section == place);
+    }
+
+    /// <summary>Why the building covering a square can't be upgraded now, or null; and what it would become.</summary>
+    public static (string? Why, EstateBuilding? Building, BuildingDef? To) CantUpgrade(World world, Club club, int x, int y)
+    {
+        var b = club.Buildings.FirstOrDefault(b => Catalogue.Current.FindBuilding(b.Key) is { } d && Size(d, b.Turned) is var (w, h)
+                                                   && x >= b.X && x < b.X + w && y >= b.Y && y < b.Y + h);
+        if (b is null) return ("There is no building there to upgrade.", null, null);
+        var from = Catalogue.Current.FindBuilding(b.Key)!;
+        if (Catalogue.Current.UpgradeTo(b.Key) is not { } to) return ($"The {from.Name.ToLowerInvariant()} is as big as it gets.", b, null);
+        if (Upgrading(world, club.Id, b) is { } p)
+            return (p.Status == ProjectStatus.Scheduled ? $"Its upgrade is planned to start on {p.Start:d MMM yyyy}." : $"Its upgrade is under way, ready by {p.End:d MMM yyyy}.", b, to);
+        return (null, b, to);
+    }
+
+    /// <summary>
+    /// Upgrade the building covering a square to the next in its chain (a shop to a megastore, a hotel to four stars):
+    /// a project on the same squares through the usual lifecycle, paid and approved like a new building. The building
+    /// keeps trading until the work is done.
+    /// </summary>
+    public static CommandResult Upgrade(World world, ClubId clubId, int x, int y, ProjectTerms terms = default)
+    {
+        var club = world.Club(clubId);
+        var (why, b, to) = CantUpgrade(world, club, x, y);
+        if (why is not null) return CommandResult.Fail(why);
+        var from = Catalogue.Current.FindBuilding(b!.Key)!;
+        if (to!.Cost > club.Balance) return CommandResult.Fail($"It costs £{to.Cost:N0}; the club has £{club.Balance:N0}.");
+        if (Projects.CantSchedule(world, terms) is { } when) return CommandResult.Fail(when);
+        string approval = "";
+        if (to.Cost > Stadium.Authority(world.Tier(clubId)))
+        {
+            var (ok, reason) = Stadium.BoardDecision(world, clubId, to.Cost);
+            if (!ok) return CommandResult.Fail(reason);
+            approval = " " + reason;
+        }
+        var project = new FacilityProject
+        {
+            Id = world.Projects.Count, Club = club.Id, Stand = StandSide.West, Work = StadiumWork.Building, Section = Place(b.X, b.Y, b.Turned), Facility = to.Key,
+            FacilityLevel = 1, Cost = to.Cost, AddedSeats = 0, ClosedSeats = 0, Start = world.Date, End = world.Date.AddDays(to.Days),
+            Status = ProjectStatus.InProgress,
+        };
+        Projects.Commit(world, project, terms, () =>
+            world.News.Add($"{world.Date:d MMM yyyy}: {club.Name} start turning their {from.Name.ToLowerInvariant()} into a {to.Name.ToLowerInvariant()} (£{to.Cost:N0})."));
+        if (project.Status == ProjectStatus.Scheduled)
+            return CommandResult.Success($"The {from.Name.ToLowerInvariant()} is planned to become a {to.Name.ToLowerInvariant()} from {project.Start:d MMM yyyy}: £{to.Cost:N0}, ready by {project.End:d MMM yyyy}.{Stadium.Paying(terms)}{approval}");
+        return CommandResult.Success($"Work starts on turning the {from.Name.ToLowerInvariant()} into a {to.Name.ToLowerInvariant()}: £{to.Cost:N0}, ready by {project.End:d MMM yyyy}. It keeps trading meanwhile.{Stadium.Paying(terms)}{approval}");
     }
 
     /// <summary>What knocking a building down costs: a tenth of what it cost to build.</summary>
@@ -140,6 +215,8 @@ public static class EstateBuildings
                                                    && x >= b.X && x < b.X + w && y >= b.Y && y < b.Y + h);
         if (b is null) return CommandResult.Fail("There is no building there to knock down.");
         var def = Catalogue.Current.FindBuilding(b.Key)!;
+        if (Upgrading(world, clubId, b) is not null)
+            return CommandResult.Fail($"The {def.Name.ToLowerInvariant()} is being upgraded; call the upgrade off on the Projects page first.");
         long cost = DemolitionCost(def);
         if (cost > club.Balance) return CommandResult.Fail($"Knocking it down costs £{cost:N0}; the club has £{club.Balance:N0}.");
         string op = $"demolish:{club.Id.Value}:{b.X}:{b.Y}:{world.Date.DayNumber}";

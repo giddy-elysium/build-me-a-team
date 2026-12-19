@@ -17,6 +17,11 @@ public sealed record BuildingOption(string Key, string Name, string About, strin
 {
     public bool HasGives => Gives.Length > 0;
     public bool HasTrades => Trades.Length > 0;
+    /// <summary>Its catalogue category key (commercial, supporters, sustainability, football, community).</summary>
+    public string Category { get; init; } = "";
+    /// <summary>What it can be upgraded to, in words; empty if nothing.</summary>
+    public string Chain { get; init; } = "";
+    public bool HasChain => Chain.Length > 0;
 }
 
 /// <summary>A building the club has (or is building), with a command to knock it down.</summary>
@@ -27,6 +32,13 @@ public sealed record OwnedBuildingRow(string Name, string Status, string Demolis
 {
     public bool CanDemolish => Demolish is not null;
     public bool HasTrade => Trade.Length > 0;
+    /// <summary>"Upgrade: £900,000", when it can be upgraded now.</summary>
+    public string UpgradeLabel { get; init; } = "";
+    public CommunityToolkit.Mvvm.Input.IRelayCommand? Upgrade { get; init; }
+    public bool CanUpgrade => Upgrade is not null;
+    /// <summary>What the upgrade makes of it, costs and would earn.</summary>
+    public string UpgradeNote { get; init; } = "";
+    public bool HasUpgradeNote => UpgradeNote.Length > 0;
 }
 
 /// <summary>How the estate map colours the land.</summary>
@@ -151,10 +163,12 @@ public sealed partial class EstateViewModel(ShellViewModel shell) : ActionPage(s
             if (Catalogue.Current.FindBuilding(b.Key) is { } bdef)
             {
                 var (bw, bh) = EstateBuildings.Size(bdef, b.Turned);
-                marks.Add(new EstateBuildingMark(bdef.Label, b.X, b.Y, bw, bh));
+                // a building being upgraded is drawn as itself, marked as work under way
+                marks.Add(new EstateBuildingMark(bdef.Label + (EstateBuildings.Upgrading(world, id, b) is null ? "" : "…"), b.X, b.Y, bw, bh));
             }
         foreach (var (_, bdef, bx, by, turned) in EstateBuildings.Building(world, id))
         {
+            if (bdef.UpgradeOf is not null) continue;
             var (bw, bh) = EstateBuildings.Size(bdef, turned);
             marks.Add(new EstateBuildingMark(bdef.Label + "…", bx, by, bw, bh));
         }
@@ -222,7 +236,10 @@ public sealed partial class EstateViewModel(ShellViewModel shell) : ActionPage(s
     void DescribeBuildings(World world, Club club)
     {
         BuildingOptions.Clear();
-        foreach (var def in Catalogue.Current.Buildings)
+        int tier = world.Tier(club.Id);
+        // upgrades aren't built from scratch: they are offered on the building they upgrade
+        var order = Catalogue.BuildingCategories.Select(c => c.Key).ToList();
+        foreach (var def in Catalogue.Current.Buildings.Where(b => b.UpgradeOf is null).OrderBy(b => order.IndexOf(b.Category)))
         {
             var d = def;
             string needs = string.Join("; ", new[]
@@ -230,9 +247,14 @@ public sealed partial class EstateViewModel(ShellViewModel shell) : ActionPage(s
                 def.NeedsRoad ? "a road next to it" : null,
                 def.NearGround > 0 ? $"within {def.NearGround} squares of the ground" : null,
             }.Where(s => s is not null));
-            BuildingOptions.Add(new BuildingOption(def.Key, def.Name, def.About, $"{def.W}×{def.H} squares", Format.Money(def.Cost),
+            string category = Catalogue.BuildingCategories.FirstOrDefault(c => c.Key == def.Category).Name ?? def.Category;
+            BuildingOptions.Add(new BuildingOption(def.Key, def.Name, def.About, $"{category} · {def.W}×{def.H} squares", Format.Money(def.Cost),
                 $"{Format.Money(def.Upkeep)} a year", Gives(def), needs.Length == 0 ? "Any of the club's land" : "Needs " + needs,
-                new CommunityToolkit.Mvvm.Input.RelayCommand(() => StartPlacing(d)), Trades(def, world.Tier(club.Id))));
+                new CommunityToolkit.Mvvm.Input.RelayCommand(() => StartPlacing(d)), Trades(def, tier))
+            {
+                Category = def.Category,
+                Chain = Chain(def),
+            });
         }
         Buildings.Clear();
         var trade = EstateRevenue.All(world, club).ToDictionary(t => (object)t.Building, t => t.Trade, ReferenceEqualityComparer.Instance);
@@ -241,14 +263,41 @@ public sealed partial class EstateViewModel(ShellViewModel shell) : ActionPage(s
             {
                 int bx = b.X, by = b.Y;
                 var t = trade.GetValueOrDefault(b);
-                Buildings.Add(new OwnedBuildingRow(def.Name, $"Open since {Format.ShortDate(b.Built)}",
+                var upgrading = EstateBuildings.Upgrading(world, club.Id, b);
+                var (why, _, to) = EstateBuildings.CantUpgrade(world, club, bx, by);
+                string upgradeNote = "";
+                if (to is not null && upgrading is null)
+                {
+                    var after = EstateRevenue.Upgraded(world, club, b, to);
+                    upgradeNote = $"Upgrade to a {to.Name.ToLowerInvariant()}: {Format.Money(to.Cost)}, {to.Days} days; upkeep {Format.Money(to.Upkeep)} a year"
+                                  + (after is null ? "." : $"; would take {Format.Money(after.Income)} a year at today's demand, {Format.Money(after.Net)} after costs.");
+                }
+                Buildings.Add(new OwnedBuildingRow(def.Name,
+                    upgrading is null ? $"Open since {Format.ShortDate(b.Built)}"
+                    : upgrading.Status == ProjectStatus.Scheduled ? $"Open; planned to become a {Catalogue.Current.FindBuilding(upgrading.Facility!)?.Name.ToLowerInvariant()} from {Format.ShortDate(upgrading.Start)}"
+                    : $"Open while it becomes a {Catalogue.Current.FindBuilding(upgrading.Facility!)?.Name.ToLowerInvariant()}, ready {Format.ShortDate(upgrading.End)}",
                     $"Knock down: {Format.Money(EstateBuildings.DemolitionCost(def))}",
-                    new CommunityToolkit.Mvvm.Input.AsyncRelayCommand(() => Act(new Clubhouse.Core.Sessions.Demolish(bx, by))),
-                    t is null ? "" : TradeText(t), t is null ? "neutral" : t.AtALoss ? "bad" : "good"));
+                    upgrading is not null ? null : new CommunityToolkit.Mvvm.Input.AsyncRelayCommand(() => Act(new Clubhouse.Core.Sessions.Demolish(bx, by))),
+                    t is null ? "" : TradeText(t), t is null ? "neutral" : t.AtALoss ? "bad" : "good")
+                {
+                    UpgradeLabel = to is null || why is not null ? "" : $"Upgrade: {Format.Money(to.Cost)}",
+                    Upgrade = to is null || why is not null ? null
+                        : new CommunityToolkit.Mvvm.Input.AsyncRelayCommand(() => Act(new Clubhouse.Core.Sessions.UpgradeOnEstate(bx, by, Shell.ProjectTerms.StartOn, Shell.ProjectTerms.Staged))),
+                    UpgradeNote = upgradeNote,
+                });
             }
-        foreach (var (p, def, _, _, _) in EstateBuildings.Building(world, club.Id))
+        foreach (var (p, def, _, _, _) in EstateBuildings.Building(world, club.Id).Where(p => p.Def.UpgradeOf is null))
             Buildings.Add(new OwnedBuildingRow(def.Name, p.Status == ProjectStatus.Scheduled
                 ? $"Planned, starts {Format.ShortDate(p.Start)}" : $"Being built, ready {Format.ShortDate(p.End)}", "", null));
+    }
+
+    /// <summary>"Upgrades to: megastore", or "Upgrades to: four-star hotel, then five-star hotel"; empty if it doesn't.</summary>
+    static string Chain(BuildingDef def)
+    {
+        var steps = new List<string>();
+        for (var next = Catalogue.Current.UpgradeTo(def.Key); next is not null && steps.Count < 8; next = Catalogue.Current.UpgradeTo(next.Key))
+            steps.Add(next.Name.ToLowerInvariant());
+        return steps.Count == 0 ? "" : "Upgrades to: " + string.Join(", then ", steps);
     }
 
     /// <summary>"Trades: 60 rooms, 16 staff (£416,000 a year). Hotel rooms: busier with reputation and crowds, and in a city."</summary>
