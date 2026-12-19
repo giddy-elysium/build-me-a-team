@@ -65,13 +65,21 @@ public sealed class BuildingGhost(string name, (int W, int H) size, Func<int, in
     public void Cancel() => cancel();
 }
 
+/// <summary>How a pick changes the plots chosen: start again with these, add or take out each, or add them all.</summary>
+public enum PickMode { Replace, Toggle, Add }
+
 /// <summary>Everything the estate map draws, and what a click does.</summary>
 /// <param name="Values">Each plot's value per square, for the value overlay.</param>
+/// <param name="Selected">The one plot chosen, when exactly one is.</param>
 /// <param name="Tip">The tooltip for a square.</param>
 /// <param name="Pick">Called with a plot's id when it is clicked.</param>
+/// <param name="Chosen">Every plot chosen (one, several or none).</param>
+/// <param name="Highlight">The plots a search or filter matches, or null when there is none: the rest are faded.</param>
+/// <param name="Choose">Called with plots to add to the choice or take out (shift-click, shift-drag).</param>
 public sealed record EstateDrawing(EstateMap Map, EstateOverlay Overlay, IReadOnlySet<int> Owned, IReadOnlySet<int> ForSale,
                                    IReadOnlyDictionary<int, double> Values, IReadOnlyList<EstateBuildingMark> Buildings, int? Selected,
-                                   Func<int, int, string> Tip, Action<int>? Pick, BuildingGhost? Ghost = null);
+                                   Func<int, int, string> Tip, Action<int>? Pick, BuildingGhost? Ghost = null,
+                                   IReadOnlySet<int>? Chosen = null, IReadOnlySet<int>? Highlight = null, Action<IReadOnlyList<int>, PickMode>? Choose = null);
 
 /// <summary>
 /// Estate: the land round the ground, as a map. The ground sits in the middle; round it are streets, houses, shops,
@@ -82,6 +90,7 @@ public sealed partial class EstateViewModel(ShellViewModel shell) : ActionPage(s
 {
     World? _world;
     int? _selected;
+    readonly List<int> _chosen = [];
 
     public override string Title => "Estate";
 
@@ -97,6 +106,35 @@ public sealed partial class EstateViewModel(ShellViewModel shell) : ActionPage(s
     [ObservableProperty] public partial string PlotTitle { get; set; } = "";
     [ObservableProperty] public partial string PlotNote { get; set; } = "";
     public bool HasPlot => _selected is not null;
+    /// <summary>Several plots are chosen: the panel describes them together.</summary>
+    public bool HasPlots => _chosen.Count > 1;
+    /// <summary>The plots chosen, in the order they were picked.</summary>
+    public IReadOnlyList<int> Chosen => _chosen;
+
+    // The map's tools.
+    /// <summary>Words to find plots by: their use, whether they are for sale or the club's, or a building on them.</summary>
+    [ObservableProperty] public partial string SearchText { get; set; } = "";
+    static readonly IReadOnlyList<Choice> FilterChoices =
+    [
+        new(0, "Every plot"), new(1, "For sale"), new(2, "The club's land"), new(3, "Free to build on"), new(4, "Near the ground"),
+        new(5, "Protected"),
+    ];
+    public IReadOnlyList<Choice> Filters => FilterChoices;
+    [ObservableProperty] public partial Choice? Filter { get; set; } = FilterChoices[0];
+    /// <summary>"12 plots match", when a search or filter is on.</summary>
+    [ObservableProperty] public partial string SearchNote { get; set; } = "";
+    /// <summary>The plots a search or filter finds, nearest the ground first (the first 12).</summary>
+    public ObservableCollection<PlotRow> Results { get; } = [];
+    public bool Searching => SearchText.Trim().Length > 0 || (Filter?.Value ?? 0) != 0;
+    /// <summary>Draw a line round every square.</summary>
+    [ObservableProperty] public partial bool ShowGrid { get; set; }
+    /// <summary>The map takes the whole page: the tiles and the market list are hidden.</summary>
+    [ObservableProperty] public partial bool FullScreen { get; set; }
+    public string FullScreenLabel => FullScreen ? "Exit full screen" : "Full screen";
+
+    // Buying several plots at once.
+    [ObservableProperty] public partial string BuyAllLabel { get; set; } = "";
+    public bool CanBuyAll => BuyAllLabel.Length > 0;
 
     // Buying the chosen plot.
     [ObservableProperty, NotifyPropertyChangedFor(nameof(CanOffer))] public partial bool ForSaleNow { get; set; }
@@ -124,12 +162,88 @@ public sealed partial class EstateViewModel(ShellViewModel shell) : ActionPage(s
         if (_world is { } w) Refresh(w);
     }
 
-    void Pick(int id)
+    partial void OnSearchTextChanged(string value) => RefreshSearch();
+    partial void OnFilterChanged(Choice? value) => RefreshSearch();
+    partial void OnBuyAllLabelChanged(string value) => OnPropertyChanged(nameof(CanBuyAll));
+    partial void OnFullScreenChanged(bool value) => OnPropertyChanged(nameof(FullScreenLabel));
+
+    void RefreshSearch()
     {
-        _selected = id;
-        OnPropertyChanged(nameof(HasPlot));
+        OnPropertyChanged(nameof(Searching));
         if (_world is { } w) Refresh(w);
     }
+
+    [CommunityToolkit.Mvvm.Input.RelayCommand]
+    void ToggleFullScreen() => FullScreen = !FullScreen;
+
+    [CommunityToolkit.Mvvm.Input.RelayCommand]
+    void ClearSearch()
+    {
+        SearchText = "";
+        Filter = Filters[0];
+    }
+
+    /// <summary>Choose one plot, as a click does.</summary>
+    void Pick(int id) => Choose([id], PickMode.Replace);
+
+    /// <summary>Change the plots chosen: start again with these, add or take out each one, or add them all.</summary>
+    public void Choose(IReadOnlyList<int> ids, PickMode mode)
+    {
+        if (mode == PickMode.Replace) _chosen.Clear();
+        foreach (int id in ids)
+        {
+            if (_chosen.Contains(id))
+            {
+                if (mode == PickMode.Toggle) _chosen.Remove(id);
+            }
+            else _chosen.Add(id);
+        }
+        _selected = _chosen.Count == 1 ? _chosen[0] : null;
+        OnPropertyChanged(nameof(HasPlot));
+        OnPropertyChanged(nameof(HasPlots));
+        if (_world is { } w) Refresh(w);
+    }
+
+    [CommunityToolkit.Mvvm.Input.RelayCommand]
+    void ClearChoice() => Choose([], PickMode.Replace);
+
+    /// <summary>Whether plots join up: each shares an edge with another, all in one piece.</summary>
+    public static bool JoinedUp(IReadOnlyList<Parcel> plots)
+    {
+        if (plots.Count <= 1) return true;
+        static bool Touch(Parcel a, Parcel b)
+        {
+            bool overlapX = a.X < b.X + b.W && b.X < a.X + a.W, overlapY = a.Y < b.Y + b.H && b.Y < a.Y + a.H;
+            return (overlapY && (a.X + a.W == b.X || b.X + b.W == a.X)) || (overlapX && (a.Y + a.H == b.Y || b.Y + b.H == a.Y));
+        }
+        var seen = new HashSet<int> { 0 };
+        var queue = new Queue<int>([0]);
+        while (queue.Count > 0)
+        {
+            int i = queue.Dequeue();
+            for (int j = 0; j < plots.Count; j++)
+                if (!seen.Contains(j) && Touch(plots[i], plots[j])) { seen.Add(j); queue.Enqueue(j); }
+        }
+        return seen.Count == plots.Count;
+    }
+
+    /// <summary>What a plot is, in searchable words: its use, its status, how near the ground, and the buildings on it.</summary>
+    static string Words(World world, Club club, EstateMap map, Parcel p, IReadOnlySet<int> owned)
+    {
+        var names = club.Buildings.Where(b => p.Contains(b.X, b.Y)).Select(b => Catalogue.Current.FindBuilding(b.Key)?.Name ?? "");
+        return $"{EstateMap.Name(p.Use)} {Status(p, owned)} {(map.HasRoad(p) ? "road" : "no road")} {string.Join(" ", names)}".ToLowerInvariant();
+    }
+
+    /// <summary>Whether a plot passes the filter chosen.</summary>
+    static bool Passes(int filter, Club club, EstateMap map, Parcel p, IReadOnlySet<int> owned, IReadOnlySet<int> forSale) => filter switch
+    {
+        1 => forSale.Contains(p.Id),
+        2 => owned.Contains(p.Id),
+        3 => owned.Contains(p.Id) && !p.Protected,
+        4 => map.DistanceToGround(p) <= 5,
+        5 => p.Protected,
+        _ => true,
+    };
 
     public override void Refresh(World world)
     {
@@ -172,8 +286,29 @@ public sealed partial class EstateViewModel(ShellViewModel shell) : ActionPage(s
             var (bw, bh) = EstateBuildings.Size(bdef, turned);
             marks.Add(new EstateBuildingMark(bdef.Label + "…", bx, by, bw, bh));
         }
+        // search and filter: the plots that match, nearest the ground first
+        HashSet<int>? lit = null;
+        Results.Clear();
+        SearchNote = "";
+        if (Searching)
+        {
+            var words = SearchText.ToLowerInvariant().Split(' ', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+            var found = map.Parcels.Where(p => Passes(Filter?.Value ?? 0, club, map, p, owned, forSale))
+                                   .Where(p => words.Length == 0 || Words(world, club, map, p, owned) is var text && words.All(text.Contains))
+                                   .OrderBy(map.DistanceToGround).ThenBy(p => p.Id).ToList();
+            lit = [.. found.Select(p => p.Id)];
+            SearchNote = found.Count switch { 0 => "No plots match.", 1 => "1 plot matches.", var n => $"{n} plots match." };
+            foreach (var p in found.Take(12))
+            {
+                int pid = p.Id;
+                Results.Add(new PlotRow(EstateMap.Name(p.Use), $"{p.Area} squares", Distance(map.DistanceToGround(p)),
+                    Status(p, owned), new CommunityToolkit.Mvvm.Input.RelayCommand(() => Pick(pid))));
+            }
+        }
+        _chosen.RemoveAll(i => i < 0 || i >= map.Parcels.Count);
         Drawing = new EstateDrawing(map, (EstateOverlay)(Overlay?.Value ?? 0), owned, forSale, values, marks, _selected,
-            (x, y) => Tip(map, x, y, owned, p => LandValue.Of(world, club, map, p)), Pick, Placing);
+            (x, y) => Tip(map, x, y, owned, p => LandValue.Of(world, club, map, p)), Pick, Placing,
+            _chosen.ToHashSet(), lit, Choose);
         DescribeBuildings(world, club);
 
         Market.Clear();
@@ -184,9 +319,10 @@ public sealed partial class EstateViewModel(ShellViewModel shell) : ActionPage(s
                 Format.Money(LandValue.Asking(world, club, map, p)), new CommunityToolkit.Mvvm.Input.RelayCommand(() => Pick(pid))));
         }
 
-        PlotTitle = PlotNote = SaleNote = "";
+        PlotTitle = PlotNote = SaleNote = BuyAllLabel = "";
         ForSaleNow = false;
-        if (_selected is int sel && sel < map.Parcels.Count)
+        if (_chosen.Count > 1) DescribeMany(world, club, map, owned);
+        else if (_selected is int sel && sel < map.Parcels.Count)
         {
             var p = map.Parcels[sel];
             PlotTitle = $"{EstateMap.Name(p.Use)}, {p.W}×{p.H} squares";
@@ -198,6 +334,53 @@ public sealed partial class EstateViewModel(ShellViewModel shell) : ActionPage(s
             PlotNote = p.Protected ? "Protected land: it isn't for sale and can't be built on." : "";
             DescribeSale(world, club, map, p);
         }
+    }
+
+    /// <summary>Several plots together: how much land, what it is worth, whether it joins up, and buying what is for sale.</summary>
+    void DescribeMany(World world, Club club, EstateMap map, IReadOnlySet<int> owned)
+    {
+        var plots = _chosen.Select(i => map.Parcels[i]).ToList();
+        int area = plots.Sum(p => p.Area);
+        PlotTitle = $"{plots.Count} plots, {area} squares";
+        Facts.Add(new FactRow("Value", Format.Money(plots.Sum(p => LandValue.Of(world, club, map, p)))));
+        Facts.Add(new FactRow("Land", string.Join(", ", plots.GroupBy(p => p.Use).OrderByDescending(g => g.Sum(p => p.Area))
+            .Select(g => $"{EstateMap.Name(g.Key).ToLowerInvariant()} {g.Sum(p => p.Area)}"))));
+        Facts.Add(new FactRow("Joined up", JoinedUp(plots) ? "Yes: one piece of land" : "No: they are in separate pieces"));
+        Facts.Add(new FactRow("Nearest", Distance(plots.Min(map.DistanceToGround))));
+        int ours = plots.Count(p => owned.Contains(p.Id));
+        var buyable = plots.Where(p => LandDeals.CantBuy(world, club, p) is null).ToList();
+        Facts.Add(new FactRow("Status", $"{ours} the club's, {buyable.Count} for sale, {plots.Count - ours - buyable.Count} not for sale"));
+        int protectedCount = plots.Count(p => p.Protected);
+        PlotNote = protectedCount > 0 ? $"{protectedCount} of them protected: they can't be built on." : "";
+        if (buyable.Count > 0)
+        {
+            long asking = buyable.Sum(p => LandValue.Asking(world, club, map, p));
+            BuyAllLabel = $"Offer the asking price for the {buyable.Count} for sale ({Format.Money(asking)})";
+            (SaleNote, SaleKind) = asking > club.Balance
+                ? ($"The club has {Format.Money(club.Balance)}, not enough for all of them.", "bad")
+                : ("Each plot is a separate deal; above your authority the board decides each one.", "neutral");
+        }
+    }
+
+    /// <summary>Offer the asking price for every chosen plot that is for sale, nearest the ground first.</summary>
+    [CommunityToolkit.Mvvm.Input.RelayCommand]
+    async Task BuyAll()
+    {
+        if (_world is not { } world || world.Career?.Club is not { } id) return;
+        var club = world.Club(id);
+        var map = EstateMap.Of(world, club);
+        var buyable = _chosen.Select(i => map.Parcels[i]).Where(p => LandDeals.CantBuy(world, club, p) is null).OrderBy(map.DistanceToGround).ToList();
+        int bought = 0;
+        string? last = null;
+        foreach (var p in buyable)
+        {
+            if (await Act(new Clubhouse.Core.Sessions.BuyLand(p.Id, LandValue.Asking(world, club, map, p)))) bought++;
+            else last = Feedback;
+        }
+        Feedback = bought == buyable.Count ? $"Bought all {bought} plots at their asking prices."
+            : $"Bought {bought} of the {buyable.Count} plots." + (last is null ? "" : $" {last}");
+        FeedbackKind = bought == buyable.Count ? "good" : bought > 0 ? "warn" : "bad";
+        Refresh(world);
     }
 
     /// <summary>The asking price, the offers to choose from, and whether the board must agree.</summary>
