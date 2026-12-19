@@ -165,6 +165,7 @@ public static class WorldGenerator
         club.Facilities = StadiumFacilities.Starting(tier, condition);
         // Grounds whose training centre or academy has outgrown the stadium start with a training ground.
         club.TrainingGround = TrainingGround.NeedsOne(club) ? TrainingGround.Founded : null;
+        Campus.PlaceAll(null, club);
     }
 
     /// <summary>

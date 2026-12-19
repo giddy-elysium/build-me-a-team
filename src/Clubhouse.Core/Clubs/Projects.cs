@@ -166,6 +166,7 @@ public static class Projects
                 stand.ClosedSeats = 0;
             }
             p.End = world.Date;
+            if (p.Work == StadiumWork.Facility && p.Facility is { } key) Campus.Release(world.Club(clubId), key);
             world.News.Add($"{world.Date:d MMM yyyy}: {world.Club(clubId).Name} call off {Describe(p)}.");
         });
         string what = Describe(p);

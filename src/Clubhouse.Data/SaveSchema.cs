@@ -8,7 +8,13 @@ namespace Clubhouse.Data;
 /// </summary>
 internal static class SaveSchema
 {
-    public const int Version = 15;
+    public const int Version = 16;
+
+    /// <summary>Which campus facility stands on which plot of which site's layout (v16).</summary>
+    public const string CampusPlot = """
+        CREATE TABLE campus_plot(club_id INTEGER NOT NULL, site INTEGER NOT NULL, plot TEXT NOT NULL, facility TEXT NOT NULL,
+            PRIMARY KEY(club_id, site, plot));
+        """;
 
     /// <summary>Clubs with a training ground of their own (v14), and when it opened.</summary>
     public const string TrainingGround = """
