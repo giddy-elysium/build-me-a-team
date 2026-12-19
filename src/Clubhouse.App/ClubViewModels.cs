@@ -477,12 +477,18 @@ public sealed partial class StadiumViewModel(ShellViewModel shell) : ActionPage(
         }
     }
 
+    /// <summary>When the work starts and how it is paid for.</summary>
+    public ProjectTermsChoice Terms => Shell.ProjectTerms;
+
     [RelayCommand]
     async Task Start()
     {
         if (Side is not { } side || Work is not { } work) return;
         var stand = StandFor(side);
-        await Act((StadiumWork)work.Value == StadiumWork.Expand ? new ExpandStand(stand, (int)Seats, SectionKey == "seated" ? null : SectionKey) : new BuildStand(stand, (StadiumWork)work.Value));
+        var t = Shell.ProjectTerms;
+        await Act((StadiumWork)work.Value == StadiumWork.Expand
+            ? new ExpandStand(stand, (int)Seats, SectionKey == "seated" ? null : SectionKey, t.StartOn, t.Staged)
+            : new BuildStand(stand, (StadiumWork)work.Value, t.StartOn, t.Staged));
     }
 }
 

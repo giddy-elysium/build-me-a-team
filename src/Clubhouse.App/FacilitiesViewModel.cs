@@ -355,7 +355,10 @@ public sealed partial class FacilitiesViewModel(ShellViewModel shell, FacilityPa
     }
 
     [RelayCommand]
-    async Task BuildSite() => await Act(new BuildTrainingGround());
+    async Task BuildSite() => await Act(new BuildTrainingGround(Shell.ProjectTerms.StartOn, Shell.ProjectTerms.Staged));
+
+    /// <summary>When the work starts and how it is paid for.</summary>
+    public ProjectTermsChoice Terms => Shell.ProjectTerms;
 
     /// <summary>The Youth academy's tiles, what it does for the intake, and what the next grade needs.</summary>
     void DescribeAcademy(World world, ClubId id)
@@ -530,7 +533,7 @@ public sealed partial class FacilitiesViewModel(ShellViewModel shell, FacilityPa
     async Task Build()
     {
         if (Selected is not { } row) return;
-        await Act(new UpgradeFacility(row.Key));
+        await Act(new UpgradeFacility(row.Key, Shell.ProjectTerms.StartOn, Shell.ProjectTerms.Staged));
     }
 
     [RelayCommand]

@@ -45,6 +45,7 @@ public sealed partial class ShellViewModel : ViewModelBase, IDisposable
         Loans = new LoansViewModel();
         Finances = new FinancesViewModel();
         Infrastructure = new InfrastructureViewModel(this);
+        Projects = new ProjectsViewModel(this);
         Stadium = new StadiumViewModel(this);
         Facilities = new FacilitiesViewModel(this);
         Training = new FacilitiesViewModel(this, FacilityPage.Training);
@@ -78,6 +79,7 @@ public sealed partial class ShellViewModel : ViewModelBase, IDisposable
                 Item("Board", "Icon.Board", Area.Club, Board)]),
             new("Grounds", Area.Club, collapsible: true, items: [
                 Item("Overview", "Icon.Infrastructure", Area.Club, Infrastructure),
+                Item("Projects", "Icon.Projects", Area.Club, Projects),
                 Item("Stadium", "Icon.Stadium", Area.Club, Stadium),
                 Item("Facilities", "Icon.Facilities", Area.Club, Facilities),
                 Item("Training centre", "Icon.Training", Area.Club, Training),
@@ -111,6 +113,9 @@ public sealed partial class ShellViewModel : ViewModelBase, IDisposable
     public LoansViewModel Loans { get; }
     public FinancesViewModel Finances { get; }
     public InfrastructureViewModel Infrastructure { get; }
+    public ProjectsViewModel Projects { get; }
+    /// <summary>When new building work starts and how it is paid: one choice shared by every page that orders work.</summary>
+    public ProjectTermsChoice ProjectTerms { get; } = new();
     public StadiumViewModel Stadium { get; }
     public FacilitiesViewModel Facilities { get; }
     /// <summary>The training centre: the same page as <see cref="Facilities"/>, for the training and medical facilities.</summary>
@@ -402,6 +407,7 @@ public sealed partial class ShellViewModel : ViewModelBase, IDisposable
     public void Refresh()
     {
         var w = World;
+        ProjectTerms.Refresh(w.Date);
         var career = w.Career;
         ManagerName = career is null ? "" : w.Manager(career.Manager).Name;
         if (career?.Club is { } id)

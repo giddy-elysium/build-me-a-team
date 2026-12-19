@@ -1,6 +1,7 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:Clubhouse.App"
+             xmlns:views="using:Clubhouse.Desktop.Views"
              xmlns:c="using:Clubhouse.Desktop.Controls"
              x:Class="Clubhouse.Desktop.Views.EstateView"
              x:DataType="vm:EstateViewModel">
@@ -110,10 +111,13 @@
           <ComboBox Name="Overlay" ItemsSource="{Binding Overlays}" SelectedItem="{Binding Overlay}" MinWidth="140" />
         </StackPanel>
         <Border DockPanel.Dock="Top" Classes="note" c:Kind.Class="neutral" Margin="0,0,0,8" IsVisible="{Binding IsPlacing}">
-          <Grid ColumnDefinitions="*,Auto">
-            <TextBlock Text="{Binding PlacingNote}" TextWrapping="Wrap" VerticalAlignment="Center" />
-            <Button Grid.Column="1" Name="CancelPlacing" Classes="sm" Content="Cancel" Command="{Binding CancelPlacingCommand}" Margin="8,0,0,0" />
-          </Grid>
+          <StackPanel Spacing="8">
+            <Grid ColumnDefinitions="*,Auto">
+              <TextBlock Text="{Binding PlacingNote}" TextWrapping="Wrap" VerticalAlignment="Center" />
+              <Button Grid.Column="1" Name="CancelPlacing" Classes="sm" Content="Cancel" Command="{Binding CancelPlacingCommand}" Margin="8,0,0,0" />
+            </Grid>
+            <views:ProjectTermsPicker Name="Terms" DataContext="{Binding Terms}" MaxWidth="520" HorizontalAlignment="Left" />
+          </StackPanel>
         </Border>
         <TextBlock DockPanel.Dock="Bottom" Classes="caption muted" TextWrapping="Wrap" Margin="0,8,0,0"
                    Text="Houses are beige, shops orange, industry lilac, parks and woodland green, open land pale green, water blue; roads are grey and the railway dark. The ground is in the middle." />

@@ -1,3 +1,4 @@
+using Clubhouse.App;
 using Clubhouse.Core.Clubs;
 using Clubhouse.Core.Domain;
 using Clubhouse.Core.Sessions;
@@ -192,5 +193,81 @@ public sealed class ProjectLifecycleTests
         var (old, _) = SaveFile.Read(path);
         var p = Assert.Single(old.Projects);
         Assert.Equal((ProjectStatus.InProgress, false, p.Cost), (p.Status, p.Staged, p.Paid));
+    }
+
+    [Fact(DisplayName = "G2b The start choices are today, the 1st of next month and the next 1 June; stages follow progress")]
+    public void Terms_and_stages()
+    {
+        var today = new DateOnly(2026, 12, 19);
+        Assert.Null(ProjectTermsChoice.StartOf(ProjectTermsChoice.Now, today));
+        Assert.Equal(new DateOnly(2027, 1, 1), ProjectTermsChoice.StartOf(ProjectTermsChoice.NextMonth, today));
+        Assert.Equal(new DateOnly(2027, 6, 1), ProjectTermsChoice.StartOf(ProjectTermsChoice.CloseSeason, today));
+        Assert.Equal(new DateOnly(2027, 6, 1), ProjectTermsChoice.StartOf(ProjectTermsChoice.CloseSeason, new DateOnly(2027, 5, 31)));
+        Assert.Equal(new DateOnly(2028, 6, 1), ProjectTermsChoice.StartOf(ProjectTermsChoice.CloseSeason, new DateOnly(2027, 6, 1)));
+
+        var terms = new ProjectTermsChoice();
+        terms.Refresh(today);
+        Assert.Equal((null, false), (terms.StartOn, terms.Staged));
+        terms.Start = terms.Starts[ProjectTermsChoice.CloseSeason];
+        terms.Payment = terms.Payments[1];
+        Assert.Equal((new DateOnly(2027, 6, 1), true), (terms.StartOn, terms.Staged));
+        Assert.Contains("Planned to start on 1 Jun 2027", terms.Summary);
+        terms.Refresh(today.AddDays(1));
+        Assert.Equal(ProjectTermsChoice.CloseSeason, terms.Start!.Value);
+
+        Assert.Equal(["Clearing the site", "Foundations", "Building the frame", "Fitting out", "Finishing touches"],
+            new[] { 0.0, 0.2, 0.5, 0.8, 0.95 }.Select(ProjectsViewModel.StageOf));
+    }
+
+    [Fact(DisplayName = "G2b The Projects page lists planned and running work with its stage and payments, and cancels after asking")]
+    public async Task Projects_page()
+    {
+        using var dir = new TempDir();
+        using var worker = new GameWorker();
+        var (shell, _) = await AppTests.NewCareer(new CareerStore(dir.Path), worker);
+        using (shell)
+        {
+            var w = shell.World;
+            var club = w.Club(w.Career!.Club!.Value);
+            club.Balance = 500_000_000;
+            club.Board.Confidence = 80;
+            club.TrainingGround = null;
+            int before = w.Projects.Count;
+            var stand = OpenStand(club);
+            var (min, _) = Stadium.ExpansionLimits("seated");
+            Assert.True((await shell.Act(new ExpandStand(stand.Side, min, Staged: true))).Ok);
+            Assert.True((await shell.Act(new BuildTrainingGround(StartOn: w.Date.AddDays(20)))).Ok);
+
+            shell.Navigate(shell.Projects);
+            var page = shell.Projects;
+            Assert.Equal(2, page.Items.Count);
+            var running = page.Items.First(i => i.Id == before);
+            var planned = page.Items.First(i => i.Id == before + 1);
+            Assert.Equal(("Under way", "Clearing the site", "Stadium"), (running.Status, running.Stage, running.Page));
+            Assert.StartsWith("Next payment", running.Next);
+            Assert.Equal(("Planned", "Waiting to start", "Training centre"), (planned.Status, planned.Stage, planned.Page));
+            Assert.Equal("1", page.Tiles.Single(t => t.Caption == "Planned").Value);
+
+            Assert.True(planned.CanCancel);
+            planned.AskCancelCommand.Execute(null);
+            Assert.True(planned.Confirming);
+            Assert.False(planned.CanCancel);
+            planned.KeepItCommand.Execute(null);
+            Assert.False(planned.Confirming);
+            planned.AskCancelCommand.Execute(null);
+            await planned.ConfirmCancelCommand.ExecuteAsync(null);
+            Assert.Equal(ProjectStatus.Cancelled, w.Projects[before + 1].Status);
+            Assert.Contains("nothing was paid", page.Feedback);
+
+            shell.Navigate(shell.Projects);
+            Assert.Single(page.Items);
+            page.SelectedSubTab = ProjectsViewModel.All;
+            Assert.Equal(2, page.Items.Count(i => i.Id >= before));
+            Assert.Contains(page.Items, i => i.Status == "Cancelled" && !i.CanCancel);
+
+            running = page.Items.First(i => i.Id == before);
+            running.OpenCommand.Execute(null);
+            Assert.Same(shell.Stadium, shell.SelectedPage);
+        }
     }
 }

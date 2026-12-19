@@ -91,6 +91,8 @@ public sealed partial class EstateViewModel(ShellViewModel shell) : ActionPage(s
     /// <summary>The building being placed, or null.</summary>
     [ObservableProperty, NotifyPropertyChangedFor(nameof(IsPlacing))] public partial BuildingGhost? Placing { get; set; }
     public bool IsPlacing => Placing is not null;
+    /// <summary>When the building work starts and how it is paid for.</summary>
+    public ProjectTermsChoice Terms => Shell.ProjectTerms;
     [ObservableProperty] public partial string PlacingNote { get; set; } = "";
 
     partial void OnOverlayChanged(Choice? value)
@@ -264,7 +266,7 @@ public sealed partial class EstateViewModel(ShellViewModel shell) : ActionPage(s
             return;
         }
         Placing = null;
-        await Act(new Clubhouse.Core.Sessions.BuildOnEstate(def.Key, x, y, turned));
+        await Act(new Clubhouse.Core.Sessions.BuildOnEstate(def.Key, x, y, turned, Shell.ProjectTerms.StartOn, Shell.ProjectTerms.Staged));
     }
 
     [CommunityToolkit.Mvvm.Input.RelayCommand]

@@ -1,6 +1,7 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:Clubhouse.App"
+             xmlns:views="using:Clubhouse.Desktop.Views"
              xmlns:c="using:Clubhouse.Desktop.Controls"
              x:Class="Clubhouse.Desktop.Views.StadiumView"
              x:DataType="vm:StadiumViewModel">
@@ -45,7 +46,8 @@
             <TextBlock Classes="small" Text="{Binding Quote}" TextWrapping="Wrap" />
             <TextBlock Classes="small muted" Text="{Binding Preview}" TextWrapping="Wrap" />
             <Border Classes="note" c:Kind.Class="{Binding ApprovalKind}"><TextBlock Text="{Binding Approval}" /></Border>
-            <Button Name="Start" Classes="primary sm" Content="Start the work" Command="{Binding StartCommand}" />
+            <views:ProjectTermsPicker Name="Terms" DataContext="{Binding Terms}" />
+            <Button Name="Start" Classes="primary sm" Content="Order the work" Command="{Binding StartCommand}" />
           </StackPanel>
           <Border Classes="note" c:Kind.Class="{Binding FeedbackKind}" IsVisible="{Binding HasFeedback}"><TextBlock Text="{Binding Feedback}" /></Border>
         </StackPanel>

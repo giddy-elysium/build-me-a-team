@@ -1,6 +1,7 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:Clubhouse.App"
+             xmlns:views="using:Clubhouse.Desktop.Views"
              xmlns:c="using:Clubhouse.Desktop.Controls"
              x:Class="Clubhouse.Desktop.Views.FacilitiesView"
              x:DataType="vm:FacilitiesViewModel">
@@ -75,6 +76,7 @@
               <TextBlock Classes="small" Text="{Binding NextGives}" TextWrapping="Wrap" />
             </StackPanel>
             <Border Classes="note" c:Kind.Class="{Binding ApprovalKind}"><TextBlock Text="{Binding Approval}" /></Border>
+            <views:ProjectTermsPicker Name="BuildTerms" DataContext="{Binding Terms}" />
             <Button Name="Build" Classes="primary sm" Content="{Binding BuildLabel}" Command="{Binding BuildCommand}" />
           </StackPanel>
           <Border Classes="note" c:Kind.Class="{Binding FeedbackKind}" IsVisible="{Binding HasFeedback}"><TextBlock Text="{Binding Feedback}" /></Border>
@@ -124,6 +126,7 @@
           <StackPanel Spacing="8">
             <TextBlock Classes="card-title" Text="Training ground" />
             <Border Classes="note" c:Kind.Class="{Binding SiteKind}"><TextBlock Text="{Binding SiteText}" TextWrapping="Wrap" /></Border>
+            <Panel IsVisible="{Binding CanBuildSite}"><views:ProjectTermsPicker Name="SiteTerms" DataContext="{Binding Terms}" MaxWidth="520" HorizontalAlignment="Left" /></Panel>
             <Button Name="BuildSite" Classes="primary sm" Content="{Binding SiteLabel}" Command="{Binding BuildSiteCommand}"
                     IsVisible="{Binding CanBuildSite}" HorizontalAlignment="Left" />
           </StackPanel>

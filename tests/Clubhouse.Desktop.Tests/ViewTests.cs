@@ -203,7 +203,14 @@ public sealed class ViewTests : IDisposable
         shell.Infrastructure.SelectedSubTab = 1;
         Snapshot(window, "infrastructure-history");
         shell.Infrastructure.SelectedSubTab = 0;
+        // Projects (G2b): the page loads, with its tiles, on both tabs
+        Visit(shell, shell.Projects);
+        Assert.Equal(4, Shown<ProjectsView>(window).FindControl<ItemsControl>("Tiles")!.ItemCount);
+        shell.Projects.SelectedSubTab = 1;
+        Snapshot(window, "projects");
+        shell.Projects.SelectedSubTab = 0;
         Visit(shell, shell.Stadium);
+        Assert.NotNull(Shown<StadiumView>(window).FindControl<ProjectTermsPicker>("Terms")?.FindControl<ComboBox>("TermsStart"));
         var ground = Shown<StadiumView>(window).FindControl<Clubhouse.Desktop.Controls.StadiumCanvas>("Ground");
         Assert.NotNull(ground);
         Assert.NotNull(ground!.Drawing);

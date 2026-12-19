@@ -19,6 +19,7 @@
   <StreamGeometry x:Key="Icon.Training">M12 3l5 15H7zM9.5 10.5h5M8.5 14.5h7M4 21h16</StreamGeometry>
   <StreamGeometry x:Key="Icon.Academy">M2 9l10-5 10 5-10 5zM6 11v5c3 2 9 2 12 0v-5M22 9v6</StreamGeometry>
   <StreamGeometry x:Key="Icon.Infrastructure">M4 20V10l4-3 4 3v10M12 20V6l4-3 4 3v14M3 20h18M7 13h2M7 16h2M15 9h2M15 12h2M15 15h2</StreamGeometry>
+  <StreamGeometry x:Key="Icon.Projects">M6 21V4M4 21h6M6 4h14M6 4l4 4M6 8l4-4M17 4v6M15 10h4v3h-4zM14 21h7v-4h-7z</StreamGeometry>
   <StreamGeometry x:Key="Icon.Rules">M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6zM8.5 12l2.5 2.5 4.5-5</StreamGeometry>
   <StreamGeometry x:Key="Icon.Board">M4 8h16v11H4zM9 8V5h6v3M4 13h16</StreamGeometry>
   <StreamGeometry x:Key="Icon.Tables">M4 6h16M4 12h16M4 18h16M8 3v18</StreamGeometry>
