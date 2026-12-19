@@ -493,7 +493,7 @@ public static class Stadium
             var smallest = club.Stands.Where(s => !s.IsCorner).MinBy(s => s.Capacity)!;
             var q = Price(world, club.Id, smallest.Side, seats);
             if (!BoardDecision(world, club.Id, q.Cost).Approved) continue;
-            Start(world, club, q);
+            Start(world, club, q, default);
         }
     }
 }

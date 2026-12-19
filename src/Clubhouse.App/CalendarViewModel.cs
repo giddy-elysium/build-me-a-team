@@ -82,9 +82,14 @@ public sealed partial class CalendarViewModel : PageViewModel
     [ObservableProperty] public partial string Preset { get; set; } = "Everything";
 
     [ObservableProperty, NotifyPropertyChangedFor(nameof(HasSelection), nameof(OpenText), nameof(CanOpen), nameof(SelectedWhen),
-        nameof(CanContinueTo), nameof(ContinueToText), nameof(Lapsing), nameof(HasLapsing), nameof(LapsingText))]
+        nameof(CanContinueTo), nameof(ContinueToText), nameof(Lapsing), nameof(HasLapsing), nameof(LapsingText),
+        nameof(SelectedTitle), nameof(SelectedDetail), nameof(SelectedColour))]
     public partial CalendarEvent? SelectedEvent { get; set; }
     public bool HasSelection => SelectedEvent is not null;
+    // The panel binds to these rather than through SelectedEvent, which is null until an event is picked.
+    public string SelectedTitle => SelectedEvent?.Title ?? "";
+    public string SelectedDetail => SelectedEvent?.Detail ?? "";
+    public string SelectedColour => SelectedEvent?.Colour ?? "#00000000";
     public bool CanOpen => SelectedEvent?.LinkPage is not null && _shell is not null;
     public string OpenText => SelectedEvent?.Link == CalendarLink.Inbox ? "Open the decision" : $"Open {SelectedEvent?.LinkPage}";
     public string SelectedWhen => SelectedEvent is { } e ? $"{e.CategoryText} · {e.Date.ToString("ddd d MMMM yyyy", CultureInfo.InvariantCulture)}" : "";
