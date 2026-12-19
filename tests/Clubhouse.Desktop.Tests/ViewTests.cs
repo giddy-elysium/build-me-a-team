@@ -209,6 +209,21 @@ public sealed class ViewTests : IDisposable
         shell.Projects.SelectedSubTab = 1;
         Snapshot(window, "projects");
         shell.Projects.SelectedSubTab = 0;
+        // Estate (G6b, G6c): the map with its tools, several plots chosen, and each overlay
+        Visit(shell, shell.Estate);
+        var estateMap = Shown<EstateView>(window).FindControl<Clubhouse.Desktop.Controls.EstateCanvas>("Map");
+        Assert.NotNull(estateMap?.Drawing);
+        shell.Estate.Choose([0, 1], PickMode.Add);
+        Snapshot(window, "estate");
+        foreach (var overlay in shell.Estate.Overlays)
+        {
+            shell.Estate.Overlay = overlay;
+            Dispatcher.UIThread.RunJobs();
+            Assert.Equal((EstateOverlay)overlay.Value, estateMap!.Drawing!.Overlay);
+        }
+        Snapshot(window, "estate-club");
+        shell.Estate.Overlay = shell.Estate.Overlays[0];
+        shell.Estate.ClearChoiceCommand.Execute(null);
         Visit(shell, shell.Stadium);
         Assert.NotNull(Shown<StadiumView>(window).FindControl<ProjectTermsPicker>("Terms")?.FindControl<ComboBox>("TermsStart"));
         var ground = Shown<StadiumView>(window).FindControl<Clubhouse.Desktop.Controls.StadiumCanvas>("Ground");

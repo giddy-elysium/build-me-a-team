@@ -42,10 +42,14 @@ public sealed record OwnedBuildingRow(string Name, string Status, string Demolis
 }
 
 /// <summary>How the estate map colours the land.</summary>
-public enum EstateOverlay { Use, Ownership, Value }
+public enum EstateOverlay { Use, Ownership, Value, ForSale, Suitability, Commercial, Club }
 
 /// <summary>A building on the map: a short name and the squares it covers.</summary>
-public sealed record EstateBuildingMark(string Label, int X, int Y, int W, int H);
+/// <param name="Category">Its catalogue category, for the club infrastructure overlay's colours.</param>
+public sealed record EstateBuildingMark(string Label, int X, int Y, int W, int H, string Category = "");
+
+/// <summary>A building that would fit on the chosen plot, with a command to start placing it (on the club's own land).</summary>
+public sealed record FitRow(string Name, string Note, CommunityToolkit.Mvvm.Input.IRelayCommand Place, bool CanPlace);
 
 /// <summary>
 /// A building being placed on the map: its footprint (which turns with R), why it can't go at a square (or null if it
@@ -76,10 +80,13 @@ public enum PickMode { Replace, Toggle, Add }
 /// <param name="Chosen">Every plot chosen (one, several or none).</param>
 /// <param name="Highlight">The plots a search or filter matches, or null when there is none: the rest are faded.</param>
 /// <param name="Choose">Called with plots to add to the choice or take out (shift-click, shift-drag).</param>
+/// <param name="Scores">For the heat overlays (for sale, commercial potential): each plot's share, 0..1.</param>
+/// <param name="Fits">For the suitability overlay: how the building chosen suits each plot.</param>
 public sealed record EstateDrawing(EstateMap Map, EstateOverlay Overlay, IReadOnlySet<int> Owned, IReadOnlySet<int> ForSale,
                                    IReadOnlyDictionary<int, double> Values, IReadOnlyList<EstateBuildingMark> Buildings, int? Selected,
                                    Func<int, int, string> Tip, Action<int>? Pick, BuildingGhost? Ghost = null,
-                                   IReadOnlySet<int>? Chosen = null, IReadOnlySet<int>? Highlight = null, Action<IReadOnlyList<int>, PickMode>? Choose = null);
+                                   IReadOnlySet<int>? Chosen = null, IReadOnlySet<int>? Highlight = null, Action<IReadOnlyList<int>, PickMode>? Choose = null,
+                                   IReadOnlyDictionary<int, double>? Scores = null, IReadOnlyDictionary<int, EstatePlanning.Fit>? Fits = null);
 
 /// <summary>
 /// Estate: the land round the ground, as a map. The ground sits in the middle; round it are streets, houses, shops,
@@ -100,8 +107,20 @@ public sealed partial class EstateViewModel(ShellViewModel shell) : ActionPage(s
     [ObservableProperty] public partial EstateDrawing? Drawing { get; set; }
     public IReadOnlyList<Choice> Overlays { get; } =
     [
-        new((int)EstateOverlay.Use, "Land use"), new((int)EstateOverlay.Ownership, "Ownership"), new((int)EstateOverlay.Value, "Value"),
+        new((int)EstateOverlay.Use, "Land use"), new((int)EstateOverlay.Ownership, "Ownership"), new((int)EstateOverlay.ForSale, "For sale"),
+        new((int)EstateOverlay.Value, "Value"), new((int)EstateOverlay.Suitability, "Building suitability"),
+        new((int)EstateOverlay.Commercial, "Commercial potential"), new((int)EstateOverlay.Club, "Club infrastructure"),
     ];
+    /// <summary>The buildings the suitability overlay can judge plots for; the hint is the building's key.</summary>
+    static readonly IReadOnlyList<Choice> SuitChoices =
+        [.. Catalogue.Current.Buildings.Where(b => b.UpgradeOf is null).Select((b, i) => new Choice(i, b.Name, b.Key))];
+    public IReadOnlyList<Choice> SuitFor => SuitChoices;
+    [ObservableProperty] public partial Choice? Suit { get; set; } = SuitChoices[0];
+    public bool ShowSuitFor => (EstateOverlay)(Overlay?.Value ?? 0) == EstateOverlay.Suitability;
+    /// <summary>What the map's colours mean under the overlay chosen.</summary>
+    [ObservableProperty] public partial string Legend { get; set; } = "";
+    /// <summary>The buildings that would fit on the chosen plot.</summary>
+    public ObservableCollection<FitRow> Fits { get; } = [];
     [ObservableProperty] public partial Choice? Overlay { get; set; }
     [ObservableProperty] public partial string PlotTitle { get; set; } = "";
     [ObservableProperty] public partial string PlotNote { get; set; } = "";
@@ -157,8 +176,14 @@ public sealed partial class EstateViewModel(ShellViewModel shell) : ActionPage(s
     public ProjectTermsChoice Terms => Shell.ProjectTerms;
     [ObservableProperty] public partial string PlacingNote { get; set; } = "";
 
+    partial void OnSuitChanged(Choice? value)
+    {
+        if (_world is { } w && ShowSuitFor) Refresh(w);
+    }
+
     partial void OnOverlayChanged(Choice? value)
     {
+        OnPropertyChanged(nameof(ShowSuitFor));
         if (_world is { } w) Refresh(w);
     }
 
@@ -278,13 +303,13 @@ public sealed partial class EstateViewModel(ShellViewModel shell) : ActionPage(s
             {
                 var (bw, bh) = EstateBuildings.Size(bdef, b.Turned);
                 // a building being upgraded is drawn as itself, marked as work under way
-                marks.Add(new EstateBuildingMark(bdef.Label + (EstateBuildings.Upgrading(world, id, b) is null ? "" : "…"), b.X, b.Y, bw, bh));
+                marks.Add(new EstateBuildingMark(bdef.Label + (EstateBuildings.Upgrading(world, id, b) is null ? "" : "…"), b.X, b.Y, bw, bh, bdef.Category));
             }
         foreach (var (_, bdef, bx, by, turned) in EstateBuildings.Building(world, id))
         {
             if (bdef.UpgradeOf is not null) continue;
             var (bw, bh) = EstateBuildings.Size(bdef, turned);
-            marks.Add(new EstateBuildingMark(bdef.Label + "…", bx, by, bw, bh));
+            marks.Add(new EstateBuildingMark(bdef.Label + "…", bx, by, bw, bh, bdef.Category));
         }
         // search and filter: the plots that match, nearest the ground first
         HashSet<int>? lit = null;
@@ -306,9 +331,12 @@ public sealed partial class EstateViewModel(ShellViewModel shell) : ActionPage(s
             }
         }
         _chosen.RemoveAll(i => i < 0 || i >= map.Parcels.Count);
-        Drawing = new EstateDrawing(map, (EstateOverlay)(Overlay?.Value ?? 0), owned, forSale, values, marks, _selected,
+        var overlay = (EstateOverlay)(Overlay?.Value ?? 0);
+        var (scores, fits) = OverlayData(world, club, map, overlay, forSale);
+        Legend = LegendFor(overlay);
+        Drawing = new EstateDrawing(map, overlay, owned, forSale, values, marks, _selected,
             (x, y) => Tip(map, x, y, owned, p => LandValue.Of(world, club, map, p)), Pick, Placing,
-            _chosen.ToHashSet(), lit, Choose);
+            _chosen.ToHashSet(), lit, Choose, scores, fits);
         DescribeBuildings(world, club);
 
         Market.Clear();
@@ -320,6 +348,7 @@ public sealed partial class EstateViewModel(ShellViewModel shell) : ActionPage(s
         }
 
         PlotTitle = PlotNote = SaleNote = BuyAllLabel = "";
+        Fits.Clear();
         ForSaleNow = false;
         if (_chosen.Count > 1) DescribeMany(world, club, map, owned);
         else if (_selected is int sel && sel < map.Parcels.Count)
@@ -330,11 +359,90 @@ public sealed partial class EstateViewModel(ShellViewModel shell) : ActionPage(s
             Facts.Add(new FactRow("Value", $"{Format.Money(LandValue.Of(world, club, map, p))} ({Format.Money((long)values[p.Id])} a square)"));
             Facts.Add(new FactRow("From the ground", Distance(map.DistanceToGround(p))));
             Facts.Add(new FactRow("Road", map.HasRoad(p) ? "On a road" : "No road access"));
+            Facts.Add(new FactRow("Next door", NextDoor(map, p)));
             Facts.Add(new FactRow("Status", Status(p, owned)));
+            if (club.Land.FirstOrDefault(l => l.Parcel == p.Id) is { } holding)
+                Facts.Add(new FactRow("Bought", $"{Format.ShortDate(holding.Bought)} for {Format.Money(holding.Price)}"));
+            else if (forSale.Contains(p.Id))
+                Facts.Add(new FactRow("Asking", Format.Money(LandValue.Asking(world, club, map, p))));
+            string on = string.Join(", ", club.Buildings.Where(b => Catalogue.Current.FindBuilding(b.Key) is { } d && Covers(d, b.X, b.Y, b.Turned, p))
+                                                         .Select(b => Catalogue.Current.FindBuilding(b.Key)!.Name)
+                                                         .Concat(EstateBuildings.Building(world, id).Where(t => t.Def.UpgradeOf is null && Covers(t.Def, t.X, t.Y, t.Turned, p))
+                                                                                     .Select(t => t.Def.Name + " (being built)")));
+            Facts.Add(new FactRow("Buildings", on.Length == 0 ? "None" : on));
+            if (!p.Protected)
+            {
+                double potential = EstatePlanning.CommercialPotential(world, club, map)[p.Id];
+                Facts.Add(new FactRow("For business", $"{EstatePlanning.Rating(potential)} ({potential:0%} of the best spot on the map)"));
+            }
             PlotNote = p.Protected ? "Protected land: it isn't for sale and can't be built on." : "";
             DescribeSale(world, club, map, p);
+            bool ours = owned.Contains(p.Id);
+            foreach (var def in EstatePlanning.Fitting(world, club, p))
+            {
+                var d = def;
+                Fits.Add(new FitRow(def.Name, Format.Money(def.Cost) + (ours ? "" : forSale.Contains(p.Id) ? " · once the plot is bought" : " · if the plot came up for sale"),
+                    new CommunityToolkit.Mvvm.Input.RelayCommand(() => StartPlacing(d)), ours));
+            }
         }
     }
+
+    /// <summary>Whether a building's squares touch a plot.</summary>
+    static bool Covers(BuildingDef def, int x, int y, bool turned, Parcel p)
+    {
+        var (w, h) = EstateBuildings.Size(def, turned);
+        return x < p.X + p.W && p.X < x + w && y < p.Y + p.H && p.Y < y + h;
+    }
+
+    /// <summary>What is next to a plot, most first: "houses, road, shops".</summary>
+    static string NextDoor(EstateMap map, Parcel p)
+    {
+        var count = new Dictionary<LandUse, int>();
+        void Look(int x, int y)
+        {
+            if (EstateMap.InBounds(x, y) && !p.Contains(x, y)) count[map[x, y].Use] = count.GetValueOrDefault(map[x, y].Use) + 1;
+        }
+        for (int x = p.X - 1; x <= p.X + p.W; x++) { Look(x, p.Y - 1); Look(x, p.Y + p.H); }
+        for (int y = p.Y; y < p.Y + p.H; y++) { Look(p.X - 1, y); Look(p.X + p.W, y); }
+        return string.Join(", ", count.OrderByDescending(kv => kv.Value).ThenBy(kv => kv.Key).Take(3).Select(kv => EstateMap.Name(kv.Key).ToLowerInvariant()));
+    }
+
+    /// <summary>What the heat and suitability overlays colour each plot by.</summary>
+    (IReadOnlyDictionary<int, double>? Scores, IReadOnlyDictionary<int, EstatePlanning.Fit>? Fits) OverlayData(
+        World world, Club club, EstateMap map, EstateOverlay overlay, IReadOnlySet<int> forSale)
+    {
+        switch (overlay)
+        {
+            case EstateOverlay.ForSale:
+                {
+                    // asking price per square, among the plots for sale
+                    var asking = map.Parcels.Where(p => forSale.Contains(p.Id)).ToDictionary(p => p.Id, p => LandValue.Asking(world, club, map, p) / (double)p.Area);
+                    double top = asking.Values.DefaultIfEmpty(1).Max();
+                    return (asking.ToDictionary(kv => kv.Key, kv => kv.Value / top), null);
+                }
+            case EstateOverlay.Commercial:
+                return (EstatePlanning.CommercialPotential(world, club, map), null);
+            case EstateOverlay.Suitability:
+                {
+                    var def = Catalogue.Current.FindBuilding((Suit ?? SuitChoices[0]).Hint!)!;
+                    return (null, map.Parcels.ToDictionary(p => p.Id, p => EstatePlanning.Suits(world, club, def, p)));
+                }
+            default:
+                return (null, null);
+        }
+    }
+
+    /// <summary>What the map's colours mean under an overlay.</summary>
+    static string LegendFor(EstateOverlay overlay) => overlay switch
+    {
+        EstateOverlay.Ownership => "Green is the club's land, amber is for sale, grey is neither.",
+        EstateOverlay.ForSale => "Only plots for sale are coloured: pale yellow is cheap for its size, deep red dear. The rest is grey.",
+        EstateOverlay.Value => "What land is worth for its size: pale yellow is cheap, deep red dear.",
+        EstateOverlay.Suitability => "Where the chosen building would go: green on the club's land now, amber once a plot for sale is bought, pale green if a plot not for sale came up; grey where it can't go.",
+        EstateOverlay.Commercial => "Where a shop, bar or hotel would trade best: deep red is the best spot, pale yellow the poorest. It follows roads, the ground, the club's car parks, a railway and what is next door.",
+        EstateOverlay.Club => "The club's land is green and its buildings are coloured by kind: commercial blue, supporters red, sustainability green, football purple, community amber.",
+        _ => "Houses are beige, shops orange, industry lilac, parks and woodland green, open land pale green, water blue; roads are grey and the railway dark. The ground is in the middle.",
+    };
 
     /// <summary>Several plots together: how much land, what it is worth, whether it joins up, and buying what is for sale.</summary>
     void DescribeMany(World world, Club club, EstateMap map, IReadOnlySet<int> owned)

@@ -40,6 +40,24 @@
             <ComboBox Name="Offer" ItemsSource="{Binding Offers}" SelectedItem="{Binding Offer}" HorizontalAlignment="Stretch" />
             <Button Name="Buy" Classes="primary sm" Content="Make the offer" Command="{Binding BuyCommand}" IsEnabled="{Binding CanOffer}" />
           </StackPanel>
+          <!-- What would fit on it -->
+          <StackPanel Spacing="4" IsVisible="{Binding HasPlot}">
+            <TextBlock Classes="label" Text="WOULD FIT HERE" />
+            <TextBlock Classes="small muted" Text="No building fits on this plot." IsVisible="{Binding !Fits.Count}" />
+            <ItemsControl Name="Fits" ItemsSource="{Binding Fits}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="vm:FitRow">
+                  <Grid ColumnDefinitions="*,Auto" Margin="0,2">
+                    <StackPanel>
+                      <TextBlock Classes="small" Text="{Binding Name}" />
+                      <TextBlock Classes="caption muted" Text="{Binding Note}" />
+                    </StackPanel>
+                    <Button Grid.Column="1" Classes="sm" Content="Place" Command="{Binding Place}" IsVisible="{Binding CanPlace}" VerticalAlignment="Center" />
+                  </Grid>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </StackPanel>
           <StackPanel Spacing="8" IsVisible="{Binding HasPlots}">
             <Button Name="BuyAll" Classes="primary sm" Content="{Binding BuyAllLabel}" Command="{Binding BuyAllCommand}" IsVisible="{Binding CanBuyAll}" />
             <Button Name="ClearChoice" Classes="sm" Content="Clear the choice" Command="{Binding ClearChoiceCommand}" />
@@ -95,6 +113,7 @@
       <StackPanel Spacing="6" IsVisible="{Binding Drawing, Converter={x:Static ObjectConverters.IsNotNull}}">
         <TextBlock Classes="card-title" Text="On the market" />
         <TextBlock Classes="small muted" Text="Nothing for sale round the ground at the moment." IsVisible="{Binding !Market.Count}" />
+        <ScrollViewer MaxHeight="120">
         <ItemsControl Name="Market" ItemsSource="{Binding Market}">
           <ItemsControl.ItemsPanel><ItemsPanelTemplate><UniformGrid Columns="2" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
           <ItemsControl.ItemTemplate>
@@ -110,6 +129,7 @@
             </DataTemplate>
           </ItemsControl.ItemTemplate>
         </ItemsControl>
+        </ScrollViewer>
       </StackPanel>
     </Border>
 
@@ -119,19 +139,14 @@
         <WrapPanel DockPanel.Dock="Top" Margin="0,0,0,8" ItemSpacing="10" LineSpacing="8">
           <TextBlock Classes="card-title" Text="The estate" VerticalAlignment="Center" />
           <ComboBox Name="Overlay" ItemsSource="{Binding Overlays}" SelectedItem="{Binding Overlay}" MinWidth="150" ToolTip.Tip="What the map colours the land by" />
+          <ComboBox Name="SuitFor" ItemsSource="{Binding SuitFor}" SelectedItem="{Binding Suit}" MinWidth="170" IsVisible="{Binding ShowSuitFor}" ToolTip.Tip="The building to judge plots for" />
           <TextBox Name="Search" Text="{Binding SearchText}" PlaceholderText="Find plots: shops, for sale, hotel…" Width="220" />
           <ComboBox Name="Filter" ItemsSource="{Binding Filters}" SelectedItem="{Binding Filter}" MinWidth="140" ToolTip.Tip="Show only some plots" />
           <Button Name="ClearSearch" Classes="sm" Content="Clear" Command="{Binding ClearSearchCommand}" IsVisible="{Binding Searching}" VerticalAlignment="Center" />
-          <StackPanel Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
-            <Button Name="ZoomOut" Classes="sm" Content="−" Click="OnZoomOut" ToolTip.Tip="Zoom out (−)" MinWidth="30" />
-            <Button Name="ZoomIn" Classes="sm" Content="+" Click="OnZoomIn" ToolTip.Tip="Zoom in (+)" MinWidth="30" />
-            <Button Name="Recentre" Classes="sm" Content="Recentre" Click="OnRecentre" ToolTip.Tip="Back to the ground (Home)" />
-          </StackPanel>
-          <ToggleButton Name="Grid" Classes="sm" Content="Grid" IsChecked="{Binding ShowGrid}" VerticalAlignment="Center" ToolTip.Tip="Show the squares" />
-          <Button Name="FullScreen" Classes="sm" Content="{Binding FullScreenLabel}" Command="{Binding ToggleFullScreenCommand}" VerticalAlignment="Center" />
         </WrapPanel>
         <StackPanel DockPanel.Dock="Top" Spacing="4" Margin="0,0,0,8" IsVisible="{Binding Searching}">
           <TextBlock Classes="small muted" Text="{Binding SearchNote}" />
+          <ScrollViewer MaxHeight="96">
           <ItemsControl Name="Results" ItemsSource="{Binding Results}">
             <ItemsControl.ItemsPanel><ItemsPanelTemplate><UniformGrid Columns="3" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
             <ItemsControl.ItemTemplate>
@@ -143,6 +158,7 @@
               </DataTemplate>
             </ItemsControl.ItemTemplate>
           </ItemsControl>
+          </ScrollViewer>
         </StackPanel>
         <Border DockPanel.Dock="Top" Classes="note" c:Kind.Class="neutral" Margin="0,0,0,8" IsVisible="{Binding IsPlacing}">
           <StackPanel Spacing="8">
@@ -154,8 +170,18 @@
           </StackPanel>
         </Border>
         <TextBlock DockPanel.Dock="Bottom" Classes="caption muted" TextWrapping="Wrap" Margin="0,8,0,0" IsVisible="{Binding !FullScreen}"
-                   Text="Houses are beige, shops orange, industry lilac, parks and woodland green, open land pale green, water blue; roads are grey and the railway dark. The ground is in the middle." />
-        <c:EstateCanvas Name="Map" Drawing="{Binding Drawing}" ShowGrid="{Binding ShowGrid}" />
+                   Text="{Binding Legend}" />
+        <Panel>
+          <c:EstateCanvas Name="Map" Drawing="{Binding Drawing}" ShowGrid="{Binding ShowGrid}" />
+          <!-- The map's own controls, over its top-right corner -->
+          <StackPanel Orientation="Horizontal" Spacing="4" Margin="8" HorizontalAlignment="Right" VerticalAlignment="Top">
+            <Button Name="ZoomOut" Classes="sm" Content="−" Click="OnZoomOut" ToolTip.Tip="Zoom out (−)" MinWidth="30" />
+            <Button Name="ZoomIn" Classes="sm" Content="+" Click="OnZoomIn" ToolTip.Tip="Zoom in (+)" MinWidth="30" />
+            <Button Name="Recentre" Classes="sm" Content="Recentre" Click="OnRecentre" ToolTip.Tip="Back to the ground (Home)" />
+            <ToggleButton Name="Grid" Classes="sm" Content="Grid" IsChecked="{Binding ShowGrid}" ToolTip.Tip="Show the squares" />
+            <Button Name="FullScreen" Classes="sm" Content="{Binding FullScreenLabel}" Command="{Binding ToggleFullScreenCommand}" />
+          </StackPanel>
+        </Panel>
       </DockPanel>
     </Border>
   </DockPanel>

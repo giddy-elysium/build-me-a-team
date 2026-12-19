@@ -58,7 +58,8 @@ public static class EstateBuildings
     }
 
     /// <summary>Why a building can't go with its top-left corner on a square, or null if it can.</summary>
-    public static string? CantPlace(World world, Club club, BuildingDef def, int x, int y, bool turned)
+    /// <param name="anyOwner">Judge the land as if the club owned it: whether it would fit once bought.</param>
+    public static string? CantPlace(World world, Club club, BuildingDef def, int x, int y, bool turned, bool anyOwner = false)
     {
         var map = EstateMap.Of(world, club);
         var (w, h) = Size(def, turned);
@@ -70,7 +71,7 @@ public static class EstateBuildings
             {
                 var p = map.ParcelAt(xx, yy);
                 if (p is null) return $"It would cover {EstateMap.Name(map[xx, yy].Use).ToLowerInvariant()}.";
-                if (!LandDeals.Owns(club, p.Id)) { notOurs++; continue; }
+                if (!anyOwner && !LandDeals.Owns(club, p.Id)) { notOurs++; continue; }
                 if (p.Protected) return "Protected land can't be built on.";
                 if (Covered(world, club, xx, yy)) return "Another building is in the way.";
                 road |= map.NearRoad(xx, yy);

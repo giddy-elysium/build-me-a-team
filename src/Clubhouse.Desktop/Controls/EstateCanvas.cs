@@ -51,7 +51,7 @@ public sealed class EstateCanvas : Control
     public EstateCanvas()
     {
         Cursor = new Cursor(StandardCursorType.Hand);
-        MinHeight = 360;
+        MinHeight = 200;
         ClipToBounds = true;
     }
 
@@ -162,6 +162,8 @@ public sealed class EstateCanvas : Control
     static readonly ImmutableSolidColorBrush Owned = B(0x2fa866);
     static readonly ImmutableSolidColorBrush ForSale = B(0xf2c14e);
     static readonly ImmutableSolidColorBrush NotForSale = B(0xd7d7d2);
+    static readonly ImmutableSolidColorBrush FitsLater = B(0xcfe6c4);
+    static readonly ImmutableSolidColorBrush ClubLand = B(0x9fd9b3);
     static readonly ImmutableSolidColorBrush GhostGood = new(Color.FromArgb(150, 0x2f, 0xa8, 0x66));
     static readonly ImmutableSolidColorBrush GhostBad = new(Color.FromArgb(150, 0xd6, 0x45, 0x45));
     static readonly ImmutableSolidColorBrush Faded = new(Color.FromArgb(170, 255, 255, 255));
@@ -194,10 +196,32 @@ public sealed class EstateCanvas : Control
         var p = d.Map.Parcels[t.Parcel];
         return d.Overlay switch
         {
-            EstateOverlay.Value => new ImmutableSolidColorBrush(Heat(d.Values.GetValueOrDefault(p.Id) / top)),
+            EstateOverlay.Value => HeatBrush(d.Values.GetValueOrDefault(p.Id) / top),
+            EstateOverlay.ForSale or EstateOverlay.Commercial => d.Scores?.TryGetValue(p.Id, out double v) == true && (d.Overlay != EstateOverlay.Commercial || !p.Protected)
+                ? HeatBrush(v) : NotForSale,
+            EstateOverlay.Suitability => d.Fits?.GetValueOrDefault(p.Id) switch
+            {
+                EstatePlanning.Fit.Now => Owned,
+                EstatePlanning.Fit.IfBought => ForSale,
+                EstatePlanning.Fit.NotForSale => FitsLater,
+                _ => NotForSale,
+            },
+            EstateOverlay.Club => d.Owned.Contains(p.Id) ? ClubLand : NotForSale,
             _ => d.Owned.Contains(p.Id) ? Owned : d.ForSale.Contains(p.Id) ? ForSale : NotForSale,
         };
     }
+
+    /// <summary>Heat colours in twenty steps, made once, so a heat overlay doesn't make a brush per square.</summary>
+    static readonly ImmutableSolidColorBrush[] Heats = [.. Enumerable.Range(0, 21).Select(i => new ImmutableSolidColorBrush(Heat(i / 20.0)))];
+    static IBrush HeatBrush(double v) => Heats[(int)Math.Round(Math.Clamp(v, 0, 1) * 20)];
+
+    /// <summary>The club infrastructure overlay's colour for a kind of building.</summary>
+    static IBrush KindFill(string category) => KindFills.TryGetValue(category, out var brush) ? brush : BuildingFill;
+    static readonly Dictionary<string, ImmutableSolidColorBrush> KindFills = new()
+    {
+        ["commercial"] = B(0x3b6fb6), ["supporters"] = B(0xc0392b), ["sustainability"] = B(0x2e8b57), ["football"] = B(0x7d4fa8),
+        ["community"] = B(0xd99a1e),
+    };
 
     public override void Render(DrawingContext context)
     {
@@ -249,7 +273,7 @@ public sealed class EstateCanvas : Control
         foreach (var b in d.Buildings)
         {
             var r = R(b.X, b.Y, b.W, b.H).Deflate(c * 0.12);
-            context.DrawRectangle(BuildingFill, BuildingEdge, r, c * 0.15, c * 0.15);
+            context.DrawRectangle(d.Overlay == EstateOverlay.Club ? KindFill(b.Category) : BuildingFill, BuildingEdge, r, c * 0.15, c * 0.15);
             if (c >= 9)
             {
                 var label = new FormattedText(b.Label, System.Globalization.CultureInfo.InvariantCulture, FlowDirection.LeftToRight, Typeface.Default,

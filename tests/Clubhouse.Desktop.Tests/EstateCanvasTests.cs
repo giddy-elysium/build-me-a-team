@@ -111,4 +111,19 @@ public sealed class EstateCanvasTests
         bitmap.Render(canvas);
         Assert.Equal(new PixelSize(1000, 600), bitmap.PixelSize);
     }
+
+    [AvaloniaFact(DisplayName = "G6c Every overlay draws, with its scores, fits and the club's buildings by kind")]
+    public void Overlays_draw()
+    {
+        var (canvas, d, _, _) = Canvas();
+        var scores = d.Map.Parcels.ToDictionary(p => p.Id, p => p.Id % 10 / 9.0);
+        var fits = d.Map.Parcels.ToDictionary(p => p.Id, p => (Clubhouse.Core.Estate.EstatePlanning.Fit)(p.Id % 4));
+        EstateBuildingMark[] marks = [new("Shop", 2, 2, 2, 2, "commercial"), new("Solar", 6, 2, 3, 3, "sustainability")];
+        foreach (var overlay in Enum.GetValues<EstateOverlay>())
+        {
+            canvas.Drawing = d with { Overlay = overlay, Scores = scores, Fits = fits, Buildings = marks };
+            var bitmap = new Avalonia.Media.Imaging.RenderTargetBitmap(new PixelSize(1000, 600));
+            bitmap.Render(canvas);
+        }
+    }
 }
