@@ -182,4 +182,141 @@ public sealed class CampusTests
         Assert.NotNull(Campus.PlacementOf(mine, "sports-science"));
         Assert.Equal(PlotSize.Small, Campus.Small.Plot(Campus.PlacementOf(mine, "sports-science")!.Plot)!.Size);
     }
+
+    // ---------------------------------------------------------------- G4b: the Training centre page as a campus
+
+    [Fact(DisplayName = "G4b AC-126 Given a gym upgrade from level 4 to 5, the gym's outside changes (a new stage); from 5 to 6 it doesn't, but a detail does")]
+    public void Gym_stages()
+    {
+        var (w, club) = AtStadium();
+        var gym = club.Facilities.First(f => f.Key == "gym");
+        BuildingLook Drawn(int level)
+        {
+            gym.Level = level;
+            var scene = CampusScene.Of(w, club.Id, CampusKind.Senior);
+            return Assert.Single(scene.Pieces, p => p.Facility == "gym").Look!;
+        }
+        var four = Drawn(4);
+        var five = Drawn(5);
+        var six = Drawn(6);
+        Assert.NotEqual(four.Stage, five.Stage);
+        Assert.NotEqual(four.Outline, five.Outline);
+        Assert.Equal(five.Stage, six.Stage);
+        Assert.Equal(five.Outline, six.Outline);
+        Assert.NotEqual(five.Details.Select(d => d.Part).Order(), six.Details.Select(d => d.Part).Order());
+        // and the scene is drawn again for each, since what it shows changed
+        gym.Level = 5;
+        string v5 = CampusScene.Of(w, club.Id, CampusKind.Senior).Version;
+        gym.Level = 6;
+        Assert.NotEqual(v5, CampusScene.Of(w, club.Id, CampusKind.Senior).Version);
+    }
+
+    [Fact(DisplayName = "G4b The campus shows every plot: buildings from their art, pitches by level, building work in its phase, and planned work as a ghost")]
+    public void Scene_shows_the_campus()
+    {
+        var (w, club) = AtStadium();
+        var scene = CampusScene.Of(w, club.Id, CampusKind.Senior);
+        Assert.Equal(Campus.Small.Plots.Count, scene.Pieces.Count);
+        Assert.True(scene.Shared);
+        foreach (var p in club.Campus)
+        {
+            var piece = scene.Piece(p.Plot)!;
+            Assert.Equal(p.Facility, piece.Facility);
+            Assert.Equal(Campus.KindOf(p.Facility) == CampusKind.Senior, piece.Ours);
+        }
+        int pitches = ArtCatalogue.Current.PitchesOf("training-pitches")!.PitchesAt(StadiumFacilities.LevelOf(club, "training-pitches"));
+        Assert.Equal(Math.Min(pitches, 2), scene.Pieces.Count(p => p.Kind == PlotKind.Pitch && p.Facility == "training-pitches" && p.InUse));
+
+        // a preview draws the building as a ghost on the plot picked
+        var free = Campus.FreePlots(club, "sports-science");
+        var ghost = CampusScene.Of(w, club.Id, CampusKind.Senior, "sports-science", free[^1].Id).Piece(free[^1].Id)!;
+        Assert.True(ghost.Preview);
+        Assert.Equal("sports-science", ghost.Facility);
+
+        // building work is drawn in its phase, and the phase follows the work
+        Assert.True(StadiumFacilities.Upgrade(w, club.Id, "sports-science").Ok);
+        string plot = Campus.PlacementOf(club, "sports-science")!.Plot;
+        var start = CampusScene.Of(w, club.Id, CampusKind.Senior).Piece(plot)!;
+        var p0 = StadiumFacilities.Building(w, club.Id, "sports-science")!;
+        Assert.Equal("site", start.Look?.Phase ?? "site");
+        w.Date = p0.Start.AddDays((p0.End.DayNumber - p0.Start.DayNumber) / 2);
+        var middle = CampusScene.Of(w, club.Id, CampusKind.Senior).Piece(plot)!;
+        Assert.Contains("being built", middle.Tip);
+        Assert.NotEqual(start.Tip, middle.Tip);
+
+        // work planned for later is a ghost on its plot
+        var (w2, club2) = AtStadium();
+        Assert.True(StadiumFacilities.Upgrade(w2, club2.Id, "sports-science", terms: new ProjectTerms(StartOn: w2.Date.AddDays(30))).Ok);
+        var planned = CampusScene.Of(w2, club2.Id, CampusKind.Senior).Piece(Campus.PlacementOf(club2, "sports-science")!.Plot)!;
+        Assert.True(planned.Preview);
+        Assert.Contains("planned", planned.Tip);
+    }
+
+    [Fact(DisplayName = "G4b The Training centre page picks buildings and plots on the campus, previews a new building on the plot chosen, and builds it there")]
+    public async Task Page_places_buildings()
+    {
+        using var dir = new TempDir();
+        using var worker = new GameWorker();
+        var (shell, _) = await AppTests.NewCareer(new CareerStore(dir.Path), worker);
+        using var _shell = shell;
+        var club = shell.World.Club(shell.World.Career!.Club!.Value);
+        club.Balance = 500_000_000;
+        club.Board.Confidence = 80;
+        club.TrainingGround = null;
+        club.Facilities.RemoveAll(f => f.Key == "sports-science");
+        if (club.Facilities.FirstOrDefault(f => f.Key == "gym") is { Level: < 2 } gym) gym.Level = 2;
+        club.Campus.Clear();
+        Campus.PlaceAll(shell.World, club);
+        var page = shell.Training;
+        shell.NavigateTo("Training centre");
+        page.Refresh(shell.World);
+        Assert.True(page.ShowCampus);
+        Assert.False(shell.Facilities.ShowCampus);
+        Assert.NotNull(page.CampusDrawing);
+        Assert.Equal("The training ground, beside the stadium", page.CampusTitle);
+
+        // clicking the gym's plot opens the gym, and says where it stands
+        string gymPlot = Campus.PlacementOf(club, "gym")!.Plot;
+        page.PickPlot(gymPlot);
+        Assert.Equal("gym", page.Selected!.Key);
+        Assert.Equal(gymPlot, page.SelectedPlot);
+        Assert.Contains($"Stands on plot {gymPlot}", page.PlotText);
+        Assert.False(page.ChoosesPlot);
+        Assert.NotEmpty(page.LookText);
+
+        // clicking a pitch opens the pitches
+        string pitch = page.CampusDrawing!.Pieces.First(p => p.Kind == PlotKind.Pitch && p.Facility == "training-pitches").Id;
+        page.PickPlot(pitch);
+        Assert.Equal("training-pitches", page.Selected!.Key);
+
+        // a new building: the free plots that fit, closest first; picking one on the picture previews it there
+        page.Selected = page.Groups.SelectMany(g => g.Rows).First(r => r.Key == "sports-science");
+        Assert.True(page.ChoosesPlot);
+        Assert.Equal(Campus.FreePlots(club, "sports-science").Select(p => p.Id), page.PlotChoices.Select(c => c.Id));
+        Assert.Equal(page.PlotChoices[0], page.ChosenPlot);
+        string other = page.PlotChoices[^1].Id;
+        page.PickPlot(other);
+        Assert.Equal(other, page.ChosenPlot!.Id);
+        Assert.Equal(other, page.SelectedPlot);
+        var ghost = page.CampusDrawing!.Piece(other)!;
+        Assert.True(ghost.Preview);
+        Assert.Equal("sports-science", ghost.Facility);
+
+        // a free plot that is too small for the chosen building only says what would fit it
+        var tooSmall = Campus.Small.Plots.FirstOrDefault(p => p.Kind == PlotKind.Building && Campus.FacilityOn(club, p.Id) is null && !Campus.Fits(p, "sports-science"));
+        if (tooSmall is not null)
+        {
+            page.PickPlot(tooSmall.Id);
+            Assert.Equal(other, page.ChosenPlot!.Id);
+            Assert.StartsWith($"Plot {tooSmall.Id} is free", page.PlotText);
+        }
+
+        // building it puts it on the plot chosen
+        await page.BuildCommand.ExecuteAsync(null);
+        Assert.Equal(other, Campus.PlacementOf(club, "sports-science")!.Plot);
+        page.Refresh(shell.World);
+        Assert.False(page.ChoosesPlot);
+        Assert.False(page.CampusDrawing!.Piece(other)!.Preview);
+        Assert.Contains("being built", page.CampusDrawing!.Piece(other)!.Tip);
+    }
 }
