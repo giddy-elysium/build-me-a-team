@@ -32,6 +32,28 @@ public sealed record ClubRecordRow(string Name, string Seasons, int Apps, int Go
     public string Figures => CleanSheets > 0 ? $"{Apps} apps, {CleanSheets} clean sheets" : $"{Apps} apps, {Goals} goals";
 }
 
+/// <summary>
+/// One of the history's charts (G10b): a figure season by season, from the snapshots taken at each season's end, and
+/// optionally a second figure drawn with it (the average crowd against the capacity).
+/// </summary>
+public sealed record HistoryChart(string Title, string Latest, IReadOnlyList<double> Values, IReadOnlyList<string> Labels,
+                                  IReadOnlyList<double>? Second = null, string SecondName = "")
+{
+    public int Points => Values.Count;
+    public string First => Labels.Count > 0 ? Labels[0] : "";
+    public string Last => Labels.Count > 0 ? Labels[^1] : "";
+    public bool HasSecond => Second is { Count: > 0 };
+}
+
+/// <summary>An honour in the trophy cabinet: the season, what was won, and a badge kind.</summary>
+public sealed record TrophyRow(string Season, string Title, string Kind);
+
+/// <summary>A season on the club's timeline: where it finished, what it won, and what the ground was like.</summary>
+public sealed record SeasonLine(string Season, string Headline, string Detail, string Kind)
+{
+    public bool HasDetail => Detail.Length > 0;
+}
+
 /// <summary>Something worth building, why, and a link to the page where it's done.</summary>
 public sealed record Recommendation(string Title, string Why, IRelayCommand Go, string Where = "Stadium");
 
@@ -61,6 +83,25 @@ public sealed partial class InfrastructureViewModel(ShellViewModel shell) : Page
     public ObservableCollection<ClubRecordRow> Records { get; } = [];
     [ObservableProperty] public partial string? Empty { get; set; }
 
+    // ---- history from the season snapshots (G10b)
+    /// <summary>The club's figures season by season, charted from its snapshots.</summary>
+    public ObservableCollection<HistoryChart> Charts { get; } = [];
+    /// <summary>Honours won since the save began, then those from before it, newest first.</summary>
+    public ObservableCollection<TrophyRow> Cabinet { get; } = [];
+    /// <summary>The seasons played since the save began, newest first.</summary>
+    public ObservableCollection<SeasonLine> Seasons { get; } = [];
+    /// <summary>The seasons with a snapshot, to draw the ground as it was.</summary>
+    public ObservableCollection<Choice> PastSeasons { get; } = [];
+    [ObservableProperty] public partial Choice? PastSeason { get; set; }
+    /// <summary>The ground as it was at the end of the chosen season.</summary>
+    [ObservableProperty] public partial GroundDrawing? PastDrawing { get; set; }
+    [ObservableProperty] public partial string PastNote { get; set; } = "";
+    [ObservableProperty] public partial GroundLook Look { get; set; } = GroundLooks.Current;
+    /// <summary>What the history is drawn from, and where it starts.</summary>
+    [ObservableProperty] public partial string SnapshotNote { get; set; } = "";
+    public bool HasSnapshots => Charts.Count > 0;
+    World? _world;
+
     protected override void SubTabChanged(int value)
     {
         OnPropertyChanged(nameof(ShowSummary));
@@ -71,6 +112,10 @@ public sealed partial class InfrastructureViewModel(ShellViewModel shell) : Page
 
     public override void Refresh(World world)
     {
+        _world = world;
+        Charts.Clear();
+        Cabinet.Clear();
+        Seasons.Clear();
         Tiles.Clear();
         Projects.Clear();
         Recommendations.Clear();
@@ -149,15 +194,18 @@ public sealed partial class InfrastructureViewModel(ShellViewModel shell) : Page
                 $"The squad has {squad} players and the training pitches take {room}: crowded training slows the players' development.",
                 new RelayCommand(() => shell.NavigateTo("Training centre")), "Training centre"));
 
-        // ---- history: seasons and milestones
+        // ---- history: seasons and milestones (a season with a snapshot shows what was recorded at its end)
+        var snaps = Clubhouse.Core.Clubs.SeasonSnapshots.Of(world, id);
         int first = world.Fixtures.Where(f => f.Played).Select(f => f.SeasonYear).DefaultIfEmpty(world.SeasonYear).Min();
+        if (snaps.Count > 0) first = Math.Min(first, snaps[0].Season);
         var rows = new List<(int Season, int Capacity, int Crowd, long Gate)>();
         for (int season = first; season <= world.SeasonYear; season++)
         {
             var end = new DateOnly(season + 1, 6, 30);
-            int capacity = StadiumRules.AsOf(world, id, end < world.Date ? end : world.Date).Sum(s => s.Capacity);
+            var snap = snaps.FirstOrDefault(s => s.Season == season);
+            int capacity = snap?.Capacity ?? StadiumRules.AsOf(world, id, end < world.Date ? end : world.Date).Sum(s => s.Capacity);
             var games = world.Fixtures.Where(f => f.Played && f.Home == id && f.SeasonYear == season).ToList();
-            int crowd = games.Count == 0 ? 0 : (int)games.Average(f => f.Attendance);
+            int crowd = snap?.AverageCrowd ?? (games.Count == 0 ? 0 : (int)games.Average(f => f.Attendance));
             long takings = world.Finance.Where(t => t.Club == id && t.Category == FinanceCategory.GateReceipts && SeasonOf(t.Date) == season).Sum(t => t.Amount);
             rows.Add((season, capacity, crowd, takings));
         }
@@ -176,6 +224,116 @@ public sealed partial class InfrastructureViewModel(ShellViewModel shell) : Page
                 _ => "Manager",
             }));
         foreach (var r in TopRecords(world, id, 10)) Records.Add(r);
+        History(world, club, snaps);
+    }
+
+    static string SeasonName(int year) => $"{year}/{(year + 1) % 100:00}";
+
+    /// <summary>The history from the season snapshots: charts, the trophy cabinet, the seasons, and the ground as it was.</summary>
+    void History(World world, Club club, List<SeasonSnapshot> snaps)
+    {
+        var id = club.Id;
+        var inv = CultureInfo.InvariantCulture;
+        // seasons already finished without a record: a save made before records were kept
+        bool older = world.SeasonRecords.Count > 0;
+        int next = world.SeasonRecords.Any(r => r.SeasonYear == world.SeasonYear) ? world.SeasonYear + 1 : world.SeasonYear;
+        SnapshotNote = snaps.Count == 0
+            ? $"The club's figures are recorded at the end of each season, starting at the end of {SeasonName(next)}."
+              + (older ? " This save was made before the game kept season records, so the seasons already played aren't charted." : "")
+            : $"Recorded at the end of each season, {SeasonName(snaps[0].Season)} to {SeasonName(snaps[^1].Season)}: "
+              + $"{snaps.Count} season{(snaps.Count == 1 ? "" : "s")}.";
+        if (snaps.Count > 0)
+        {
+            var labels = snaps.Select(s => SeasonName(s.Season)).ToList();
+            var last = snaps[^1];
+            Charts.Add(new HistoryChart("Capacity and average crowd", $"{last.Capacity.ToString("N0", inv)} places, crowds of {last.AverageCrowd.ToString("N0", inv)}",
+                [.. snaps.Select(s => (double)s.Capacity)], labels, [.. snaps.Select(s => (double)s.AverageCrowd)], "Average crowd"));
+            Charts.Add(new HistoryChart("Revenue", Format.Money(last.Revenue), [.. snaps.Select(s => (double)s.Revenue)], labels));
+            Charts.Add(new HistoryChart("Value of the grounds", Format.Money(last.InfrastructureValue), [.. snaps.Select(s => (double)s.InfrastructureValue)], labels));
+            Charts.Add(new HistoryChart("Reputation", last.Reputation.ToString("N0", inv), [.. snaps.Select(s => (double)s.Reputation)], labels));
+            Charts.Add(new HistoryChart("Training centre rating", $"{last.TrainingRating} out of 100", [.. snaps.Select(s => (double)s.TrainingRating)], labels));
+            Charts.Add(new HistoryChart("Academy rating", $"{last.AcademyRating} out of 100", [.. snaps.Select(s => (double)s.AcademyRating)], labels));
+        }
+        OnPropertyChanged(nameof(HasSnapshots));
+
+        // ---- the trophy cabinet: honours won in the game, then the club's honours from before it
+        foreach (var h in world.Honours.Where(h => h.Club == id && h.Kind != HonourKind.Relegated).OrderByDescending(h => h.SeasonYear))
+        {
+            string comp = world.Competition(h.Competition).Name;
+            Cabinet.Add(h.Kind == HonourKind.Champion
+                ? new TrophyRow(SeasonName(h.SeasonYear), $"{comp} champions", "good")
+                : new TrophyRow(SeasonName(h.SeasonYear), $"Promoted from {comp}", "info"));
+        }
+        foreach (var h in world.Heritage.Where(h => h.Club == id && h.Kind == HeritageKind.Honour).OrderByDescending(h => h.Year))
+            Cabinet.Add(new TrophyRow(h.Year.ToString(inv), h.Text, "neutral"));
+
+        // ---- the seasons played: where the club finished, what it won, and the ground at the end
+        foreach (var record in world.SeasonRecords.OrderByDescending(r => r.SeasonYear))
+        {
+            var row = record.Table.FirstOrDefault(r => r.Club == id);
+            if (row is null) continue;
+            var comp = world.Competition(record.Competition);
+            var honours = world.Honours.Where(h => h.Club == id && h.SeasonYear == record.SeasonYear).Select(h => h.Kind).ToList();
+            string headline = $"{Ordinal(row.Position)} of {record.Table.Count} in {comp.Name}, {row.Points} points";
+            string kind = "neutral";
+            if (honours.Contains(HonourKind.Champion)) { headline += ": champions"; kind = "good"; }
+            if (honours.Contains(HonourKind.Promoted)) { headline += honours.Contains(HonourKind.Champion) ? " and promoted" : ": promoted"; kind = "good"; }
+            if (honours.Contains(HonourKind.Relegated)) { headline += ": relegated"; kind = "bad"; }
+            var detail = new List<string>();
+            if (snaps.FirstOrDefault(s => s.Season == record.SeasonYear) is { } snap)
+                detail.Add($"{snap.Capacity.ToString("N0", inv)} places, average crowd {snap.AverageCrowd.ToString("N0", inv)}, revenue {Format.Money(snap.Revenue)}");
+            var from = new DateOnly(record.SeasonYear, 7, 1);
+            var to = new DateOnly(record.SeasonYear + 1, 6, 30);
+            var built = world.InfraChanges.Where(x => x.Club == id && x.Date >= from && x.Date <= to).Select(ChangeText).ToList();
+            if (built.Count > 0) detail.Add("Built: " + string.Join("; ", built));
+            Seasons.Add(new SeasonLine(SeasonName(record.SeasonYear), headline, string.Join(". ", detail), kind));
+        }
+
+        // ---- the ground as it was at the end of a recorded season
+        int? keep = PastSeason?.Value;
+        PastSeasons.Clear();
+        foreach (var s in snaps.AsEnumerable().Reverse()) PastSeasons.Add(new Choice(s.Season, SeasonName(s.Season)));
+        Look = GroundLooks.Current;
+        var pick = PastSeasons.FirstOrDefault(c => c.Value == keep) ?? PastSeasons.FirstOrDefault();
+        if (pick == PastSeason) DrawPast(pick);
+        else PastSeason = pick;
+    }
+
+    partial void OnPastSeasonChanged(Choice? value) => DrawPast(value);
+
+    void DrawPast(Choice? season)
+    {
+        if (_world is not { } world || world.Career?.Club is not { } id || season is null
+            || world.SeasonSnapshots.FirstOrDefault(s => s.Club == id && s.Season == season.Value) is not { } snap)
+        {
+            PastDrawing = null;
+            PastNote = "";
+            return;
+        }
+        var club = world.Club(id);
+        PastDrawing = GroundDrawing.Of(Clubhouse.Core.Clubs.SeasonSnapshots.Rebuild(club, snap), -1);
+        int now = club.Stands.Sum(s => s.Capacity);
+        var inv = CultureInfo.InvariantCulture;
+        PastNote = $"The ground at the end of {season.Name}, as recorded then: {snap.Capacity.ToString("N0", inv)} places"
+            + (snap.Capacity == now ? ", as it holds today." : $" (it holds {now.ToString("N0", inv)} today).");
+    }
+
+    static string Ordinal(int n) => n + (n % 100 is 11 or 12 or 13 ? "th" : (n % 10) switch { 1 => "st", 2 => "nd", 3 => "rd", _ => "th" });
+
+    /// <summary>A change to the ground, in words: "West Stand: a roof".</summary>
+    static string ChangeText(InfraChange x)
+    {
+        string name = Names.Stand(x.Stand);
+        return x.Kind switch
+        {
+            InfraChangeKind.SecondTier => $"{name}: a second tier of {x.SeatsAfter - x.SeatsBefore:N0} seats",
+            InfraChangeKind.Roof => $"{name}: a roof",
+            InfraChangeKind.CornerFilled => $"{name} filled in: {x.SeatsAfter:N0} seats",
+            InfraChangeKind.Floodlights => "New floodlights",
+            InfraChangeKind.Screen => $"{name}: a video screen",
+            InfraChangeKind.Exterior => "The ground's exterior is rebuilt",
+            _ => $"{name} expanded by {x.SeatsAfter - x.SeatsBefore:N0} seats",
+        };
     }
 
     /// <summary>The club's players with the most appearances since the save began, all seasons added up.</summary>
@@ -202,17 +360,7 @@ public sealed partial class InfrastructureViewModel(ShellViewModel shell) : Page
         int total = StadiumRules.AsOf(world, id, changes[0].Date.AddDays(-1)).Sum(s => s.Capacity);
         foreach (var x in changes)
         {
-            string name = Names.Stand(x.Stand);
-            rows.Add(new MilestoneRow(Format.ShortDate(x.Date), x.Kind switch
-            {
-                InfraChangeKind.SecondTier => $"{name}: a second tier of {x.SeatsAfter - x.SeatsBefore:N0} seats",
-                InfraChangeKind.Roof => $"{name}: a roof",
-                InfraChangeKind.CornerFilled => $"{name} filled in: {x.SeatsAfter:N0} seats",
-                InfraChangeKind.Floodlights => "New floodlights",
-                InfraChangeKind.Screen => $"{name}: a video screen",
-                InfraChangeKind.Exterior => "The ground's exterior is rebuilt",
-                _ => $"{name} expanded by {x.SeatsAfter - x.SeatsBefore:N0} seats",
-            }, false));
+            rows.Add(new MilestoneRow(Format.ShortDate(x.Date), ChangeText(x), false));
             int after = total + x.SeatsAfter - x.SeatsBefore;
             foreach (int t in Thresholds.Where(t => total < t && after >= t))
                 rows.Add(new MilestoneRow(Format.ShortDate(x.Date), $"The ground holds {t:N0} for the first time", true));
@@ -226,16 +374,5 @@ public sealed partial class InfrastructureViewModel(ShellViewModel shell) : Page
     /// What it would cost to build the ground as it is today, written down by condition: each seat at its kind's cost,
     /// roofs, and fittings (floodlights, screens, exterior).
     /// </summary>
-    public static long GroundValue(World world, Club club)
-    {
-        long perSeat = StadiumRules.CostPerSeat(world.Tier(club.Id));
-        double value = 0;
-        foreach (var s in club.Stands.Where(s => s.IsBuilt))
-        {
-            double seats = s.Sections.Sum(x => x.Seats * Catalogue.Current.Section(x.Kind).CostFactor * perSeat);
-            double roof = s.Roof ? Math.Max(1_000, s.Capacity) * perSeat / 4.0 : 0;
-            value += (seats + roof) * s.Condition;
-        }
-        return (long)value + StadiumRules.FittingsValue(world, club);
-    }
+    public static long GroundValue(World world, Club club) => StadiumRules.GroundValue(world, club);
 }

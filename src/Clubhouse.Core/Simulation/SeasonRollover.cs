@@ -114,6 +114,9 @@ public static class SeasonRollover
             foreach (var club in world.Clubs) Economics.SetBudgets(world, club);
         });
 
+        // Every club as it stands at the season's end, for its history (G10b).
+        world.Ledger.Run($"rollover:{year}:snapshot", () => Clubs.SeasonSnapshots.Take(world, year));
+
         foreach (var comp in world.Competitions)
             world.Ledger.Run($"fixtures:{year + 1}:{comp.Id}", () =>
                 world.Fixtures.AddRange(FixtureGenerator.Generate(comp, year + 1, world.Seed, world.NextFixtureId)));

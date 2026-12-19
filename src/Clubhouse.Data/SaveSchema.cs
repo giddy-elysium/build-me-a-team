@@ -8,7 +8,17 @@ namespace Clubhouse.Data;
 /// </summary>
 internal static class SaveSchema
 {
-    public const int Version = 15;
+    public const int Version = 16;
+
+    /// <summary>
+    /// Each club at the end of each season (v16), for its history: capacity, crowd, reputation, the value of its grounds,
+    /// its training and academy ratings, revenue, and compact strings of its facility levels and its ground.
+    /// </summary>
+    public const string SeasonSnapshot = """
+        CREATE TABLE season_snapshot(season INTEGER NOT NULL, club_id INTEGER NOT NULL, capacity INTEGER NOT NULL, average_crowd INTEGER NOT NULL,
+            reputation INTEGER NOT NULL, infrastructure_value INTEGER NOT NULL, training_rating INTEGER NOT NULL, academy_rating INTEGER NOT NULL,
+            revenue INTEGER NOT NULL, facilities TEXT NOT NULL, ground TEXT NOT NULL, PRIMARY KEY(season, club_id));
+        """;
 
     /// <summary>Clubs with a training ground of their own (v14), and when it opened.</summary>
     public const string TrainingGround = """

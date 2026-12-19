@@ -201,6 +201,12 @@ public sealed class ViewTests : IDisposable
         Visit(shell, shell.Infrastructure);
         Snapshot(window, "infrastructure");
         shell.Infrastructure.SelectedSubTab = 1;
+        // History (G10b): the snapshot charts, the ground as it was, the trophy cabinet and the timeline are there
+        var history = Shown<InfrastructureView>(window);
+        Assert.NotNull(history.FindControl<ItemsControl>("Charts"));
+        Assert.NotNull(history.FindControl<Clubhouse.Desktop.Controls.StadiumCanvas>("PastGround"));
+        Assert.NotNull(history.FindControl<ItemsControl>("Cabinet"));
+        Assert.False(string.IsNullOrEmpty(history.FindControl<TextBlock>("SnapshotNote")!.Text));
         Snapshot(window, "infrastructure-history");
         shell.Infrastructure.SelectedSubTab = 0;
         // Projects (G2b): the page loads, with its tiles, on both tabs

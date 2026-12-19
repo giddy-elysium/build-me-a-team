@@ -60,6 +60,86 @@
     <!-- History: season by season, and the ground's milestones -->
     <ScrollViewer IsVisible="{Binding ShowHistory}">
       <StackPanel Spacing="20" IsVisible="{Binding Empty, Converter={x:Static ObjectConverters.IsNull}}">
+      <!-- Season snapshots (G10b): the club's figures at each season's end, charted -->
+      <Border Classes="card">
+        <StackPanel Spacing="10">
+          <TextBlock Classes="card-title" Text="Season by season, as recorded" />
+          <TextBlock Name="SnapshotNote" Classes="small muted" Text="{Binding SnapshotNote}" TextWrapping="Wrap" />
+          <ItemsControl Name="Charts" ItemsSource="{Binding Charts}" Margin="0,0,-16,0">
+            <ItemsControl.ItemsPanel><ItemsPanelTemplate><UniformGrid Columns="3" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="vm:HistoryChart">
+                <Border Classes="panel" Margin="0,0,16,16">
+                  <StackPanel Spacing="4">
+                    <TextBlock Classes="body-strong" Text="{Binding Title}" />
+                    <TextBlock Classes="small" Text="{Binding Latest}" />
+                    <c:SeriesChart Name="Chart" Values="{Binding Values}" Second="{Binding Second}" Height="80" Margin="0,6,0,0"
+                                   Stroke="{StaticResource Brush.green-600}" SecondStroke="{StaticResource Brush.blue-600}" Axis="{StaticResource Brush.line-strong}" />
+                    <Grid ColumnDefinitions="*,Auto">
+                      <TextBlock Classes="caption muted" Text="{Binding First}" />
+                      <TextBlock Grid.Column="1" Classes="caption muted" Text="{Binding Last}" />
+                    </Grid>
+                    <TextBlock Classes="caption muted" IsVisible="{Binding HasSecond}"><Run Text="Blue: " /><Run Text="{Binding SecondName}" /></TextBlock>
+                  </StackPanel>
+                </Border>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </StackPanel>
+      </Border>
+
+      <!-- The ground as it was at the end of a recorded season, and the trophy cabinet -->
+      <Grid ColumnDefinitions="3*,20,2*">
+        <Border Classes="card" VerticalAlignment="Top">
+          <StackPanel Spacing="8">
+            <Grid ColumnDefinitions="*,Auto">
+              <TextBlock Classes="card-title" Text="The ground as it was" VerticalAlignment="Center" />
+              <ComboBox Grid.Column="1" Name="PastSeason" ItemsSource="{Binding PastSeasons}" SelectedItem="{Binding PastSeason}" MinWidth="120"
+                        IsVisible="{Binding HasSnapshots}" />
+            </Grid>
+            <TextBlock Classes="small muted" Text="Drawn from the season records once a season has ended." TextWrapping="Wrap" IsVisible="{Binding !HasSnapshots}" />
+            <c:StadiumCanvas Name="PastGround" Drawing="{Binding PastDrawing}" Look="{Binding Look}" HorizontalAlignment="Stretch" IsVisible="{Binding HasSnapshots}" />
+            <TextBlock Name="PastNote" Classes="caption muted" Text="{Binding PastNote}" TextWrapping="Wrap" />
+          </StackPanel>
+        </Border>
+        <Border Grid.Column="2" Classes="card" VerticalAlignment="Top">
+          <StackPanel Spacing="8">
+            <TextBlock Classes="card-title" Text="Trophy cabinet" />
+            <TextBlock Classes="small muted" Text="No honours yet." IsVisible="{Binding !Cabinet.Count}" />
+            <ItemsControl Name="Cabinet" ItemsSource="{Binding Cabinet}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="vm:TrophyRow">
+                  <Grid ColumnDefinitions="70,*" Margin="0,4">
+                    <TextBlock Classes="small" FontWeight="SemiBold" Text="{Binding Season}" VerticalAlignment="Center" />
+                    <Border Grid.Column="1" Classes="chip" c:Kind.Class="{Binding Kind}" HorizontalAlignment="Left"><TextBlock Text="{Binding Title}" TextWrapping="Wrap" /></Border>
+                  </Grid>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </StackPanel>
+        </Border>
+      </Grid>
+
+      <!-- The seasons played since the save began -->
+      <Border Classes="card" IsVisible="{Binding !!Seasons.Count}">
+        <StackPanel Spacing="8">
+          <TextBlock Classes="card-title" Text="Timeline" />
+          <ItemsControl Name="Seasons" ItemsSource="{Binding Seasons}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="vm:SeasonLine">
+                <Grid ColumnDefinitions="70,*" Margin="0,5">
+                  <TextBlock Classes="small" FontWeight="SemiBold" Text="{Binding Season}" />
+                  <StackPanel Grid.Column="1" Spacing="2">
+                    <Border Classes="chip" c:Kind.Class="{Binding Kind}" HorizontalAlignment="Left"><TextBlock Text="{Binding Headline}" TextWrapping="Wrap" /></Border>
+                    <TextBlock Classes="caption muted" Text="{Binding Detail}" TextWrapping="Wrap" IsVisible="{Binding HasDetail}" />
+                  </StackPanel>
+                </Grid>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </StackPanel>
+      </Border>
+
       <Grid ColumnDefinitions="3*,20,2*">
         <Border Classes="card" VerticalAlignment="Top">
           <StackPanel Spacing="8">

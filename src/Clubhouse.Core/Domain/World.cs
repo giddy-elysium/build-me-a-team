@@ -45,6 +45,8 @@ public sealed class World
     public readonly List<PlayerClubSeason> PlayerRecords = [];
     /// <summary>Each club's history: before the save began (generated), oldest first, club by club.</summary>
     public readonly List<HeritageItem> Heritage = [];
+    /// <summary>Every club at the end of every season played since the save began (or since saves kept them), in season then club order.</summary>
+    public readonly List<SeasonSnapshot> SeasonSnapshots = [];
     readonly Dictionary<(int Player, int Club, int Season), PlayerClubSeason> _records = [];
 
     /// <summary>A player's record at a club in a season, started (empty) the first time it is asked for.</summary>

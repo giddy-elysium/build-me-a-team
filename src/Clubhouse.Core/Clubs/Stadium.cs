@@ -196,6 +196,23 @@ public static class Stadium
         return lights + screens + exterior;
     }
 
+    /// <summary>
+    /// What it would cost to build the ground as it is today, written down by condition: each seat at its kind's cost,
+    /// roofs, and fittings (floodlights, screens, exterior).
+    /// </summary>
+    public static long GroundValue(World world, Club club)
+    {
+        long perSeat = CostPerSeat(world.Tier(club.Id));
+        double value = 0;
+        foreach (var s in club.Stands.Where(s => s.IsBuilt))
+        {
+            double seats = s.Sections.Sum(x => x.Seats * Catalogue.Current.Section(x.Kind).CostFactor * perSeat);
+            double roof = s.Roof ? Math.Max(1_000, s.Capacity) * perSeat / 4.0 : 0;
+            value += (seats + roof) * s.Condition;
+        }
+        return (long)value + FittingsValue(world, club);
+    }
+
     /// <summary>The ground's monthly upkeep: each seat's, by its kind (a box costs more to run than a terrace step).</summary>
     public static long MonthlyUpkeep(Club club)
     {

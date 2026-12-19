@@ -102,6 +102,7 @@ public static class SaveFile
                 Sql.Exec(conn, SaveSchema.Land, tx);
                 Sql.Exec(conn, SaveSchema.EstateBuilding, tx);
                 Sql.Exec(conn, SaveSchema.TrainingGround, tx);
+                Sql.Exec(conn, SaveSchema.SeasonSnapshot, tx);
                 WriteWorld(conn, tx, world, meta);
                 Sql.Exec(conn, SaveSchema.Indexes, tx);
                 if (timings is not null) { timings.Rows = sw.Elapsed.TotalMilliseconds; sw.Restart(); }
@@ -410,6 +411,10 @@ public static class SaveFile
                 var x = w.Heritage[i];
                 t.Row(i, x.Club.Value, x.Year, x.Kind, x.Text, x.BeforeSave);
             }
+        using (var t = T("season_snapshot", 11))
+            foreach (var x in w.SeasonSnapshots)
+                t.Row(x.Season, x.Club.Value, x.Capacity, x.AverageCrowd, x.Reputation, x.InfrastructureValue, x.TrainingRating, x.AcademyRating,
+                      x.Revenue, x.Facilities, x.Ground);
         using (var t = T("facility_project", 15))
             foreach (var p in w.Projects)
                 t.Row(p.Id, p.Club.Value, p.Stand, p.Cost, p.AddedSeats, p.ClosedSeats, p.Start, p.End, p.Status, p.Work, p.Section, p.Facility, p.FacilityLevel,
@@ -711,6 +716,13 @@ public static class SaveFile
             });
         foreach (var r in Sql.Rows(c, "SELECT club_id, year, kind, text, before_save FROM heritage_item ORDER BY ord"))
             w.Heritage.Add(new HeritageItem(new ClubId(r.GetInt32(0)), r.GetInt32(1), (HeritageKind)r.GetInt32(2), r.GetString(3), r.Bool(4)));
+        foreach (var r in Sql.Rows(c, """
+            SELECT season, club_id, capacity, average_crowd, reputation, infrastructure_value, training_rating, academy_rating, revenue,
+                   facilities, ground
+            FROM season_snapshot ORDER BY season, club_id
+            """))
+            w.SeasonSnapshots.Add(new SeasonSnapshot(r.GetInt32(0), new ClubId(r.GetInt32(1)), r.GetInt32(2), r.GetInt32(3), r.GetInt32(4),
+                r.GetInt64(5), r.GetInt32(6), r.GetInt32(7), r.GetInt64(8), r.GetString(9), r.GetString(10)));
         // A save from before club history existed: generate it from the seed, as a new world would have.
         if (w.Heritage.Count == 0 && w.Clubs.Count > 0) Clubhouse.Core.Generation.HeritageGenerator.Generate(w);
 
