@@ -312,6 +312,10 @@ public enum FinanceCategory : byte
     Fines,
     /// <summary>Land bought round the ground.</summary>
     LandPurchase,
+    /// <summary>What the club's businesses on its land take: shops, hotels, offices, car parks.</summary>
+    EstateIncome,
+    /// <summary>What those businesses cost to run: stock, energy and their staff.</summary>
+    EstateCosts,
 }
 
 public readonly record struct FinanceTxn(DateOnly Date, ClubId Club, FinanceCategory Category, long Amount, string? OpKey);

@@ -77,11 +77,26 @@ public sealed record GroundRule(string Key, int Tier, string Name, string Kind, 
 /// <param name="Label">A short name for the map.</param>
 /// <param name="NeedsRoad">It must have a road next to one of its squares.</param>
 /// <param name="NearGround">It must be within this many squares of the ground (0: anywhere).</param>
+/// <param name="Revenue">What it earns as a business, if it is one (<c>Estate.EstateRevenue</c>).</param>
 public sealed record BuildingDef(string Key, string Name, string Label, string About, int W, int H, long Cost, int Days, long Upkeep,
-                                 bool NeedsRoad = false, int NearGround = 0, IReadOnlyList<FacilityEffect>? Effects = null)
+                                 bool NeedsRoad = false, int NearGround = 0, IReadOnlyList<FacilityEffect>? Effects = null,
+                                 BuildingRevenue? Revenue = null)
 {
     public IReadOnlyList<FacilityEffect> Gives => Effects ?? [];
 }
+
+/// <summary>
+/// A building that trades: how much it can sell, at what price, and what it costs to run. A year's takings are
+/// capacity × occupancy × price × the club's commercial factor; occupancy follows demand (see <c>Estate.EstateRevenue</c>).
+/// </summary>
+/// <param name="Market">Who it sells to: retail, hotel, offices, parking, leisure, events, visitors, lettings or charging.
+/// Buildings in the same market compete for the same customers.</param>
+/// <param name="Unit">What its capacity counts, in words: "rooms", "spaces".</param>
+/// <param name="Capacity">How many units it has.</param>
+/// <param name="Price">A year's takings from one unit when it is always full, at the reference price level.</param>
+/// <param name="Operating">Running costs that grow with trade (stock, laundry, energy), as a share of takings.</param>
+/// <param name="Staff">People it employs, paid at the division's rate.</param>
+public sealed record BuildingRevenue(string Market, string Unit, int Capacity, long Price, double Operating, int Staff);
 
 /// <summary>
 /// A standard for youth academies, as the league grades them: the facility levels an academy needs to meet it, whether
@@ -313,6 +328,13 @@ public sealed class Catalogue
             if (b.NearGround < 0) problems.Add($"{at} has a distance from the ground below zero.");
             foreach (var e in b.Gives)
                 if (!channels.Contains(e.Channel)) problems.Add($"{at} feeds '{e.Channel}', which isn't a channel.");
+            if (b.Revenue is { } r)
+            {
+                if (!Estate.EstateRevenue.Markets.ContainsKey(r.Market)) problems.Add($"{at} trades in '{r.Market}', which isn't a market.");
+                if (r.Capacity <= 0 || r.Price <= 0 || string.IsNullOrWhiteSpace(r.Unit)) problems.Add($"{at} needs a capacity, a unit and a price above zero.");
+                if (r.Operating is < 0 or >= 1 || r.Staff < 0) problems.Add($"{at} has running costs outside 0 to 1 of takings, or staff below zero.");
+            }
+            if (b.Gives.Count == 0 && b.Revenue is null) problems.Add($"{at} neither earns nor gives anything.");
         }
     }
 

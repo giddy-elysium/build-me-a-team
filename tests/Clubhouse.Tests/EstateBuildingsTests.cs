@@ -44,7 +44,7 @@ public sealed class EstateBuildingsTests
         Assert.All(cat.Buildings, b =>
         {
             Assert.True(b.W > 0 && b.H > 0 && b.Cost > 0 && b.Days > 0 && b.Upkeep > 0, b.Key);
-            Assert.NotEmpty(b.Gives);
+            Assert.True(b.Gives.Count > 0 || b.Revenue is not null, $"{b.Key} neither gives nor earns anything");
         });
         Assert.Equal((3, 2), EstateBuildings.Size(Def("car-park"), false));
         Assert.Equal((2, 3), EstateBuildings.Size(Def("car-park"), true));
@@ -103,7 +103,7 @@ public sealed class EstateBuildingsTests
         var (w, club, map) = Career();
         var hotel = Def("hotel");
         var (x, y) = Spot(w, club, map, hotel, turned: true);
-        double before = FacilityEffects.Of(club, "commercial.nonmatchday");
+        double before = FacilityEffects.Of(club, "commercial.hospitality");
         long upkeep = FacilityEffects.MonthlyUpkeep(club);
         long balance = club.Balance;
         var r = EstateBuildings.Build(w, club.Id, hotel.Key, x, y, true);
@@ -120,7 +120,11 @@ public sealed class EstateBuildingsTests
         Assert.Equal(ProjectStatus.Complete, p.Status);
         var b = Assert.Single(club.Buildings);
         Assert.Equal((hotel.Key, x, y, true, w.Date), (b.Key, b.X, b.Y, b.Turned, b.Built));
-        Assert.Equal(before + 0.3, FacilityEffects.Of(club, "commercial.nonmatchday"), 6);
+        Assert.Equal(before + 0.05, FacilityEffects.Of(club, "commercial.hospitality"), 6);
+        // G7b: the hotel's rooms now earn through the revenue model rather than a flat effect.
+        var trade = Assert.Single(EstateRevenue.All(w, club)).Trade;
+        Assert.Equal(hotel.Key, trade.Def.Key);
+        Assert.True(trade.Income > 0);
         Assert.InRange(FacilityEffects.MonthlyUpkeep(club) - upkeep, hotel.Upkeep / 12 - 1, hotel.Upkeep / 12 + 1);
         Assert.Equal(hotel.Upkeep, EstateBuildings.UpkeepPerYear(club));
     }

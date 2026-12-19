@@ -139,7 +139,7 @@ public sealed class InfrastructureFoundationTests
     public void Shipped_catalogue()
     {
         var cat = Catalogue.Current;
-        Assert.Equal(7, cat.Version);
+        Assert.Equal(8, cat.Version);
         Assert.Empty(cat.Check());
         Assert.Equal(["terrace", "seated", "safe-standing", "premium", "boxes", "accessible"], cat.StandSections.Select(s => s.Key));
         Assert.Equal("Executive boxes", cat.Section("boxes").Name);

@@ -176,6 +176,7 @@ public sealed class GameSimulator(World world, SimulationOptions? options = null
                 if (FacilityEffects.MonthlyUpkeep(club) is > 0 and var upkeep)
                     w.Post(club.Id, FinanceCategory.FacilityUpkeep, -upkeep, $"facilities:{month}");
         });
+        w.Ledger.Run($"estate:{month}", () => Estate.EstateRevenue.Monthly(w, month));
         w.Ledger.Run($"facility-care:{month}", () => FacilityMaintenance.Monthly(w));
         w.Ledger.Run($"ground-rules:{month}", () => GroundRules.Monthly(w));
         w.Ledger.Run($"board-month:{month}", () => BoardRoom.MonthEnd(w));

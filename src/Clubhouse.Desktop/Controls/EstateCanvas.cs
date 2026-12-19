@@ -236,7 +236,7 @@ public sealed class EstateCanvas : Control
         {
             _hover = sq;
             InvalidateVisual();
-            string? tip = sq is { } s && Drawing is { } d ? d.Ghost is { } g ? g.Check(s.X, s.Y) ?? $"Place the {g.Name.ToLowerInvariant()} here" : d.Tip(s.X, s.Y) : null;
+            string? tip = sq is { } s && Drawing is { } d ? d.Ghost is { } g ? g.Tip(s.X, s.Y) : d.Tip(s.X, s.Y) : null;
             if (!Equals(ToolTip.GetTip(this), tip)) ToolTip.SetTip(this, tip);
         }
     }

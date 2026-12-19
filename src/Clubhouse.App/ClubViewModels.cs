@@ -65,6 +65,8 @@ public sealed partial class FinancesViewModel : PageViewModel
         FinanceCategory.FacilityUpkeep => "Facility upkeep",
         FinanceCategory.Fines => "League fines",
         FinanceCategory.LandPurchase => "Land",
+        FinanceCategory.EstateIncome => "Estate businesses",
+        FinanceCategory.EstateCosts => "Running the estate businesses",
         _ => "Running costs",
     };
 

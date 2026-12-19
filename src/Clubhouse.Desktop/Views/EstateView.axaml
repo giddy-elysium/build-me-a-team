@@ -52,6 +52,7 @@
                   <StackPanel>
                     <TextBlock Classes="small" Text="{Binding Name}" />
                     <TextBlock Classes="caption muted" Text="{Binding Status}" />
+                    <TextBlock Classes="caption" Text="{Binding Trade}" TextWrapping="Wrap" IsVisible="{Binding HasTrade}" />
                   </StackPanel>
                   <Button Grid.Column="1" Classes="sm" Content="{Binding DemolishLabel}" Command="{Binding Demolish}"
                           IsVisible="{Binding CanDemolish}" VerticalAlignment="Center" />
@@ -70,7 +71,8 @@
                   </Grid>
                   <TextBlock Classes="caption muted" Text="{Binding About}" TextWrapping="Wrap" />
                   <TextBlock Classes="caption muted" TextWrapping="Wrap"><Run Text="{Binding Size}" /><Run Text=" · " /><Run Text="{Binding Cost}" /><Run Text=" · " /><Run Text="{Binding Upkeep}" /></TextBlock>
-                  <TextBlock Classes="caption" Text="{Binding Gives}" TextWrapping="Wrap" />
+                  <TextBlock Classes="caption" Text="{Binding Gives}" TextWrapping="Wrap" IsVisible="{Binding HasGives}" />
+                  <TextBlock Classes="caption" Text="{Binding Trades}" TextWrapping="Wrap" IsVisible="{Binding HasTrades}" />
                   <TextBlock Classes="caption muted" Text="{Binding Needs}" TextWrapping="Wrap" />
                 </StackPanel>
               </DataTemplate>

@@ -11,13 +11,22 @@ namespace Clubhouse.App;
 public sealed record PlotRow(string Use, string Size, string Distance, string Asking, CommunityToolkit.Mvvm.Input.IRelayCommand Pick);
 
 /// <summary>A building that can go on the club's land: what it is, costs and gives, and a command to start placing it.</summary>
+/// <param name="Trades">What it sells and to whom, for a building that trades; empty otherwise.</param>
 public sealed record BuildingOption(string Key, string Name, string About, string Size, string Cost, string Upkeep, string Gives, string Needs,
-                                    CommunityToolkit.Mvvm.Input.IRelayCommand Place);
+                                    CommunityToolkit.Mvvm.Input.IRelayCommand Place, string Trades = "")
+{
+    public bool HasGives => Gives.Length > 0;
+    public bool HasTrades => Trades.Length > 0;
+}
 
 /// <summary>A building the club has (or is building), with a command to knock it down.</summary>
-public sealed record OwnedBuildingRow(string Name, string Status, string DemolishLabel, CommunityToolkit.Mvvm.Input.IRelayCommand? Demolish)
+/// <param name="Trade">For a building that trades: a year's takings, costs and what it makes or loses; empty otherwise.</param>
+/// <param name="TradeKind">"good" if it makes money, "bad" if it runs at a loss.</param>
+public sealed record OwnedBuildingRow(string Name, string Status, string DemolishLabel, CommunityToolkit.Mvvm.Input.IRelayCommand? Demolish,
+                                      string Trade = "", string TradeKind = "neutral")
 {
     public bool CanDemolish => Demolish is not null;
+    public bool HasTrade => Trade.Length > 0;
 }
 
 /// <summary>How the estate map colours the land.</summary>
@@ -30,12 +39,15 @@ public sealed record EstateBuildingMark(string Label, int X, int Y, int W, int H
 /// A building being placed on the map: its footprint (which turns with R), why it can't go at a square (or null if it
 /// can), and what to do when it is placed or the placing is called off.
 /// </summary>
-public sealed class BuildingGhost(string name, (int W, int H) size, Func<int, int, bool, string?> check, Action<int, int, bool> place, Action cancel)
+public sealed class BuildingGhost(string name, (int W, int H) size, Func<int, int, bool, string?> check, Action<int, int, bool> place, Action cancel,
+                                  Func<int, int, bool, string?>? note = null)
 {
     public string Name => name;
     public bool Turned { get; private set; }
     public (int W, int H) Size => Turned ? (size.H, size.W) : size;
     public string? Check(int x, int y) => check(x, y, Turned);
+    /// <summary>The pointer's tooltip at a square: why it can't go there, or what it would do there.</summary>
+    public string Tip(int x, int y) => Check(x, y) ?? $"Place the {name.ToLowerInvariant()} here" + (note?.Invoke(x, y, Turned) is { } n ? $": {n}" : "");
     public void Rotate() => Turned = !Turned;
     public void Place(int x, int y) => place(x, y, Turned);
     public void Cancel() => cancel();
@@ -220,21 +232,41 @@ public sealed partial class EstateViewModel(ShellViewModel shell) : ActionPage(s
             }.Where(s => s is not null));
             BuildingOptions.Add(new BuildingOption(def.Key, def.Name, def.About, $"{def.W}×{def.H} squares", Format.Money(def.Cost),
                 $"{Format.Money(def.Upkeep)} a year", Gives(def), needs.Length == 0 ? "Any of the club's land" : "Needs " + needs,
-                new CommunityToolkit.Mvvm.Input.RelayCommand(() => StartPlacing(d))));
+                new CommunityToolkit.Mvvm.Input.RelayCommand(() => StartPlacing(d)), Trades(def, world.Tier(club.Id))));
         }
         Buildings.Clear();
+        var trade = EstateRevenue.All(world, club).ToDictionary(t => (object)t.Building, t => t.Trade, ReferenceEqualityComparer.Instance);
         foreach (var b in club.Buildings)
             if (Catalogue.Current.FindBuilding(b.Key) is { } def)
             {
                 int bx = b.X, by = b.Y;
+                var t = trade.GetValueOrDefault(b);
                 Buildings.Add(new OwnedBuildingRow(def.Name, $"Open since {Format.ShortDate(b.Built)}",
                     $"Knock down: {Format.Money(EstateBuildings.DemolitionCost(def))}",
-                    new CommunityToolkit.Mvvm.Input.AsyncRelayCommand(() => Act(new Clubhouse.Core.Sessions.Demolish(bx, by)))));
+                    new CommunityToolkit.Mvvm.Input.AsyncRelayCommand(() => Act(new Clubhouse.Core.Sessions.Demolish(bx, by))),
+                    t is null ? "" : TradeText(t), t is null ? "neutral" : t.AtALoss ? "bad" : "good"));
             }
         foreach (var (p, def, _, _, _) in EstateBuildings.Building(world, club.Id))
             Buildings.Add(new OwnedBuildingRow(def.Name, p.Status == ProjectStatus.Scheduled
                 ? $"Planned, starts {Format.ShortDate(p.Start)}" : $"Being built, ready {Format.ShortDate(p.End)}", "", null));
     }
+
+    /// <summary>"Trades: 60 rooms, 16 staff (£416,000 a year). Hotel rooms: busier with reputation and crowds, and in a city."</summary>
+    static string Trades(BuildingDef def, int tier)
+    {
+        if (def.Revenue is not { } r || !EstateRevenue.Markets.TryGetValue(r.Market, out var m)) return "";
+        var drivers = new List<string>();
+        if (m.Reputation >= 0.3) drivers.Add("reputation");
+        if (m.Crowds >= 0.3) drivers.Add("crowds");
+        string busier = drivers.Count == 0 ? "busier in a city than in the country" : $"busier with {string.Join(" and ", drivers)}, and in a city";
+        return $"Trades: {r.Capacity:N0} {r.Unit}" + (r.Staff > 0 ? $", {r.Staff} staff ({Format.Money(r.Staff * EstateRevenue.StaffWage(tier))} a year)" : "")
+               + $". {m.Name}: {busier}. Each one more in the town does less trade.";
+    }
+
+    /// <summary>"Takes £1.2m a year, 64% full; costs £900k with staff and upkeep: £300k profit".</summary>
+    public static string TradeText(EstateRevenue.Trading t)
+        => $"Takes {Format.Money(t.Income)} a year, {t.Occupancy:0%} full; costs {Format.Money(t.Costs + t.Upkeep)} with staff and upkeep: "
+           + (t.AtALoss ? $"{Format.Money(-t.Net)} loss" : $"{Format.Money(t.Net)} profit");
 
     /// <summary>"Retail +12 · Crowds +2", with effects that wait for later updates marked.</summary>
     static string Gives(BuildingDef def) => string.Join(" · ", def.Gives.Select(e =>
@@ -251,7 +283,9 @@ public sealed partial class EstateViewModel(ShellViewModel shell) : ActionPage(s
         Placing = new BuildingGhost(def.Name, (def.W, def.H),
             (x, y, turned) => EstateBuildings.CantPlace(world, world.Club(id), def, x, y, turned),
             (x, y, turned) => _ = PlaceAt(def, x, y, turned),
-            () => { Placing = null; if (_world is { } w) Refresh(w); });
+            () => { Placing = null; if (_world is { } w) Refresh(w); },
+            def.Revenue is null ? null : (x, y, turned) => EstateRevenue.Estimate(world, world.Club(id), def, x, y, turned) is { } t
+                ? $"about {Format.Money(t.Income)} a year at today's demand, {Format.Money(t.Net)} after costs" : null);
         PlacingNote = $"Placing the {def.Name.ToLowerInvariant()}: green where it can go, red where it can't. R turns it; Esc calls it off.";
         Refresh(world);
     }

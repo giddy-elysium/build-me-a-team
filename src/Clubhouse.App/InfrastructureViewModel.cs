@@ -148,6 +148,12 @@ public sealed partial class InfrastructureViewModel(ShellViewModel shell) : Page
             Recommendations.Add(new Recommendation("More training pitches",
                 $"The squad has {squad} players and the training pitches take {room}: crowded training slows the players' development.",
                 new RelayCommand(() => shell.NavigateTo("Training centre")), "Training centre"));
+        // ---- the estate's businesses: say which run at a loss
+        foreach (var (_, t) in Clubhouse.Core.Estate.EstateRevenue.All(world, club).Where(t => t.Trade.AtALoss).OrderBy(t => t.Trade.Net))
+            Recommendations.Add(new Recommendation($"The {t.Def.Name.ToLowerInvariant()} runs at a loss",
+                $"It takes {Format.Money(t.Income)} a year ({t.Occupancy:0%} full) but costs {Format.Money(t.Costs + t.Upkeep)} to run, staff and keep up: "
+                + $"{Format.Money(-t.Net)} down a year at today's demand.",
+                new RelayCommand(() => shell.NavigateTo("Estate")), "Estate"));
 
         // ---- history: seasons and milestones
         int first = world.Fixtures.Where(f => f.Played).Select(f => f.SeasonYear).DefaultIfEmpty(world.SeasonYear).Min();
