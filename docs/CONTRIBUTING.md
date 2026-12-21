@@ -2,7 +2,7 @@
 
 ## Workflow
 
-1. Create a branch from `main`, named `feature/<topic>` (or `fix/<topic>`). Never commit to `main` directly.
+1. Create a branch from `main`, named `feature/<topic>` (or `fix/<topic>`). Never commit to `main` directly. A large piece of work, such as a milestone built in slices, can stay on one branch for a while: commit each slice with its own prefixed message, and merge `main` into the branch when it moves on.
 2. Make the change, and add an entry under `Unreleased` in [CHANGELOG.md](../CHANGELOG.md).
 3. Run the checks CI runs:
 
@@ -15,7 +15,7 @@
 
    Coverage of `Clubhouse.Core` and `Clubhouse.Data` must stay at or above 90% of lines and 85% of branches. The benchmark must end with `Plausibility: PASS` and `Save size: PASS`.
 4. Open a pull request, and link its issue with `Closes #123`. CI runs the `build` job (lint, build, tests, coverage, determinism, save and replay, benchmark), and the `check` job checks the pull request title.
-5. Squash-merge once CI passes. The pull request title becomes the commit message on `main`.
+5. The owner merges once CI passes, with a merge commit, so each commit on the branch stays in the history of `main`.
 
 If the change affects design, balance or results recorded in the [wiki](https://github.com/giddy-elysium/build-me-a-team/wiki), update the wiki page in the same piece of work.
 

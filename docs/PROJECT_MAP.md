@@ -1,6 +1,6 @@
 # Project map
 
-A guide for finding code quickly. It lists where things live and how they connect; search for the details. Update it when a folder or a major system moves.
+A guide for finding code quickly. It lists where things live and how they connect; search for the details. How the parts work together is in [ARCHITECTURE.md](ARCHITECTURE.md). Update this map when a folder or a major system moves.
 
 ## Layers
 

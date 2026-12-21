@@ -7,7 +7,7 @@
 [![Dependabot](https://img.shields.io/badge/Dependabot-enabled-025E8C?logo=dependabot&logoColor=white)](.github/dependabot.yml)
 [![Keep a Changelog v2.0.0](https://img.shields.io/badge/changelog-Keep%20a%20Changelog%20v2.0.0-%23E05735)](CHANGELOG.md)
 
-Clubhouse is a text-first, single-player football club management game for Windows.
+Clubhouse is a single-player football club management game for Windows. It is built on data and text, with illustrated grounds and a calendar you can see.
 
 You run the whole club: the first team, recruitment, staff, finances and the stadium. The board sets your budget and can sack you, and your career carries on in the same living world when it does.
 
@@ -64,15 +64,20 @@ CI runs all of these on every pull request, then checks determinism, plays a sea
 | `src/Clubhouse.Core/Market` | Player valuation, scouting, bids, transfers, loans and the AI market |
 | `src/Clubhouse.Core/Boards` | Board objectives, confidence and dismissal |
 | `src/Clubhouse.Core/Careers` | The player's career, delegation, the jobs market and Continue |
+| `src/Clubhouse.Core/Estate` | The town around the ground: land, the land market, estate buildings and their revenue |
+| `src/Clubhouse.Core/Infrastructure` | The facility and building catalogue, read from `Core/Content/infrastructure.json` |
 | `src/Clubhouse.Core/Sessions` | `GameSession` and the player commands it runs and records for the command journal |
 | `src/Clubhouse.Data` | Saves in SQLite: the save schema, safe writes, recovery, careers on disk and autosaves |
 | `src/Clubhouse.App` | The desktop app's view-models: what each screen shows and the commands it sends. No Avalonia types, so the ordinary tests cover it |
 | `src/Clubhouse.Desktop` | The Avalonia desktop app: windows, views and styles |
+| `src/Clubhouse.Desktop/Iso` | The isometric drawing kit shared by the stadium, the campuses and the estate; building art data is in `src/Clubhouse.App/Content/art.json` |
 | `src/Clubhouse.Desktop/Theme` | The theme: tokens, type and icons generated from the design system, and the component styles |
 | `docs/design-system` | The design system's source: tokens, icons and the brand book |
 | `src/Clubhouse.Headless` | The command-line runner |
 | `tests/Clubhouse.Tests` | Unit tests, acceptance tests named after the wiki's AC IDs, and view-model tests |
 | `tests/Clubhouse.Desktop.Tests` | Headless tests that every view loads and binds (xUnit v3, which Avalonia's headless platform needs) |
+
+For a fuller guide to where things are, see the [project map](docs/PROJECT_MAP.md); for how they fit together, see the [architecture](docs/ARCHITECTURE.md).
 
 ## Documentation
 
