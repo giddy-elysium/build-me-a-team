@@ -145,6 +145,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/2.0.0/),
 
 ### Fixed
 
+- **An action no longer fails now and then with "No such save".** The save list could try to read a save while an autosave was replacing it; it now leaves that save out until the next refresh.
 - **Small buttons are tidy.** Their labels sit in the middle instead of near the top, and the estate map's zoom, Recentre, Grid and Full screen buttons are solid, so they stay readable over the map and "Full screen" no longer spills past its edge.
 - **The estate map fills its page** instead of sitting in a square with empty space beside it. At its widest it covers the whole width of the map area; drag to see the rest.
 - **The calendar names building work properly.** A roof, floodlights, a video screen or a new exterior no longer appears as a stand expansion with "0 new seats". Estate buildings and the training ground have their own titles.
