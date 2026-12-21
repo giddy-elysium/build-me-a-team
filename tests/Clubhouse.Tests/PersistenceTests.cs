@@ -294,14 +294,14 @@ public class PersistenceTests
     }
 
     [Fact(DisplayName = "AC-26 Autosaves rotate, and each autosave's journal replays to the next save")]
-    public void AC26_autosave_journals_chain()
+    public async Task AC26_autosave_journals_chain()
     {
         using var dir = new TempDir();
         var store = new CareerStore(dir.Path);
         var (game, _) = PlayCareer(store, autosave: true);
         // Autosaves are written in the background. Wait for them, so the newest save and its journal are the ones
         // read below; on a slow machine later autosaves could otherwise rotate over the slot read here.
-        game.WhenSaved().GetAwaiter().GetResult();
+        await game.WhenSaved();
         string careerId = game.Career.Id;
         ulong final = game.World.ComputeHash();
         string lastJournal = game.JournalPath;
@@ -432,6 +432,37 @@ public class PersistenceTests
         }
         Assert.Equal(["autosave-1", "autosave-2", "autosave-3", "autosave-1", "autosave-2"], slots);
         Assert.Null(game.LastAutosaveError);
+    }
+
+    [Fact(DisplayName = "The save list leaves out a slot while a background save swaps its new file in, instead of failing")]
+    public void Save_list_during_swap()
+    {
+        using var dir = new TempDir();
+        var store = new CareerStore(dir.Path);
+        var (w, sim, _) = TestWorlds.WithCareer();
+        var career = store.Create("Swap", w);
+        store.Save(career.Id, "manual-a", w);
+        store.Save(career.Id, "manual-b", w);
+        string slot = store.SlotPath(career.Id, "manual-a");
+        sim.AdvanceDays(3);
+
+        IReadOnlyList<SaveSlot>? locked = null;
+        SaveSlot? missing = new("x", slot, null, null, null);
+        using var snapshot = store.Snapshot(w);
+        var meta = store.Commit(career.Id, "manual-a", snapshot, beforeSwap: () =>
+        {
+            // The swap replaces the file: for a moment it cannot be opened, then it is not there at all.
+            using (new FileStream(slot, FileMode.Open, FileAccess.ReadWrite, FileShare.None))
+                locked = store.Saves(career.Id);
+            File.Delete(slot);
+            missing = CareerStore.ReadSlot(slot);
+        });
+
+        Assert.NotNull(locked);
+        Assert.All(locked, s => Assert.Null(s.Problem));
+        Assert.Contains(locked, s => s.Name == "manual-b");
+        Assert.Null(missing);
+        Assert.Equal(meta.SaveId, store.Saves(career.Id).Single(s => s.Name == "manual-a").Meta!.SaveId);
     }
 
     [Fact(DisplayName = "Career and slot names cannot leave the career folder")]
