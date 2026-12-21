@@ -14,10 +14,77 @@
         <ItemsControl Name="Tiles" ItemsSource="{Binding Tiles}" Margin="0,0,-12,0">
           <ItemsControl.ItemsPanel><ItemsPanelTemplate><UniformGrid Columns="4" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
         </ItemsControl>
+
+        <!-- Headquarters (G10a): the ground as it stands, the stadium's figures, and the grounds' money this season -->
+        <Grid ColumnDefinitions="3*,20,2*">
+          <Border Classes="card" VerticalAlignment="Top">
+            <StackPanel Spacing="8">
+              <Grid ColumnDefinitions="*,Auto">
+                <StackPanel Spacing="2">
+                  <TextBlock Classes="card-title" Text="{Binding StadiumPanel.Title}" />
+                  <TextBlock Classes="body-strong" Text="{Binding StadiumPanel.Headline}" />
+                </StackPanel>
+                <Button Grid.Column="1" Name="StadiumGo" Classes="sm" Content="{Binding StadiumPanel.Where}" Command="{Binding StadiumPanel.Go}" VerticalAlignment="Top" />
+              </Grid>
+              <c:StadiumCanvas Name="GroundNow" Drawing="{Binding GroundNow}" Look="{Binding Look}" HorizontalAlignment="Stretch" />
+              <TextBlock Classes="small muted" Text="{Binding StadiumPanel.Detail}" TextWrapping="Wrap" />
+              <ItemsControl ItemsSource="{Binding StadiumPanel.Facts}">
+                <ItemsControl.ItemsPanel><ItemsPanelTemplate><UniformGrid Columns="2" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate x:DataType="x:String"><TextBlock Classes="small" Text="{Binding}" Margin="0,2" TextWrapping="Wrap" /></DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+            </StackPanel>
+          </Border>
+          <Border Grid.Column="2" Classes="card" VerticalAlignment="Top">
+            <StackPanel Spacing="8">
+              <Grid ColumnDefinitions="*,Auto">
+                <TextBlock Classes="card-title" Text="The grounds' money" VerticalAlignment="Center" />
+                <Button Grid.Column="1" Classes="sm" Content="Finances" Command="{Binding OpenFinances}" />
+              </Grid>
+              <TextBlock Classes="small muted" Text="{Binding MoneyNote}" TextWrapping="Wrap" />
+              <ItemsControl Name="Money" ItemsSource="{Binding Money}">
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate x:DataType="vm:MoneyLine">
+                    <Grid ColumnDefinitions="*,Auto" Margin="0,4">
+                      <TextBlock Classes="small" Text="{Binding Name}" VerticalAlignment="Center" />
+                      <Border Grid.Column="1" Classes="chip" c:Kind.Class="{Binding Kind}"><TextBlock Text="{Binding Amount}" /></Border>
+                    </Grid>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+            </StackPanel>
+          </Border>
+        </Grid>
+
+        <!-- Every other part of the grounds, each with a link to its page -->
+        <ItemsControl Name="Panels" ItemsSource="{Binding Panels}" Margin="0,0,-16,0">
+          <ItemsControl.ItemsPanel><ItemsPanelTemplate><UniformGrid Columns="3" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+          <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="vm:HqPanel">
+              <Border Classes="card" Margin="0,0,16,16">
+                <StackPanel Spacing="6">
+                  <Grid ColumnDefinitions="*,Auto">
+                    <TextBlock Classes="card-title" Text="{Binding Title}" VerticalAlignment="Center" />
+                    <Button Grid.Column="1" Classes="sm" Content="{Binding Where}" Command="{Binding Go}" />
+                  </Grid>
+                  <Border Classes="chip" c:Kind.Class="{Binding Kind}" HorizontalAlignment="Left"><TextBlock Text="{Binding Headline}" /></Border>
+                  <TextBlock Classes="small muted" Text="{Binding Detail}" TextWrapping="Wrap" />
+                  <ItemsControl ItemsSource="{Binding Facts}">
+                    <ItemsControl.ItemTemplate>
+                      <DataTemplate x:DataType="x:String"><TextBlock Classes="small" Text="{Binding}" Margin="0,1" TextWrapping="Wrap" /></DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                  </ItemsControl>
+                </StackPanel>
+              </Border>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+
         <Grid ColumnDefinitions="*,20,*">
           <Border Classes="card">
             <StackPanel Spacing="8">
-              <TextBlock Classes="card-title" Text="Worth building" />
+              <TextBlock Classes="card-title" Text="Worth doing" />
               <TextBlock Classes="small muted" Text="Nothing stands out: the ground suits the club as it is." IsVisible="{Binding !Recommendations.Count}" />
               <ItemsControl Name="Recommendations" ItemsSource="{Binding Recommendations}">
                 <ItemsControl.ItemTemplate>
@@ -60,6 +127,86 @@
     <!-- History: season by season, and the ground's milestones -->
     <ScrollViewer IsVisible="{Binding ShowHistory}">
       <StackPanel Spacing="20" IsVisible="{Binding Empty, Converter={x:Static ObjectConverters.IsNull}}">
+      <!-- Season snapshots (G10b): the club's figures at each season's end, charted -->
+      <Border Classes="card">
+        <StackPanel Spacing="10">
+          <TextBlock Classes="card-title" Text="Season by season, as recorded" />
+          <TextBlock Name="SnapshotNote" Classes="small muted" Text="{Binding SnapshotNote}" TextWrapping="Wrap" />
+          <ItemsControl Name="Charts" ItemsSource="{Binding Charts}" Margin="0,0,-16,0">
+            <ItemsControl.ItemsPanel><ItemsPanelTemplate><UniformGrid Columns="3" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="vm:HistoryChart">
+                <Border Classes="panel" Margin="0,0,16,16">
+                  <StackPanel Spacing="4">
+                    <TextBlock Classes="body-strong" Text="{Binding Title}" />
+                    <TextBlock Classes="small" Text="{Binding Latest}" />
+                    <c:SeriesChart Name="Chart" Values="{Binding Values}" Second="{Binding Second}" Height="80" Margin="0,6,0,0"
+                                   Stroke="{StaticResource Brush.green-600}" SecondStroke="{StaticResource Brush.blue-600}" Axis="{StaticResource Brush.line-strong}" />
+                    <Grid ColumnDefinitions="*,Auto">
+                      <TextBlock Classes="caption muted" Text="{Binding First}" />
+                      <TextBlock Grid.Column="1" Classes="caption muted" Text="{Binding Last}" />
+                    </Grid>
+                    <TextBlock Classes="caption muted" IsVisible="{Binding HasSecond}"><Run Text="Blue: " /><Run Text="{Binding SecondName}" /></TextBlock>
+                  </StackPanel>
+                </Border>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </StackPanel>
+      </Border>
+
+      <!-- The ground as it was at the end of a recorded season, and the trophy cabinet -->
+      <Grid ColumnDefinitions="3*,20,2*">
+        <Border Classes="card" VerticalAlignment="Top">
+          <StackPanel Spacing="8">
+            <Grid ColumnDefinitions="*,Auto">
+              <TextBlock Classes="card-title" Text="The ground as it was" VerticalAlignment="Center" />
+              <ComboBox Grid.Column="1" Name="PastSeason" ItemsSource="{Binding PastSeasons}" SelectedItem="{Binding PastSeason}" MinWidth="120"
+                        IsVisible="{Binding HasSnapshots}" />
+            </Grid>
+            <TextBlock Classes="small muted" Text="Drawn from the season records once a season has ended." TextWrapping="Wrap" IsVisible="{Binding !HasSnapshots}" />
+            <c:StadiumCanvas Name="PastGround" Drawing="{Binding PastDrawing}" Look="{Binding Look}" HorizontalAlignment="Stretch" IsVisible="{Binding HasSnapshots}" />
+            <TextBlock Name="PastNote" Classes="caption muted" Text="{Binding PastNote}" TextWrapping="Wrap" />
+          </StackPanel>
+        </Border>
+        <Border Grid.Column="2" Classes="card" VerticalAlignment="Top">
+          <StackPanel Spacing="8">
+            <TextBlock Classes="card-title" Text="Trophy cabinet" />
+            <TextBlock Classes="small muted" Text="No honours yet." IsVisible="{Binding !Cabinet.Count}" />
+            <ItemsControl Name="Cabinet" ItemsSource="{Binding Cabinet}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="vm:TrophyRow">
+                  <Grid ColumnDefinitions="70,*" Margin="0,4">
+                    <TextBlock Classes="small" FontWeight="SemiBold" Text="{Binding Season}" VerticalAlignment="Center" />
+                    <Border Grid.Column="1" Classes="chip" c:Kind.Class="{Binding Kind}" HorizontalAlignment="Left"><TextBlock Text="{Binding Title}" TextWrapping="Wrap" /></Border>
+                  </Grid>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </StackPanel>
+        </Border>
+      </Grid>
+
+      <!-- The seasons played since the save began -->
+      <Border Classes="card" IsVisible="{Binding !!Seasons.Count}">
+        <StackPanel Spacing="8">
+          <TextBlock Classes="card-title" Text="Timeline" />
+          <ItemsControl Name="Seasons" ItemsSource="{Binding Seasons}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="vm:SeasonLine">
+                <Grid ColumnDefinitions="70,*" Margin="0,5">
+                  <TextBlock Classes="small" FontWeight="SemiBold" Text="{Binding Season}" />
+                  <StackPanel Grid.Column="1" Spacing="2">
+                    <Border Classes="chip" c:Kind.Class="{Binding Kind}" HorizontalAlignment="Left"><TextBlock Text="{Binding Headline}" TextWrapping="Wrap" /></Border>
+                    <TextBlock Classes="caption muted" Text="{Binding Detail}" TextWrapping="Wrap" IsVisible="{Binding HasDetail}" />
+                  </StackPanel>
+                </Grid>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </StackPanel>
+      </Border>
+
       <Grid ColumnDefinitions="3*,20,2*">
         <Border Classes="card" VerticalAlignment="Top">
           <StackPanel Spacing="8">

@@ -640,7 +640,7 @@ public sealed partial class EstateViewModel(ShellViewModel shell) : ActionPage(s
             return;
         }
         Placing = null;
-        await Act(new Clubhouse.Core.Sessions.BuildOnEstate(def.Key, x, y, turned, Shell.ProjectTerms.StartOn, Shell.ProjectTerms.Staged));
+        await Act(new Clubhouse.Core.Sessions.BuildOnEstate(def.Key, x, y, turned, Shell.ProjectTerms.StartOn, Shell.ProjectTerms.Staged, Shell.ProjectTerms.Propose));
     }
 
     [CommunityToolkit.Mvvm.Input.RelayCommand]

@@ -41,14 +41,22 @@ public static class TrainingGround
     /// <summary>Why the club can't start a training ground now, or null if it can.</summary>
     public static string? CantBuild(World world, ClubId clubId)
     {
+        if (CantPropose(world, clubId) is { } why) return why;
+        var club = world.Club(clubId);
+        long cost = Cost(world.Tier(clubId));
+        if (cost > club.Balance) return $"It costs £{cost:N0}; the club has £{club.Balance:N0}.";
+        return null;
+    }
+
+    /// <summary>Why a training ground can't even be proposed (the club has one, or one is booked), or null.</summary>
+    public static string? CantPropose(World world, ClubId clubId)
+    {
         var club = world.Club(clubId);
         if (club.TrainingGround is { } opened) return $"The club has had a training ground of its own since {opened:yyyy}.";
         if (Building(world, clubId) is { } p)
             return p.Status == ProjectStatus.Scheduled
                 ? $"The training ground is planned, to start on {p.Start:d MMM yyyy}."
                 : $"The training ground is being built, ready on {p.End:d MMM yyyy}.";
-        long cost = Cost(world.Tier(clubId));
-        if (cost > club.Balance) return $"It costs £{cost:N0}; the club has £{club.Balance:N0}.";
         return null;
     }
 
@@ -58,10 +66,11 @@ public static class TrainingGround
     /// </summary>
     public static CommandResult Build(World world, ClubId clubId, bool board = true, ProjectTerms terms = default)
     {
-        if (CantBuild(world, clubId) is { } why) return CommandResult.Fail(why);
+        if ((terms.Propose ? CantPropose(world, clubId) : CantBuild(world, clubId)) is { } why) return CommandResult.Fail(why);
         if (Projects.CantSchedule(world, terms) is { } when) return CommandResult.Fail(when);
         var club = world.Club(clubId);
         long cost = Cost(world.Tier(clubId));
+        if (terms.Propose) return Projects.Propose(world, Project(world, clubId, cost, terms), terms);
         string approval = "";
         if (board && cost > Stadium.Authority(world.Tier(clubId)))
         {
@@ -69,11 +78,7 @@ public static class TrainingGround
             if (!ok) return CommandResult.Fail(reason);
             approval = " " + reason;
         }
-        var project = new FacilityProject
-        {
-            Id = world.Projects.Count, Club = clubId, Stand = StandSide.West, Work = StadiumWork.TrainingGround, Cost = cost, AddedSeats = 0, ClosedSeats = 0,
-            Start = world.Date, End = world.Date.AddDays(Days), Status = ProjectStatus.InProgress,
-        };
+        var project = Project(world, clubId, cost, terms);
         Projects.Commit(world, project, terms, () =>
         {
             if (board) world.News.Add($"{world.Date:d MMM yyyy}: {club.Name} buy land for a training ground of their own (£{cost:N0}).");
@@ -82,6 +87,12 @@ public static class TrainingGround
             return CommandResult.Success($"The training ground is planned to start on {project.Start:d MMM yyyy}: £{cost:N0}, ready by {project.End:d MMM yyyy}.{Stadium.Paying(terms)}{approval}");
         return CommandResult.Success($"Work on the training ground starts: £{cost:N0}, ready by {world.Date.AddDays(Days):d MMM yyyy}.{Stadium.Paying(terms)}{approval}");
     }
+
+    static FacilityProject Project(World world, ClubId clubId, long cost, ProjectTerms terms) => new()
+    {
+        Id = Projects.NewId(world, terms), Club = clubId, Stand = StandSide.West, Work = StadiumWork.TrainingGround, Cost = cost, AddedSeats = 0, ClosedSeats = 0,
+        Start = world.Date, End = world.Date.AddDays(Days), Status = ProjectStatus.InProgress,
+    };
 
     /// <summary>What a training ground project builds, in words.</summary>
     public const string Description = "a training ground of the club's own";

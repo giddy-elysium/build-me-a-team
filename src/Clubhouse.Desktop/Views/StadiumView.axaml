@@ -35,7 +35,7 @@
           <ComboBox Name="Side" ItemsSource="{Binding Sides}" SelectedItem="{Binding Side}" HorizontalAlignment="Stretch" />
           <Border Classes="note" c:Kind.Class="info" IsVisible="{Binding Busy, Converter={x:Static ObjectConverters.IsNotNull}}"><TextBlock Text="{Binding Busy}" /></Border>
           <Border Classes="note" c:Kind.Class="neutral" IsVisible="{Binding NoWork, Converter={x:Static ObjectConverters.IsNotNull}}"><TextBlock Text="{Binding NoWork}" /></Border>
-          <StackPanel Spacing="12" IsEnabled="{Binding CanBuild}" IsVisible="{Binding NoWork, Converter={x:Static ObjectConverters.IsNull}}">
+          <StackPanel Spacing="12" IsEnabled="{Binding CanPlan}" IsVisible="{Binding NoWork, Converter={x:Static ObjectConverters.IsNull}}">
             <ComboBox Name="Work" ItemsSource="{Binding Works}" SelectedItem="{Binding Work}" HorizontalAlignment="Stretch" />
             <StackPanel Spacing="4" IsVisible="{Binding IsExpand}">
               <TextBlock Classes="small" Text="Kind of seating" />
@@ -47,7 +47,7 @@
             <TextBlock Classes="small muted" Text="{Binding Preview}" TextWrapping="Wrap" />
             <Border Classes="note" c:Kind.Class="{Binding ApprovalKind}"><TextBlock Text="{Binding Approval}" /></Border>
             <views:ProjectTermsPicker Name="Terms" DataContext="{Binding Terms}" />
-            <Button Name="Start" Classes="primary sm" Content="Order the work" Command="{Binding StartCommand}" />
+            <Button Name="Start" Classes="primary sm" Content="{Binding OrderText}" Command="{Binding StartCommand}" IsEnabled="{Binding CanOrder}" />
           </StackPanel>
           <Border Classes="note" c:Kind.Class="{Binding FeedbackKind}" IsVisible="{Binding HasFeedback}"><TextBlock Text="{Binding Feedback}" /></Border>
         </StackPanel>

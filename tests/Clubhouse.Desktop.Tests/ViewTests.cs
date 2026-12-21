@@ -199,8 +199,21 @@ public sealed class ViewTests : IDisposable
         shell.Finances.SelectedSubTab = 0;
         Snapshot(window, "finances");
         Visit(shell, shell.Infrastructure);
+        shell.Infrastructure.SelectedSubTab = 0;
+        Dispatcher.UIThread.RunJobs();
+        // Headquarters (G10a): the ground drawn, a panel for each part of the grounds, and the season's money
+        var overview = Shown<InfrastructureView>(window);
+        Assert.NotNull(overview.FindControl<Clubhouse.Desktop.Controls.StadiumCanvas>("GroundNow")!.Drawing);
+        Assert.Equal(6, overview.FindControl<ItemsControl>("Panels")!.ItemCount);
+        Assert.True(overview.FindControl<ItemsControl>("Money")!.ItemCount >= 2);
         Snapshot(window, "infrastructure");
         shell.Infrastructure.SelectedSubTab = 1;
+        // History (G10b): the snapshot charts, the ground as it was, the trophy cabinet and the timeline are there
+        var history = Shown<InfrastructureView>(window);
+        Assert.NotNull(history.FindControl<ItemsControl>("Charts"));
+        Assert.NotNull(history.FindControl<Clubhouse.Desktop.Controls.StadiumCanvas>("PastGround"));
+        Assert.NotNull(history.FindControl<ItemsControl>("Cabinet"));
+        Assert.False(string.IsNullOrEmpty(history.FindControl<TextBlock>("SnapshotNote")!.Text));
         Snapshot(window, "infrastructure-history");
         shell.Infrastructure.SelectedSubTab = 0;
         // Projects (G2b): the page loads, with its tiles, on both tabs
@@ -224,6 +237,30 @@ public sealed class ViewTests : IDisposable
         Snapshot(window, "estate-club");
         shell.Estate.Overlay = shell.Estate.Overlays[0];
         shell.Estate.ClearChoiceCommand.Execute(null);
+        // Masterplan and Timeline (G9): two proposals on one stand, weighed up together and drawn as bars, here and in the calendar
+        var clubId = shell.World.Career!.Club!.Value;
+        var proposedStand = shell.World.Club(clubId).Stands.First(s => !s.IsCorner && s.IsBuilt && s.Tiers == 1);
+        var propose = new Clubhouse.Core.Clubs.ProjectTerms(Propose: true);
+        Assert.True(Clubhouse.Core.Clubs.Stadium.Expand(shell.World, clubId, proposedStand.Side, 2_000, terms: propose).Ok);
+        Assert.True(Clubhouse.Core.Clubs.Stadium.Build(shell.World, clubId, proposedStand.Side, Clubhouse.Core.Domain.StadiumWork.Tier, propose).Ok);
+        shell.Refresh();
+        Visit(shell, shell.Projects);
+        shell.Projects.SelectedSubTab = ProjectsViewModel.Plan;
+        var projectsView = Shown<ProjectsView>(window);
+        Assert.Equal(2, projectsView.FindControl<ItemsControl>("Proposals")!.ItemCount);
+        Assert.Equal(1, projectsView.FindControl<ItemsControl>("Overlaps")!.ItemCount);
+        Snapshot(window, "projects-masterplan");
+        shell.Projects.SelectedSubTab = ProjectsViewModel.Timeline;
+        Dispatcher.UIThread.RunJobs();
+        Assert.Equal(2, projectsView.GetVisualDescendants().OfType<ProjectTimelineView>().Single().FindControl<ItemsControl>("Bars")!.ItemCount);
+        Snapshot(window, "projects-timeline");
+        shell.Projects.SelectedSubTab = 0;
+        shell.SelectedPage = shell.Calendar;
+        shell.Calendar.SelectedSubTab = CalendarViewModel.Timeline;
+        Dispatcher.UIThread.RunJobs();
+        Assert.Equal(2, Shown<CalendarView>(window).GetVisualDescendants().OfType<ProjectTimelineView>().Single().FindControl<ItemsControl>("Bars")!.ItemCount);
+        Snapshot(window, "calendar-timeline");
+        shell.Calendar.SelectedSubTab = 0;
         Visit(shell, shell.Stadium);
         Assert.NotNull(Shown<StadiumView>(window).FindControl<ProjectTermsPicker>("Terms")?.FindControl<ComboBox>("TermsStart"));
         var ground = Shown<StadiumView>(window).FindControl<Clubhouse.Desktop.Controls.StadiumCanvas>("Ground");
@@ -262,6 +299,15 @@ public sealed class ViewTests : IDisposable
         Dispatcher.UIThread.RunJobs();
         Assert.Equal(shown.Key, drawn.SelectedPin);
         Snapshot(window, "facilities-picked");
+
+        // Ground rules (G10c): the licence, the league's dates, now against the division above, and what to do
+        Visit(shell, shell.GroundRules);
+        var rules = Shown<GroundRulesView>(window);
+        Assert.False(string.IsNullOrEmpty(((TextBlock)rules.FindControl<Border>("Licence")!.Child!).Text));
+        Assert.True(rules.FindControl<ItemsControl>("Inspections")!.ItemCount > 0);
+        Assert.Equal(shell.GroundRules.Compare.Count, rules.FindControl<ItemsControl>("Compare")!.ItemCount);
+        Assert.Equal(shell.GroundRules.Actions.Count, rules.FindControl<ItemsControl>("Actions")!.ItemCount);
+        Snapshot(window, "ground-rules");
         Visit(shell, shell.Board);
         Snapshot(window, "board");
         Visit(shell, shell.Career);

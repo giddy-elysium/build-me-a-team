@@ -61,6 +61,7 @@ public static class StadiumFacilities
         var def = Catalogue.Current.Facility(key);
         var club = world.Club(clubId);
         int level = LevelOf(club, def.Key) + 1;
+        if (terms.Propose) return Projects.Propose(world, Project(Projects.NewId(world, terms), world, clubId, def, level, next, ProjectStatus.InProgress), terms);
         if (next.Cost > club.Balance) return CommandResult.Fail($"It costs £{next.Cost:N0}; the club has £{club.Balance:N0}.");
         string approval = "";
         if (next.Cost > Stadium.Authority(world.Tier(clubId)))
@@ -68,12 +69,12 @@ public static class StadiumFacilities
             var (ok, reason) = Stadium.BoardDecision(world, clubId, next.Cost);
             if (!ok)
             {
-                world.Projects.Add(Project(world.Projects.Count, world, clubId, def, level, next, ProjectStatus.Rejected));
+                Projects.Store(world, Project(Projects.NewId(world, terms), world, clubId, def, level, next, ProjectStatus.Rejected));
                 return CommandResult.Fail(reason);
             }
             approval = " " + reason;
         }
-        var project = Project(world.Projects.Count, world, clubId, def, level, next, ProjectStatus.InProgress);
+        var project = Project(Projects.NewId(world, terms), world, clubId, def, level, next, ProjectStatus.InProgress);
         Projects.Commit(world, project, terms, () =>
         {
             if (news) world.News.Add($"{world.Date:d MMM yyyy}: {club.Name} start work on {Describe(def, level)} (£{next.Cost:N0}).");

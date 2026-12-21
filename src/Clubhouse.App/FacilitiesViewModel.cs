@@ -355,7 +355,7 @@ public sealed partial class FacilitiesViewModel(ShellViewModel shell, FacilityPa
     }
 
     [RelayCommand]
-    async Task BuildSite() => await Act(new BuildTrainingGround(Shell.ProjectTerms.StartOn, Shell.ProjectTerms.Staged));
+    async Task BuildSite() => await Act(new BuildTrainingGround(Shell.ProjectTerms.StartOn, Shell.ProjectTerms.Staged, Shell.ProjectTerms.Propose));
 
     /// <summary>When the work starts and how it is paid for.</summary>
     public ProjectTermsChoice Terms => Shell.ProjectTerms;
@@ -533,7 +533,7 @@ public sealed partial class FacilitiesViewModel(ShellViewModel shell, FacilityPa
     async Task Build()
     {
         if (Selected is not { } row) return;
-        await Act(new UpgradeFacility(row.Key, Shell.ProjectTerms.StartOn, Shell.ProjectTerms.Staged));
+        await Act(new UpgradeFacility(row.Key, Shell.ProjectTerms.StartOn, Shell.ProjectTerms.Staged, Shell.ProjectTerms.Propose));
     }
 
     [RelayCommand]

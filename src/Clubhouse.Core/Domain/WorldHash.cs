@@ -72,6 +72,12 @@ public static class WorldHash
         {
             h.Add(x.Club.Value); h.Add(x.Year); h.Add((int)x.Kind); h.Add(x.Text); h.Add(x.BeforeSave);
         }
+        h.Add(w.SeasonSnapshots.Count);
+        foreach (var x in w.SeasonSnapshots)
+        {
+            h.Add(x.Season); h.Add(x.Club.Value); h.Add(x.Capacity); h.Add(x.AverageCrowd); h.Add(x.Reputation); h.Add(x.InfrastructureValue);
+            h.Add(x.TrainingRating); h.Add(x.AcademyRating); h.Add(x.Revenue); h.Add(x.Facilities); h.Add(x.Ground);
+        }
         h.Add(w.Projects.Count);
         foreach (var pr in w.Projects)
         {
