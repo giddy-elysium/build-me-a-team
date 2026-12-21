@@ -7,7 +7,6 @@ using Avalonia.Threading;
 using Avalonia.VisualTree;
 using Clubhouse.App;
 using Clubhouse.Data;
-using Clubhouse.Desktop;
 using Clubhouse.Desktop.Views;
 
 [assembly: AvaloniaTestApplication(typeof(Clubhouse.Desktop.Tests.TestApp))]

@@ -59,6 +59,9 @@ dotnet_diagnostic.CA1051.severity = none
 # Configuration records spell out every rule value, including defaults such as PointsLoss = 0.
 dotnet_diagnostic.CA1805.severity = none
 
+# Unused using directives fail the build (needs GenerateDocumentationFile, set in Directory.Build.props).
+dotnet_diagnostic.IDE0005.severity = warning
+
 [tests/**.cs]
 # Test names read as sentences: Given_when_then.
 dotnet_diagnostic.CA1707.severity = none

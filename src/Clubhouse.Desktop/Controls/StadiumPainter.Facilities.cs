@@ -1,5 +1,4 @@
 using Avalonia;
-using Avalonia.Media;
 using Clubhouse.App;
 using Clubhouse.Core.Domain;
 using Clubhouse.Desktop.Iso;

@@ -294,14 +294,14 @@ public class PersistenceTests
     }
 
     [Fact(DisplayName = "AC-26 Autosaves rotate, and each autosave's journal replays to the next save")]
-    public void AC26_autosave_journals_chain()
+    public async Task AC26_autosave_journals_chain()
     {
         using var dir = new TempDir();
         var store = new CareerStore(dir.Path);
         var (game, _) = PlayCareer(store, autosave: true);
         // Autosaves are written in the background. Wait for them, so the newest save and its journal are the ones
         // read below; on a slow machine later autosaves could otherwise rotate over the slot read here.
-        game.WhenSaved().GetAwaiter().GetResult();
+        await game.WhenSaved();
         string careerId = game.Career.Id;
         ulong final = game.World.ComputeHash();
         string lastJournal = game.JournalPath;

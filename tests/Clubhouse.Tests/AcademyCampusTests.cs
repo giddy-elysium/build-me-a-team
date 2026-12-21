@@ -3,7 +3,6 @@ using Clubhouse.App;
 using Clubhouse.Core.Clubs;
 using Clubhouse.Core.Domain;
 using Clubhouse.Core.Infrastructure;
-using Clubhouse.Core.Sessions;
 using Clubhouse.Data;
 
 namespace Clubhouse.Tests;

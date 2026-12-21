@@ -1,5 +1,4 @@
 using Clubhouse.Core.Competition;
-using Clubhouse.Core.Random;
 
 namespace Clubhouse.Core.Domain;
 

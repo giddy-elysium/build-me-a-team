@@ -15,5 +15,9 @@
     <!-- Linting: .NET analyzers and the .editorconfig style rules run in every build; CI fails on any warning. -->
     <AnalysisLevel>latest-recommended</AnalysisLevel>
     <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
+    <!-- The compiler reports unused usings (IDE0005) only when it builds documentation. Doc comments stay optional:
+         CS1591 (missing comment) and CS1573 (a comment that names only some parameters) are off. -->
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <NoWarn>$(NoWarn);CS1591;CS1573</NoWarn>
   </PropertyGroup>
 </Project>
