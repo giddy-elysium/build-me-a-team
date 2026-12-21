@@ -47,7 +47,7 @@ Before a pull request, run everything, whatever the tier.
 Known problems that are not your change: report them, don't fix them on the way unless asked. As of December 2026:
 
 - `xunit` 2.9.3 in `Clubhouse.Tests` is deprecated. Moving to xUnit v3 needs the newer test platform (pull request #18 was closed for that reason).
-- The "S3b Out of work" test has failed now and then under load. It is being investigated.
+- An autosave can fail now and then if the save list is reading that slot at the moment it is replaced. The status bar says so, and the next autosave goes ahead; this is not fixed yet.
 
 Say in the pull request which failures were there before your change.
 
