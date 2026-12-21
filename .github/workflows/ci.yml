@@ -20,29 +20,73 @@ jobs:
   build:
     # Windows: the game ships for Windows, and determinism (same seed, same world hash) is checked on the target OS.
     runs-on: windows-latest
+    timeout-minutes: 30
     defaults:
       run:
         shell: bash
     steps:
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0 # to compare with the base and see what changed
+      - name: What changed (documentation only skips the build and tests)
+        id: changes
+        env:
+          EVENT: ${{ github.event_name }}
+          PR_BASE: ${{ github.event.pull_request.base.sha }}
+          PUSH_BEFORE: ${{ github.event.before }}
+        run: |
+          # This job is a required check, so it always runs and reports; it only skips the expensive steps.
+          # Documentation: Markdown anywhere, docs/ (but not docs/design-system, which generates the theme),
+          # the licence, issue templates and agent skills. Anything else, or an unknown base, runs everything.
+          base=$([ "$EVENT" = pull_request ] && echo "$PR_BASE" || echo "$PUSH_BEFORE")
+          docs_only=false
+          if [ -n "$base" ] && [ "$base" != 0000000000000000000000000000000000000000 ] && files=$(git diff --name-only "$base" HEAD) && [ -n "$files" ]; then
+            other=$( { echo "$files" | grep -vE '\.md$|^LICENSE$|^\.github/ISSUE_TEMPLATE/|^\.claude/skills/' | grep -vE '^docs/'; echo "$files" | grep -E '^docs/design-system/' | grep -vE '\.md$'; } || true)
+            [ -z "$other" ] && docs_only=true
+          fi
+          echo "docs_only=$docs_only" >> "$GITHUB_OUTPUT"
+          echo "Documentation only: $docs_only"
       - uses: actions/setup-dotnet@v6
+        if: steps.changes.outputs.docs_only != 'true'
         with:
           global-json-file: global.json
       - uses: actions/cache@v6
+        if: steps.changes.outputs.docs_only != 'true'
         with:
           path: ~/.nuget/packages
           key: nuget-${{ runner.os }}-${{ hashFiles('**/*.csproj', 'Directory.Build.props', 'global.json') }}
           restore-keys: nuget-${{ runner.os }}-
       - run: dotnet restore
+        if: steps.changes.outputs.docs_only != 'true'
+      - name: Dependencies (known vulnerabilities fail on high or critical; deprecations warn)
+        if: steps.changes.outputs.docs_only != 'true'
+        run: |
+          dotnet list package --vulnerable --include-transitive > vulnerable.txt 2>&1
+          dotnet list package --deprecated > deprecated.txt 2>&1
+          found=$(grep -E '^\s*>' vulnerable.txt || true)
+          echo "VULNERABLE=$(echo -n "$found" | grep -c . || true)" >> "$GITHUB_ENV"
+          if echo "$found" | grep -qE '\b(High|Critical)\b'; then
+            echo "$found"
+            echo "::error::A package has a known high or critical vulnerability. Update it (dotnet list package --vulnerable --include-transitive)."
+            exit 1
+          fi
+          [ -n "$found" ] && echo "::warning::Packages with known low or moderate vulnerabilities: $(echo "$found" | awk '{print $2}' | sort -u | tr '\n' ' ')"
+          deprecated=$( (grep -E '^\s*>' deprecated.txt || true) | awk '{print $2}' | sort -u | tr '\n' ' ')
+          [ -n "$deprecated" ] && echo "::warning::Deprecated packages: $deprecated"
+          true
       - name: Lint (formatting and code style)
+        if: steps.changes.outputs.docs_only != 'true'
         run: dotnet format --verify-no-changes --no-restore
       - name: Build (any compiler or analyzer warning fails)
+        if: steps.changes.outputs.docs_only != 'true'
         run: dotnet build -c Release --no-restore -warnaserror
       - name: Test with coverage
+        if: steps.changes.outputs.docs_only != 'true'
         run: |
           set -o pipefail
           dotnet test -c Release --no-build --collect:"XPlat Code Coverage" --results-directory coverage 2>&1 | tee test-output.txt
       - name: Check coverage minimums
+        if: steps.changes.outputs.docs_only != 'true'
         run: |
           # Only Clubhouse.Tests collects coverage (the headless view tests do not), so there is one report.
           file=$(grep -l 'package name="Clubhouse.Core"' $(find coverage -name coverage.cobertura.xml) | head -1)
@@ -52,6 +96,7 @@ jobs:
           echo "BRANCHES=$(awk -v r="$branches" 'BEGIN { printf "%.1f", r * 100 }')" >> "$GITHUB_ENV"
           awk -v l="$lines" -v b="$branches" 'BEGIN { if (l < 0.90 || b < 0.85) { print "::error::Coverage below the minimum (90% lines, 85% branches): lines " l * 100 "%, branches " b * 100 "%."; exit 1 } }'
       - name: Determinism (same seed, same world hash)
+        if: steps.changes.outputs.docs_only != 'true'
         run: |
           run() { dotnet run -c Release --no-build --project src/Clubhouse.Headless -- simulate --seasons 3 --seed 42 | grep 'World hash'; }
           first=$(run); second=$(run)
@@ -61,6 +106,7 @@ jobs:
             exit 1
           fi
       - name: Saves (play a season on disk, replay its journal, load a save)
+        if: steps.changes.outputs.docs_only != 'true'
         run: |
           set -o pipefail
           H="dotnet run -c Release --no-build --project src/Clubhouse.Headless --"
@@ -78,6 +124,7 @@ jobs:
           $H save --seasons 1 --seed 42 --out "$RUNNER_TEMP/one.db"
           $H load --save "$RUNNER_TEMP/one.db"
       - name: Twenty-season plausibility
+        if: steps.changes.outputs.docs_only != 'true'
         run: |
           set -o pipefail
           dotnet run -c Release --no-build --project src/Clubhouse.Headless -- benchmark --seasons 20 --seed 1 | tee benchmark.txt
@@ -86,12 +133,18 @@ jobs:
         run: |
           # One summary line per test project: add them up.
           count() { grep -oP "$1:\s+\K[0-9]+" test-output.txt | awk '{ s += $1 } END { print s + 0 }'; }
+          if [ "${{ steps.changes.outputs.docs_only }}" = true ]; then
+            echo "Documentation only: the build, tests and simulation checks were skipped." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
           {
             echo "### Tests"
             echo
             echo "| Tests | Passed | Failed | Lines | Branches |"
             echo "| --- | --- | --- | --- | --- |"
             echo "| $(count Total) | $(count Passed) | $(count Failed) | ${LINES:-?}% | ${BRANCHES:-?}% |"
+            echo
+            echo "Known vulnerable packages: ${VULNERABLE:-?} (high or critical fail the build)."
             echo
             echo "Coverage counts \`Clubhouse.Core\`, \`Clubhouse.Data\` and the view-models in \`Clubhouse.App\`; the Avalonia views are checked by headless tests. Minimums: 90% lines, 85% branches."
             echo

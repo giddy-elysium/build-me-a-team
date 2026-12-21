@@ -1,0 +1,57 @@
+name: Security
+
+# Static analysis and dependency review, using GitHub's own free tools for public repositories.
+# Not a required check: findings appear under Security > Code scanning and on the pull request.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    paths-ignore: ["**/*.md", "docs/**", "LICENSE", ".github/ISSUE_TEMPLATE/**"]
+  schedule:
+    - cron: "17 4 * * 1" # Mondays, to catch newly published advisories for code that hasn't changed
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  codeql:
+    name: CodeQL (${{ matrix.language }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      security-events: write # upload the results to code scanning
+    strategy:
+      fail-fast: false
+      matrix:
+        # csharp: insecure patterns in the game's code; actions: unsafe workflow patterns such as script injection.
+        language: [csharp, actions]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: github/codeql-action/init@v4
+        with:
+          languages: ${{ matrix.language }}
+          build-mode: none # analyse the source without building, so no Windows runner or .NET setup is needed
+      - uses: github/codeql-action/analyze@v4
+        with:
+          category: /language:${{ matrix.language }}
+
+  dependency-review:
+    # Flags a pull request that adds a dependency with a known vulnerability or an incompatible licence.
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: write # comment the summary on the pull request
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/dependency-review-action@v5
+        with:
+          fail-on-severity: high
+          comment-summary-in-pr: on-failure
