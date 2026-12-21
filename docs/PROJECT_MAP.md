@@ -84,7 +84,7 @@ dotnet test tests/Clubhouse.Tests --filter "FullyQualifiedName~ProjectLifecycleT
 dotnet test tests/Clubhouse.Tests --filter "DisplayName~AC-134"
 ```
 
-The full checks are in [AGENTS.md](../AGENTS.md#verifying) and [CONTRIBUTING.md](CONTRIBUTING.md).
+Which checks to run, and how to read their failures: [QUALITY_CHECKS.md](QUALITY_CHECKS.md). Which tests a change must add: [CONTRIBUTING.md](CONTRIBUTING.md#tests).
 
 ## Where to look first
 

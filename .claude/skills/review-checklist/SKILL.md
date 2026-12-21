@@ -6,10 +6,12 @@ description: Checklist for reviewing a Clubhouse change before commit or pull re
 # Review checklist
 
 ## When to use
+
 - Before a commit of a slice, before a pull request, or when asked to review.
 - Alongside the built-in `/code-review`, which hunts for bugs in general: this list adds the risks particular to Clubhouse.
 
 ## Workflow
+
 1. **Read the diff, not the repo:** `git diff main...HEAD --stat`, then only the files that matter. Read surrounding code only where a finding needs it.
 2. **Check the hard-to-reverse foundations** (AGENTS.md, *Changes that are expensive to undo*):
    - **Determinism:** randomness goes through `Rng.For`; no `DateTime.Now`, unordered dictionary iteration or parallel order in results. New state is in `WorldHash.Compute`.
@@ -25,4 +27,5 @@ description: Checklist for reviewing a Clubhouse change before commit or pull re
 4. **Report findings** most severe first, each with the file, line and a concrete failure case. Say what you didn't check.
 
 ## Outcome
+
 A short list of verified findings, or a plain statement that none were found and what was covered.

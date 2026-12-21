@@ -6,10 +6,12 @@ description: Build or change a Clubhouse game feature end to end (Core rule, com
 # Feature development
 
 ## When to use
+
 - A new rule, player action, screen behaviour or piece of saved state.
 - A change to how an existing feature works.
 
 ## Workflow
+
 1. **Understand first.** Find the feature with a targeted search (type, command or catalogue key). Read its tests and its wiki page if it has one. Use [docs/PROJECT_MAP.md](../../../docs/PROJECT_MAP.md) to find the area; don't read whole folders.
 2. **Look for what to reuse** (AGENTS.md, *Building on what exists*): `ActionPage.Act`, `Choice`/`StatTile`/`ProjectRow`, `Format`, `Projects.Commit`, the Iso kit.
 3. **Build along the usual path**, one layer at a time:
@@ -23,4 +25,5 @@ description: Build or change a Clubhouse game feature end to end (Core rule, com
 7. **Changelog** entry if a player would notice. Commit with an `Added:`/`Changed:`/`Fixed:` prefix on the feature branch.
 
 ## Outcome
+
 A complete, working slice: rule, command, screen and tests, with saves and journals still loading. Report what was verified, and what was assumed or left undone.

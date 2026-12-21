@@ -8,7 +8,7 @@ Working instructions for AI agents on Clubhouse, an original football club manag
 - **Rules and checks:** [docs/CONTRIBUTING.md](docs/CONTRIBUTING.md). It covers the determinism rules, the tests each kind of change needs, code style, and commit types. Follow it rather than re-deriving it.
 - **Designs, plans and acceptance criteria:** the [GitHub wiki](https://github.com/giddy-elysium/build-me-a-team/wiki). Tests use the wiki's AC IDs in their display names, such as `AC-134`.
 - **Layout:** [docs/PROJECT_MAP.md](docs/PROJECT_MAP.md) maps the layers, the areas of each project, where tests go, and where to look first for common tasks. Open it when a task touches an area you don't know yet, instead of exploring folders.
-- **Workflows:** step-by-step skills in `.claude/skills/`: `feature-development`, `ui-design`, `review-checklist`, `debugging` and `testing`. Each `SKILL.md` starts with a one-line description of when it applies. Read only the one that fits the task.
+- **Workflows:** step-by-step skills in `.claude/skills/`: `feature-development`, `ui-design`, `review-checklist`, `debugging`, `testing` and `refactoring`. Each `SKILL.md` starts with a one-line description of when it applies. Read only the one that fits the task.
 
 ## Working efficiently
 
@@ -56,7 +56,7 @@ Say what you assumed and what you traded off when it matters.
 
 ## Verifying
 
-Match the checks to the risk. Run the ones the change could break, and run all of them before a pull request:
+Match the checks to the risk, using the tiers in [docs/QUALITY_CHECKS.md](docs/QUALITY_CHECKS.md) (open it when deciding what to run, or when a check fails). Run the ones the change could break, and run all of them before a pull request:
 
 ```bash
 dotnet build -c Release -warnaserror          # CI treats every warning as an error
@@ -65,10 +65,10 @@ dotnet format --verify-no-changes             # code style (.editorconfig)
 dotnet run -c Release --project src/Clubhouse.Headless -- benchmark --seasons 20 --seed 1
 ```
 
-- CI also needs coverage of Core and Data at or above 90% of lines and 85% of branches, and checks determinism and journal replay.
+- CI also needs coverage of Core and Data at or above 90% of lines and 85% of branches, checks determinism, journal replay and vulnerable packages, and runs CodeQL. Documentation-only changes skip the build and tests.
 - For any change to tokens or icons, edit `docs/design-system`, then run `CLUBHOUSE_UPDATE_DESIGN=1 dotnet test tests/Clubhouse.Desktop.Tests`. Never edit the generated `Theme/Icons.axaml` or the tokens file by hand.
 - Views are checked headless in `tests/Clubhouse.Desktop.Tests/ViewTests.cs`. Avalonia gives each `UserControl` its own name scope, so find a control through its parent control's name.
-- Report results as they were. Never say tests pass unless they ran and passed here. List known failures, flaky tests and anything left undone.
+- Report results as they were. Never say tests pass unless they ran and passed here. Keep failures that were there before your change apart from new ones, and list flaky tests and anything left undone.
 
 ## Documentation
 

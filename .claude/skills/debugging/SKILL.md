@@ -6,9 +6,11 @@ description: Find and fix a Clubhouse bug, failing test, determinism break, save
 # Debugging
 
 ## When to use
+
 - A failing test or CI check, a crash, wrong numbers on a screen, a world hash mismatch, a save or journal problem.
 
 ## Workflow
+
 1. **Reproduce with the smallest run.**
    - One test: `dotnet test tests/Clubhouse.Tests --filter "FullyQualifiedName~<Class>"` or `--filter "DisplayName~AC-26"`.
    - Simulation: `dotnet run --project src/Clubhouse.Headless -- simulate --seed 1 --seasons 2` prints the world hash; run it twice to check determinism.
@@ -25,4 +27,5 @@ description: Find and fix a Clubhouse bug, failing test, determinism break, save
 5. Known flaky under load: "AC-26 Autosaves rotate" and "S3b Out of work". Re-run alone before chasing them.
 
 ## Outcome
+
 The root cause named, a fix, a regression test, and the command output that shows it passing.
