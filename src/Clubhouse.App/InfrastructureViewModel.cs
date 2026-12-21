@@ -60,7 +60,7 @@ public sealed record Recommendation(string Title, string Why, IRelayCommand Go, 
 /// <summary>
 /// Infrastructure overview: the ground's numbers at a glance (capacity, crowds, condition, atmosphere, value, upkeep,
 /// takings, building work), what is worth building next, and how the ground has grown season by season.
-/// Only figures the game really has are shown; land, training and the academy join as they are built.
+/// Only figures the game really has are shown. The headquarters panels and the grounds' money are in InfrastructureHeadquarters.cs.
 /// </summary>
 public sealed partial class InfrastructureViewModel(ShellViewModel shell) : PageViewModel
 {
@@ -123,9 +123,13 @@ public sealed partial class InfrastructureViewModel(ShellViewModel shell) : Page
         Milestones.Clear();
         Heritage.Clear();
         Records.Clear();
+        Panels.Clear();
+        Money.Clear();
         if (world.Career?.Club is not { } id)
         {
             Empty = "You are not managing a club.";
+            StadiumPanel = null;
+            GroundNow = null;
             return;
         }
         Empty = null;
@@ -193,6 +197,8 @@ public sealed partial class InfrastructureViewModel(ShellViewModel shell) : Page
             Recommendations.Add(new Recommendation("More training pitches",
                 $"The squad has {squad} players and the training pitches take {room}: crowded training slows the players' development.",
                 new RelayCommand(() => shell.NavigateTo("Training centre")), "Training centre"));
+        MoreRecommendations(world, club);
+        Headquarters(world, club, world.SeasonYear);
 
         // ---- history: seasons and milestones (a season with a snapshot shows what was recorded at its end)
         var snaps = Clubhouse.Core.Clubs.SeasonSnapshots.Of(world, id);

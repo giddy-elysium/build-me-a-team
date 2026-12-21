@@ -199,6 +199,13 @@ public sealed class ViewTests : IDisposable
         shell.Finances.SelectedSubTab = 0;
         Snapshot(window, "finances");
         Visit(shell, shell.Infrastructure);
+        shell.Infrastructure.SelectedSubTab = 0;
+        Dispatcher.UIThread.RunJobs();
+        // Headquarters (G10a): the ground drawn, a panel for each part of the grounds, and the season's money
+        var overview = Shown<InfrastructureView>(window);
+        Assert.NotNull(overview.FindControl<Clubhouse.Desktop.Controls.StadiumCanvas>("GroundNow")!.Drawing);
+        Assert.Equal(6, overview.FindControl<ItemsControl>("Panels")!.ItemCount);
+        Assert.True(overview.FindControl<ItemsControl>("Money")!.ItemCount >= 2);
         Snapshot(window, "infrastructure");
         shell.Infrastructure.SelectedSubTab = 1;
         // History (G10b): the snapshot charts, the ground as it was, the trophy cabinet and the timeline are there
