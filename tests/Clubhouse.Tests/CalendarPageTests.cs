@@ -1,5 +1,4 @@
 using Clubhouse.App;
-using Clubhouse.Core.Careers;
 using Clubhouse.Core.Clubs;
 using Clubhouse.Core.Domain;
 using Clubhouse.Data;
