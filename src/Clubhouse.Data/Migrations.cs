@@ -36,7 +36,7 @@ internal abstract class Migration
 internal static class Migrations
 {
     /// <summary>Every step, in order. The last step's From + 1 is <see cref="SaveSchema.Version"/>.</summary>
-    public static readonly Migration[] Steps = [new V1ToV2(), new V2ToV3(), new V3ToV4(), new V4ToV5(), new V5ToV6(), new V6ToV7(), new V7ToV8(), new V8ToV9(), new V9ToV10(), new V10ToV11(), new V11ToV12(), new V12ToV13(), new V13ToV14(), new V14ToV15(), new V15ToV16()];
+    public static readonly Migration[] Steps = [new V1ToV2(), new V2ToV3(), new V3ToV4(), new V4ToV5(), new V5ToV6(), new V6ToV7(), new V7ToV8(), new V8ToV9(), new V9ToV10(), new V10ToV11(), new V11ToV12(), new V12ToV13(), new V13ToV14(), new V14ToV15(), new V15ToV16(), new V16ToV17()];
 
     /// <summary>
     /// Bring an open save up to the current version: copy it into memory, run each missing step in one transaction and
@@ -287,6 +287,59 @@ internal sealed class V15ToV16 : Migration
     public override void Apply(SqliteConnection c, SqliteTransaction tx)
     {
         if (!HasTable(c, tx, "season_snapshot")) Sql.Exec(c, SaveSchema.SeasonSnapshot, tx);
+    }
+}
+
+/// <summary>
+/// v16 to v17, campus plots: each club's campus buildings, built or being built, are put on plots of its site's layout by
+/// the same fixed rule a new game uses (<see cref="Clubhouse.Core.Clubs.Campus.Defaults"/>).
+/// </summary>
+internal sealed class V16ToV17 : Migration
+{
+    public override int From => 16;
+    public override string Name => "campus plots";
+
+    public override void Apply(SqliteConnection c, SqliteTransaction tx)
+    {
+        if (HasTable(c, tx, "campus_plot")) return;
+        Sql.Exec(c, SaveSchema.CampusPlot, tx);
+        var cat = Clubhouse.Core.Infrastructure.Catalogue.Current;
+        var clubs = new SortedDictionary<long, (bool Ground, HashSet<string> Have)>();
+        (bool Ground, HashSet<string> Have) Of(long id) => clubs.TryGetValue(id, out var e) ? e : clubs[id] = (false, []);
+        using (var cmd = c.CreateCommand())
+        {
+            cmd.Transaction = tx;
+            cmd.CommandText = """
+                SELECT club_id, key FROM facility WHERE level > 0
+                UNION SELECT club_id, facility FROM facility_project WHERE work = 7 AND status IN (0, 3) AND facility IS NOT NULL;
+                """;
+            using var r = cmd.ExecuteReader();
+            while (r.Read())
+                if (cat.Find(r.GetString(1)) is { } def) Of(r.GetInt64(0)).Have.Add(def.Key);
+        }
+        using (var cmd = c.CreateCommand())
+        {
+            cmd.Transaction = tx;
+            cmd.CommandText = "SELECT club_id FROM training_ground;";
+            using var r = cmd.ExecuteReader();
+            while (r.Read()) clubs[r.GetInt64(0)] = (true, Of(r.GetInt64(0)).Have);
+        }
+        using var insert = c.CreateCommand();
+        insert.Transaction = tx;
+        insert.CommandText = "INSERT INTO campus_plot(club_id, site, plot, facility) VALUES ($club, $site, $plot, $facility);";
+        var club = insert.Parameters.Add("$club", SqliteType.Integer);
+        var site = insert.Parameters.Add("$site", SqliteType.Integer);
+        var plot = insert.Parameters.Add("$plot", SqliteType.Text);
+        var facility = insert.Parameters.Add("$facility", SqliteType.Text);
+        foreach (var (id, (ground, have)) in clubs)
+            foreach (var p in Clubhouse.Core.Clubs.Campus.Defaults(ground, have))
+            {
+                club.Value = id;
+                site.Value = (long)p.Site;
+                plot.Value = p.Plot;
+                facility.Value = p.Facility;
+                insert.ExecuteNonQuery();
+            }
     }
 }
 

@@ -46,6 +46,47 @@ public static class Academy
         return Catalogue.Current.AcademyGrades.FirstOrDefault(g => (!g.NeedsHead || head) && Missing(c, g).Count == 0);
     }
 
+    /// <summary>
+    /// What closing the gap to a grade takes, requirement by requirement, in the grade's order: each facility it needs,
+    /// the level it has (counting a level already being built), the cost of the levels still to build, and when the last
+    /// of them would be ready if each were built one after another starting today (or when the level under way is
+    /// finished). <c>Blocked</c> says why a level can't be built yet: no room at the stadium, or another facility first.
+    /// Requirements already met are listed too, with nothing to pay.
+    /// </summary>
+    public static List<GradeStep> Gap(World world, ClubId id, AcademyGrade grade)
+    {
+        var club = world.Club(id);
+        var steps = new List<GradeStep>();
+        foreach (var n in grade.Needs)
+        {
+            if (Catalogue.Current.Find(n.Key) is not { } def) continue;
+            int have = StadiumFacilities.LevelOf(club, def.Key), from = have;
+            var start = world.Date;
+            if (StadiumFacilities.Building(world, id, def.Key) is { } work && work.Section != FacilityMaintenance.Refurbishment && work.FacilityLevel > have)
+            {
+                from = work.FacilityLevel;
+                start = work.End;
+            }
+            long cost = 0;
+            int days = 0;
+            string? blocked = null;
+            for (int level = from + 1; level <= Math.Min(n.Level, def.MaxLevel); level++)
+            {
+                var l = def.Level(level);
+                cost += l.Cost;
+                days += l.Days;
+                if (blocked is null && def.SiteLimit > 0 && level > def.SiteLimit && club.TrainingGround is null)
+                    blocked = $"Level {level} needs a training ground of the club's own.";
+                foreach (var need in l.Needs)
+                    if (blocked is null && StadiumFacilities.LevelOf(club, need.Key) < need.Level
+                        && !grade.Needs.Any(g => g.Key == need.Key && g.Level >= need.Level))
+                        blocked = $"Level {level} needs {Catalogue.Current.Facility(need.Key).Name.ToLowerInvariant()} at level {need.Level} first.";
+            }
+            steps.Add(new GradeStep(def, n.Level, have, from, cost, have >= n.Level ? null : start.AddDays(days), blocked));
+        }
+        return steps;
+    }
+
     /// <summary>What the club's academy lacks for a grade: each facility below the level it needs, with the level it has.</summary>
     public static List<(FacilityDef Def, int Need, int Have)> Missing(Club club, AcademyGrade grade)
     {
@@ -100,4 +141,15 @@ public static class Academy
         }
         return best;
     }
+}
+
+/// <summary>
+/// One requirement of an academy grade and what meeting it takes: the facility, the level needed, the level it has, the
+/// level it will have once work under way is done, the cost of the rest, when it would be ready, and what stands in the way.
+/// </summary>
+public sealed record GradeStep(FacilityDef Def, int Need, int Have, int Building, long Cost, DateOnly? Ready, string? Blocked)
+{
+    public bool Met => Have >= Need;
+    /// <summary>Levels still to go, counting those being built.</summary>
+    public int Upgrades => Math.Max(0, Need - Have);
 }

@@ -1,0 +1,116 @@
+{
+  "version": 1,
+  "about": "How the campuses' buildings and pitches are drawn, stage by stage. A stage covers a run of a facility's levels: a new stage changes the outside of the building, a level within a stage adds a detail. Bodies: none (nothing built here yet: the work happens in the clubhouse or elsewhere), cabin, brick, block (two storeys), modern, glass, houses. Footprints are metres, w along the plot's front and d back from it; they must fit the facility's plot (small 18 by 12, medium 26 by 14, large 50 by 22), leaving 3 metres in front for a track or a pool. Details: sign, glazing (shows what is inside: gym, medical, science, coaching, classroom), canopy, flags, solar, track, pool, extension, planters.",
+  "construction": [
+    { "until": 0.15, "phase": "site", "name": "Clearing the site" },
+    { "until": 0.35, "phase": "foundations", "name": "Foundations" },
+    { "until": 0.65, "phase": "frame", "name": "Building the frame" },
+    { "until": 0.9, "phase": "cladding", "name": "Fitting out" },
+    { "until": 1.0, "phase": "finishing", "name": "Finishing touches" }
+  ],
+  "condition": [
+    { "below": 0.4, "look": "worn-out" },
+    { "below": 0.7, "look": "worn" }
+  ],
+  "people": [ "academy-coaching", "youth-scouting" ],
+  "buildings": [
+    {
+      "facility": "player-hub", "plot": "large", "sign": "CLUBHOUSE",
+      "stages": [
+        { "name": "Makeshift", "from": 1, "to": 2, "body": "cabin", "w": 12, "d": 5, "h": 2.8, "details": [ { "part": "extension", "from": 2 } ] },
+        { "name": "Basic", "from": 3, "to": 4, "body": "brick", "w": 26, "d": 12, "h": 4, "details": [ { "part": "sign", "from": 3 }, { "part": "extension", "from": 4 } ] },
+        { "name": "Established", "from": 5, "to": 6, "body": "block", "w": 34, "d": 16, "h": 7.5, "details": [ { "part": "sign", "from": 5 }, { "part": "flags", "from": 5 }, { "part": "canopy", "from": 6 } ] },
+        { "name": "Professional", "from": 7, "to": 8, "body": "modern", "w": 44, "d": 20, "h": 11, "details": [ { "part": "sign", "from": 7 }, { "part": "canopy", "from": 7 }, { "part": "planters", "from": 8 } ] },
+        { "name": "Elite", "from": 9, "to": 10, "body": "modern", "w": 48, "d": 21, "h": 13, "details": [ { "part": "sign", "from": 9 }, { "part": "canopy", "from": 9 }, { "part": "planters", "from": 9 }, { "part": "flags", "from": 9 }, { "part": "solar", "from": 10 } ] }
+      ]
+    },
+    {
+      "facility": "gym", "plot": "medium", "sign": "GYM",
+      "stages": [
+        { "name": "Makeshift", "from": 1, "to": 2, "body": "cabin", "w": 12, "d": 5, "h": 2.8, "details": [ { "part": "glazing", "inside": "gym", "from": 1 }, { "part": "sign", "from": 2 } ] },
+        { "name": "Basic", "from": 3, "to": 4, "body": "brick", "w": 16, "d": 10, "h": 4, "details": [ { "part": "glazing", "inside": "gym", "from": 3 }, { "part": "sign", "from": 3 }, { "part": "planters", "from": 4 } ] },
+        { "name": "Established", "from": 5, "to": 6, "body": "block", "w": 22, "d": 12, "h": 7.5, "details": [ { "part": "glazing", "inside": "gym", "from": 5 }, { "part": "sign", "from": 5 }, { "part": "canopy", "from": 6 } ] },
+        { "name": "Professional", "from": 7, "to": 8, "body": "glass", "w": 24, "d": 11, "h": 7, "details": [ { "part": "glazing", "inside": "gym", "from": 7 }, { "part": "sign", "from": 7 }, { "part": "track", "from": 8 } ] },
+        { "name": "Elite", "from": 9, "to": 10, "body": "modern", "w": 26, "d": 11, "h": 10, "details": [ { "part": "glazing", "inside": "gym", "from": 9 }, { "part": "sign", "from": 9 }, { "part": "track", "from": 9 }, { "part": "solar", "from": 10 } ] }
+      ]
+    },
+    {
+      "facility": "training-medical", "plot": "medium", "sign": "MEDICAL",
+      "stages": [
+        { "name": "In the clubhouse", "from": 1, "to": 2, "body": "none", "details": [] },
+        { "name": "Basic", "from": 3, "to": 4, "body": "brick", "w": 14, "d": 9, "h": 4, "details": [ { "part": "sign", "from": 3 }, { "part": "extension", "from": 4 } ] },
+        { "name": "Established", "from": 5, "to": 6, "body": "block", "w": 20, "d": 12, "h": 7.5, "details": [ { "part": "sign", "from": 5 }, { "part": "glazing", "inside": "medical", "from": 6 } ] },
+        { "name": "Professional", "from": 7, "to": 8, "body": "modern", "w": 24, "d": 12, "h": 8, "details": [ { "part": "sign", "from": 7 }, { "part": "glazing", "inside": "medical", "from": 7 }, { "part": "extension", "from": 8 } ] },
+        { "name": "Elite", "from": 9, "to": 10, "body": "modern", "w": 26, "d": 10, "h": 11, "details": [ { "part": "sign", "from": 9 }, { "part": "glazing", "inside": "medical", "from": 9 }, { "part": "pool", "from": 10 } ] }
+      ]
+    },
+    {
+      "facility": "sports-science", "plot": "small", "sign": "SCIENCE",
+      "stages": [
+        { "name": "In the clubhouse", "from": 1, "to": 5, "body": "none", "details": [] },
+        { "name": "Established", "from": 6, "to": 7, "body": "glass", "w": 12, "d": 8, "h": 4, "details": [ { "part": "glazing", "inside": "science", "from": 6 }, { "part": "sign", "from": 7 } ] },
+        { "name": "Professional", "from": 8, "to": 9, "body": "glass", "w": 16, "d": 10, "h": 6, "details": [ { "part": "glazing", "inside": "science", "from": 8 }, { "part": "sign", "from": 8 }, { "part": "planters", "from": 9 } ] },
+        { "name": "Elite", "from": 10, "to": 10, "body": "glass", "w": 18, "d": 11, "h": 7, "details": [ { "part": "glazing", "inside": "science", "from": 10 }, { "part": "sign", "from": 10 }, { "part": "solar", "from": 10 } ] }
+      ]
+    },
+    {
+      "facility": "coaching-rooms", "plot": "small", "sign": "ANALYSIS",
+      "stages": [
+        { "name": "In the clubhouse", "from": 1, "to": 3, "body": "none", "details": [] },
+        { "name": "Basic", "from": 4, "to": 6, "body": "cabin", "w": 10, "d": 5, "h": 2.8, "details": [ { "part": "glazing", "inside": "coaching", "from": 4 }, { "part": "sign", "from": 6 } ] },
+        { "name": "Professional", "from": 7, "to": 8, "body": "modern", "w": 14, "d": 9, "h": 5, "details": [ { "part": "glazing", "inside": "coaching", "from": 7 }, { "part": "sign", "from": 7 } ] },
+        { "name": "Elite", "from": 9, "to": 10, "body": "glass", "w": 16, "d": 10, "h": 6, "details": [ { "part": "glazing", "inside": "coaching", "from": 9 }, { "part": "sign", "from": 9 }, { "part": "solar", "from": 10 } ] }
+      ]
+    },
+    {
+      "facility": "academy-building", "plot": "large", "sign": "ACADEMY",
+      "stages": [
+        { "name": "In the stand", "from": 1, "to": 2, "body": "none", "details": [] },
+        { "name": "Makeshift", "from": 3, "to": 3, "body": "cabin", "w": 14, "d": 6, "h": 2.8, "details": [ { "part": "glazing", "inside": "classroom", "from": 3 } ] },
+        { "name": "Basic", "from": 4, "to": 5, "body": "brick", "w": 26, "d": 12, "h": 4.5, "details": [ { "part": "sign", "from": 4 }, { "part": "flags", "from": 5 } ] },
+        { "name": "Established", "from": 6, "to": 8, "body": "block", "w": 34, "d": 16, "h": 7, "details": [ { "part": "sign", "from": 6 }, { "part": "glazing", "inside": "gym", "from": 7 }, { "part": "extension", "from": 8 } ] },
+        { "name": "Elite", "from": 9, "to": 10, "body": "modern", "w": 46, "d": 20, "h": 10, "details": [ { "part": "sign", "from": 9 }, { "part": "canopy", "from": 9 }, { "part": "planters", "from": 9 }, { "part": "solar", "from": 10 } ] }
+      ]
+    },
+    {
+      "facility": "education-welfare", "plot": "small", "sign": "SCHOOL",
+      "stages": [
+        { "name": "Staff, not a building", "from": 1, "to": 5, "body": "none", "details": [] },
+        { "name": "Established", "from": 6, "to": 7, "body": "cabin", "w": 12, "d": 5, "h": 2.8, "details": [ { "part": "glazing", "inside": "classroom", "from": 6 }, { "part": "sign", "from": 7 } ] },
+        { "name": "Professional", "from": 8, "to": 9, "body": "brick", "w": 14, "d": 9, "h": 4.5, "details": [ { "part": "glazing", "inside": "classroom", "from": 8 }, { "part": "sign", "from": 8 }, { "part": "planters", "from": 9 } ] },
+        { "name": "Elite", "from": 10, "to": 10, "body": "block", "w": 16, "d": 10, "h": 7, "details": [ { "part": "glazing", "inside": "classroom", "from": 10 }, { "part": "sign", "from": 10 } ] }
+      ]
+    },
+    {
+      "facility": "boarding", "plot": "medium", "sign": "",
+      "stages": [
+        { "name": "Host families", "from": 1, "to": 2, "body": "none", "details": [] },
+        { "name": "Shared houses", "from": 3, "to": 4, "body": "houses", "w": 9, "d": 9, "h": 5.5, "count": 1, "details": [ { "part": "extension", "from": 4 } ] },
+        { "name": "Boarding house", "from": 5, "to": 6, "body": "houses", "w": 9, "d": 10, "h": 6, "count": 2, "details": [ { "part": "planters", "from": 6 } ] },
+        { "name": "Larger boarding house", "from": 7, "to": 8, "body": "brick", "w": 22, "d": 11, "h": 7, "details": [ { "part": "planters", "from": 7 }, { "part": "extension", "from": 8 } ] },
+        { "name": "Boarding school", "from": 9, "to": 10, "body": "block", "w": 24, "d": 12, "h": 9, "details": [ { "part": "planters", "from": 9 }, { "part": "flags", "from": 10 } ] }
+      ]
+    }
+  ],
+  "academy": [
+    { "name": "Borrowed", "grade": 4, "pitches": 0, "smallSided": 0, "details": [] },
+    { "name": "Grassroots", "grade": 4, "pitches": 1, "smallSided": 0, "details": [ "sign" ] },
+    { "name": "Part-time", "grade": 3, "pitches": 1, "smallSided": 1, "details": [ "sign", "fence" ] },
+    { "name": "Full-time", "grade": 2, "pitches": 3, "smallSided": 2, "details": [ "sign", "fence", "planters" ] },
+    { "name": "Elite", "grade": 1, "pitches": 4, "smallSided": 2, "details": [ "sign", "fence", "planters", "flags", "mini-stadium" ] }
+  ],
+  "pitches": [
+    {
+      "facility": "training-pitches", "size": "full",
+      "count": [ 1, 2, 2, 3, 3, 4, 4, 5, 6, 8 ],
+      "floodlit": [ 0, 0, 0, 0, 1, 1, 1, 2, 3, 8 ],
+      "keepersFrom": 3, "allWeatherFrom": 7, "indoorFrom": 9, "hallFrom": 10, "schoolUntil": 0
+    },
+    {
+      "facility": "academy-pitches", "size": "youth",
+      "count": [ 0, 1, 2, 2, 3, 3, 4, 4, 5, 6 ],
+      "floodlit": [ 0, 0, 0, 1, 1, 1, 2, 2, 3, 6 ],
+      "keepersFrom": 0, "allWeatherFrom": 6, "indoorFrom": 8, "hallFrom": 9, "schoolUntil": 1
+    }
+  ]
+}

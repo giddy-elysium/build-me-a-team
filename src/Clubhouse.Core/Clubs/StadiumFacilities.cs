@@ -52,8 +52,12 @@ public static class StadiumFacilities
         return (next, null);
     }
 
-    /// <summary>Start building the next level of a facility; <paramref name="news"/> puts it in the news (not for every computer-run club).</summary>
-    public static CommandResult Upgrade(World world, ClubId clubId, string key, bool news = true, ProjectTerms terms = default)
+    /// <summary>
+    /// Start building the next level of a facility; <paramref name="news"/> puts it in the news (not for every
+    /// computer-run club). A campus building going up for the first time is put on <paramref name="plot"/>, or on the
+    /// first free plot that fits (<see cref="Campus.Place"/>).
+    /// </summary>
+    public static CommandResult Upgrade(World world, ClubId clubId, string key, bool news = true, ProjectTerms terms = default, string? plot = null)
     {
         var (next, why) = Next(world, clubId, key);
         if (next is null) return CommandResult.Fail(why!);
@@ -61,6 +65,9 @@ public static class StadiumFacilities
         var def = Catalogue.Current.Facility(key);
         var club = world.Club(clubId);
         int level = LevelOf(club, def.Key) + 1;
+        if (plot is not null && Campus.CantPlace(club, def.Key, plot) is { } noPlot) return CommandResult.Fail(noPlot);
+        if (plot is null && Campus.Needs.ContainsKey(def.Key) && Campus.PlacementOf(club, def.Key) is null && Campus.FreePlots(club, def.Key).Count == 0)
+            return CommandResult.Fail($"There is no free plot big enough for it at {Campus.LayoutOf(club, Campus.KindOf(def.Key)).Name.ToLowerInvariant()}.");
         if (terms.Propose) return Projects.Propose(world, Project(Projects.NewId(world, terms), world, clubId, def, level, next, ProjectStatus.InProgress), terms);
         if (next.Cost > club.Balance) return CommandResult.Fail($"It costs £{next.Cost:N0}; the club has £{club.Balance:N0}.");
         string approval = "";
@@ -79,6 +86,7 @@ public static class StadiumFacilities
         {
             if (news) world.News.Add($"{world.Date:d MMM yyyy}: {club.Name} start work on {Describe(def, level)} (£{next.Cost:N0}).");
         });
+        Campus.Place(club, def.Key, plot);
         if (project.Status == ProjectStatus.Scheduled)
             return CommandResult.Success($"Work on {Describe(def, level)} is planned to start on {project.Start:d MMM yyyy}: £{next.Cost:N0}, ready by {project.End:d MMM yyyy}.{Stadium.Paying(terms)}{approval}");
         return CommandResult.Success($"Work starts on {Describe(def, level)}: £{next.Cost:N0}, ready by {world.Date.AddDays(next.Days):d MMM yyyy}.{Stadium.Paying(terms)}{approval}");
@@ -121,6 +129,7 @@ public static class StadiumFacilities
         }
         var done = club.Facilities.First(f => f.Key == def.Key);
         done.Condition = 1;
+        Campus.Place(club, def.Key);
         if (p.Section == FacilityMaintenance.Refurbishment)
         {
             Staffing.Notify(world, club.Id, InboxCategory.Finance, $"{def.Name} refurbished", $"The {def.Name.ToLowerInvariant()} is refurbished and as good as new.");

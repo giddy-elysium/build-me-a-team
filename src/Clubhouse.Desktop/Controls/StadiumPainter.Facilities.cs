@@ -2,6 +2,7 @@ using Avalonia;
 using Avalonia.Media;
 using Clubhouse.App;
 using Clubhouse.Core.Domain;
+using Clubhouse.Desktop.Iso;
 
 namespace Clubhouse.Desktop.Controls;
 
@@ -33,43 +34,6 @@ internal sealed partial class StadiumPainter
 
     void Mark(string key, double x, double y, double z) => Marks.TryAdd(key, P(x, y, z));
     void Mark(string key, V3 at) => Marks.TryAdd(key, P(at));
-
-    /// <summary>An ellipse on the picture, turned by <paramref name="turn"/> radians.</summary>
-    void Oval(Point c, double rx, double ry, double turn, Color col, IPen? pen = null)
-    {
-        if (turn == 0) { _ctx.DrawEllipse(B(col), pen, c, rx, ry); return; }
-        using (_ctx.PushTransform(Matrix.CreateRotation(turn) * Matrix.CreateTranslation(c.X, c.Y)))
-            _ctx.DrawEllipse(B(col), pen, new Point(0, 0), rx, ry);
-    }
-
-    /// <summary>A solid block: its two sides that face the camera, then its top.</summary>
-    void Box(double x0, double y0, double x1, double y1, double h, Rgb col, Rgb? top = null, double z0 = 0)
-    {
-        Poly([new(x0, y1, z0), new(x1, y1, z0), new(x1, y1, z0 + h), new(x0, y1, z0 + h)], Lit(col, 0, 1, 0).C(), Outline(0.6));
-        Poly([new(x1, y0, z0), new(x1, y1, z0), new(x1, y1, z0 + h), new(x1, y0, z0 + h)], Lit(col, 1, 0, 0).C(), Outline(0.6));
-        Face(Rect3(x0, y0, x1, y1, z0 + h), top ?? col, 0, 0, 1, 1, Outline());
-    }
-
-    /// <summary>A glass pavilion with mullions and a flat roof; lit warm at night.</summary>
-    void GlassBox(double x0, double y0, double x1, double y1, double h, Rgb frame, double z0 = 0)
-    {
-        var warm = _night ? H("#ffd58a") : S.Glass;
-        Poly([new(x0, y1, z0), new(x1, y1, z0), new(x1, y1, z0 + h), new(x0, y1, z0 + h)], warm.C(_night ? 0.9 : 0.85), Outline(0.6));
-        Poly([new(x1, y0, z0), new(x1, y1, z0), new(x1, y1, z0 + h), new(x1, y0, z0 + h)], (_night ? warm.Shade(0.8) : S.GlassDark).C(0.9), Outline(0.6));
-        for (double x = x0 + 2; x < x1 - 0.5; x += 2) Line(new(x, y1 + 0.02, z0), new(x, y1 + 0.02, z0 + h), frame.C(), 0.6);
-        Face(Rect3(x0 - 0.3, y0 - 0.3, x1 + 0.3, y1 + 0.3, z0 + h), frame, 0, 0, 1, 1, Outline());
-    }
-
-    /// <summary>A striped awning over a kiosk front.</summary>
-    void Awning(double x0, double x1, double y, double z, Rgb col)
-    {
-        const int n = 4;
-        for (int i = 0; i < n; i++)
-        {
-            double a = x0 + (x1 - x0) * i / n, b = x0 + (x1 - x0) * (i + 1) / n;
-            Poly([new(a, y, z), new(b, y, z), new(b, y + 1.2, z - 0.7), new(a, y + 1.2, z - 0.7)], (i % 2 == 1 ? H("#ffffff") : col).C(), Outline(0.5));
-        }
-    }
 
     /// <summary>Facilities on the plaza in front of the ground and round its back, added as props so they sort by depth.</summary>
     void FacilityProps(Action<double, double, Action> add)

@@ -44,6 +44,14 @@
             <TextBlock Classes="caption muted" Text="{Binding NowGives}" TextWrapping="Wrap"
                        IsVisible="{Binding NowGives, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
           </StackPanel>
+          <!-- Where it stands on the campus, how it looks, and the plot a new building goes on -->
+          <StackPanel Spacing="4" IsVisible="{Binding ShowCampus}">
+            <TextBlock Classes="label" Text="ON THE CAMPUS" IsVisible="{Binding PlotText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+            <TextBlock Name="PlotText" Classes="small" Text="{Binding PlotText}" TextWrapping="Wrap"
+                       IsVisible="{Binding PlotText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+            <TextBlock Name="LookText" Classes="caption muted" Text="{Binding LookText}" TextWrapping="Wrap"
+                       IsVisible="{Binding LookText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+          </StackPanel>
           <!-- Its state of repair: a repair brings it back to new now, a refurbishment is a project that takes a while -->
           <StackPanel Spacing="8" IsVisible="{Binding ShowCare}">
             <TextBlock Classes="label" Text="REPAIR" />
@@ -76,6 +84,10 @@
               <TextBlock Classes="small" Text="{Binding NextGives}" TextWrapping="Wrap" />
             </StackPanel>
             <Border Classes="note" c:Kind.Class="{Binding ApprovalKind}"><TextBlock Text="{Binding Approval}" /></Border>
+            <StackPanel Spacing="4" IsVisible="{Binding ChoosesPlot}">
+              <TextBlock Classes="small muted" Text="Plot" />
+              <ComboBox Name="PlotChoice" ItemsSource="{Binding PlotChoices}" SelectedItem="{Binding ChosenPlot}" MinWidth="200" />
+            </StackPanel>
             <views:ProjectTermsPicker Name="BuildTerms" DataContext="{Binding Terms}" />
             <Button Name="Build" Classes="primary sm" Content="{Binding BuildLabel}" Command="{Binding BuildCommand}" />
           </StackPanel>
@@ -94,6 +106,46 @@
                              HorizontalAlignment="Stretch" />
             <TextBlock Classes="caption muted" TextWrapping="Wrap"
                        Text="Each pin is a facility you can see on the ground, with its level. Click one to open it; the categories above show one kind at a time. Rooms inside the stands, such as the dressing rooms, are in the list below. The look is the one chosen on the Stadium page." />
+          </StackPanel>
+        </Border>
+
+        <!-- The campus: its plots, with buildings drawn from their art and pitches by level; click one to open it -->
+        <Border Classes="card" IsVisible="{Binding CampusDrawing, Converter={x:Static ObjectConverters.IsNotNull}}">
+          <StackPanel Spacing="8">
+            <TextBlock Classes="card-title" Text="{Binding CampusTitle}" />
+            <c:CampusCanvas Name="Campus" Scene="{Binding CampusDrawing}" Look="{Binding Look}" SelectedPlot="{Binding SelectedPlot}"
+                            HorizontalAlignment="Stretch" />
+            <Border Name="CampusStage" Classes="note" c:Kind.Class="info" IsVisible="{Binding CampusStage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+              <TextBlock Text="{Binding CampusStage}" TextWrapping="Wrap" />
+            </Border>
+            <TextBlock Classes="caption muted" TextWrapping="Wrap" Text="{Binding CampusCaption}" />
+          </StackPanel>
+        </Border>
+
+        <!-- The academy's grade roadmap: what the next grade needs, met and missing; a missing one opens its facility -->
+        <Border Classes="card" IsVisible="{Binding ShowRoadmap}">
+          <StackPanel Spacing="8">
+            <TextBlock Classes="card-title" Text="Grade roadmap" />
+            <TextBlock Classes="small" Text="{Binding RoadmapNow}" TextWrapping="Wrap" />
+            <TextBlock Classes="body-strong" Text="{Binding RoadmapNextTitle}" />
+            <TextBlock Classes="small muted" Text="{Binding RoadmapBenefits}" TextWrapping="Wrap" />
+            <ItemsControl Name="Roadmap" ItemsSource="{Binding Roadmap}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="vm:RoadmapRow">
+                  <Button Classes="facility" Command="{Binding Pick}">
+                    <Grid ColumnDefinitions="220,90,*,90">
+                      <TextBlock Classes="body-strong" Text="{Binding Name}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                      <TextBlock Grid.Column="1" Classes="small" Text="{Binding Need}" VerticalAlignment="Center" />
+                      <TextBlock Grid.Column="2" Classes="small muted" Text="{Binding Detail}" TextWrapping="Wrap" VerticalAlignment="Center" Margin="0,0,12,0" />
+                      <Border Grid.Column="3" Classes="chip" c:Kind.Class="{Binding Kind}" HorizontalAlignment="Left" VerticalAlignment="Center"><TextBlock Text="{Binding Status}" /></Border>
+                    </Grid>
+                  </Button>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+            <Border Classes="note" c:Kind.Class="{Binding RoadmapKind}" IsVisible="{Binding RoadmapTotal, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+              <TextBlock Name="RoadmapTotal" Text="{Binding RoadmapTotal}" TextWrapping="Wrap" />
+            </Border>
           </StackPanel>
         </Border>
 

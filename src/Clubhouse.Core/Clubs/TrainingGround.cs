@@ -103,6 +103,7 @@ public static class TrainingGround
         p.Status = ProjectStatus.Complete;
         var club = world.Club(p.Club);
         club.TrainingGround ??= world.Date;
+        Campus.Relocate(world, club);
         Staffing.Notify(world, club.Id, InboxCategory.Finance, "Training ground open",
             "The club's own training ground is finished. The training centre and academy have room to grow beyond what fitted at the stadium.", stops: true);
     }

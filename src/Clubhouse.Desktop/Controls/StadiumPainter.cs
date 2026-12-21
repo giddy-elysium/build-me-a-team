@@ -3,6 +3,7 @@ using Avalonia;
 using Avalonia.Media;
 using Clubhouse.App;
 using Clubhouse.Core.Domain;
+using Clubhouse.Desktop.Iso;
 
 namespace Clubhouse.Desktop.Controls;
 
@@ -12,245 +13,28 @@ namespace Clubhouse.Desktop.Controls;
 /// floodlights, the concourse and the town round it all. One painter draws all four <see cref="GroundLook"/>s: only the
 /// palette and a few touches change. It also records where each part was drawn, for clicks and tooltips.
 /// </summary>
-internal sealed partial class StadiumPainter
+/// <remarks>
+/// The camera, the looks and the drawing primitives are the illustration kit's (<see cref="IsoPainter"/>), shared with
+/// the campuses; this class draws the ground itself.
+/// </remarks>
+internal sealed partial class StadiumPainter : IsoPainter
 {
-    // ---------------------------------------------------------------- colour
-    readonly record struct Rgb(double R, double G, double B)
-    {
-        public static Rgb Of(uint c) => new((c >> 16) & 255, (c >> 8) & 255, c & 255);
-        public static Rgb Hex(string s) { var c = Color.Parse(s); return new(c.R, c.G, c.B); }
-        public Rgb Mix(Rgb o, double t) => new(R + (o.R - R) * t, G + (o.G - G) * t, B + (o.B - B) * t);
-        /// <summary>Below 1 darker, above 1 towards white.</summary>
-        public Rgb Shade(double f) => f <= 1 ? Mix(new(0, 0, 0), 1 - f) : Mix(new(255, 255, 255), Math.Min(1, f - 1));
-        public Rgb Saturate(double k) { double g = (R + G + B) / 3; return new(Clamp(g + (R - g) * k), Clamp(g + (G - g) * k), Clamp(g + (B - g) * k)); }
-        static double Clamp(double v) => Math.Clamp(v, 0, 255);
-        public Color C(double a = 1) => Color.FromArgb((byte)Math.Round(Math.Clamp(a, 0, 1) * 255), (byte)Math.Round(Clamp(R)), (byte)Math.Round(Clamp(G)), (byte)Math.Round(Clamp(B)));
-        public uint Key => ((uint)Clamp(R) << 16) | ((uint)Clamp(G) << 8) | (uint)Clamp(B);
-    }
-
-    static Rgb H(string s) => Rgb.Hex(s);
-
-    /// <summary>Everything that differs between the looks.</summary>
-    sealed class Palette
-    {
-        public Rgb[] Sky = [];
-        public Rgb Ground, Paving, PavingLine, Road, RoadLine, Grass, Grass2, Line, Concrete, Riser, Steel, Roof, Wall, Brick, Glass, GlassDark, Trunk, PlinthSide;
-        public Rgb? Fascia, Figure, Outline;
-        public double RoofAlpha = 1, FarRoof = 0.3, SeatSat = 1, Crowd = 0.9, Olw = 0.8, Amb = 0.6, Dif = 0.5, Shadow = 0.2, People = 1;
-        public double[] Light = [0.5, 0.55, 0.67];
-        public Rgb[] Tree = [], Hoard = [], Car = [];
-        public bool Plinth, Night, Houses, Columns, Haze, Worn, Fanzone, Blimp, Flags, Tilt;
-    }
-
-    static Palette PaletteFor(GroundLook look) => look switch
-    {
-        GroundLook.Miniature => new Palette
-        {
-            Sky = [H("#e9e5dc"), H("#cfc8bb")], Ground = H("#dfe3d3"), Plinth = true, PlinthSide = H("#b9b09f"), Paving = H("#efebe3"), PavingLine = H("#e1dbd0"),
-            Road = H("#cfcac0"), RoadLine = H("#f6f3ec"), Grass = H("#9cc77f"), Grass2 = H("#8fbb72"), Line = H("#ffffff"), Concrete = H("#ece8e0"), Riser = H("#dcd6cb"),
-            Steel = H("#d4d6d8"), Roof = H("#ffffff"), RoofAlpha = 0.42, FarRoof = 0.26, Fascia = H("#f6f5f1"), Wall = H("#efebe4"), Brick = H("#d8b9a3"),
-            Glass = H("#b9d2de"), GlassDark = H("#93b0bf"), SeatSat = 0.55, Crowd = 0.16, Figure = H("#ffffff"), Outline = H("#b8b1a4"), Olw = 0.6,
-            Tree = [H("#b5cfa3"), H("#a3c28f"), H("#c3d8b2")], Trunk = H("#b59b7d"), Amb = 0.66, Dif = 0.42, Shadow = 0.13, Light = [0.55, 0.45, 0.7], Tilt = true,
-            Hoard = [H("#f1efe9"), H("#e4e0d8")], Car = [H("#ffffff"), H("#eeeeee"), H("#dcdcdc"), H("#c9c9c9")], People = 0.25,
-        },
-        GroundLook.Heritage => new Palette
-        {
-            Sky = [H("#c4c9c6"), H("#e8e3d7")], Ground = H("#7f9a69"), Paving = H("#b9b2a6"), PavingLine = H("#a39b8e"), Road = H("#5d5a57"), RoadLine = H("#d9d3c4"),
-            Grass = H("#5f9a4c"), Grass2 = H("#568e44"), Line = H("#f4f1e8"), Concrete = H("#bdb7ab"), Riser = H("#a59e91"), Steel = H("#3d4a46"), Roof = H("#6f7c74"),
-            RoofAlpha = 1, FarRoof = 0.42, Fascia = H("#2f4a3f"), Wall = H("#c9bfae"), Brick = H("#93492f"), Glass = H("#9fb2b5"), GlassDark = H("#6e8487"),
-            SeatSat = 0.8, Crowd = 0.72, Outline = H("#3a3631"), Olw = 0.55, Tree = [H("#5f7d4a"), H("#4f6d3d"), H("#6b8a55")], Trunk = H("#5a4636"),
-            Amb = 0.72, Dif = 0.3, Shadow = 0.08, Light = [0.3, 0.6, 0.75], Houses = true, Columns = true,
-            Hoard = [H("#2f4a3f"), H("#e9dfc7"), H("#7a1f3d"), H("#c9a227")], Car = [H("#5c6b73"), H("#7a1f3d"), H("#2f4a3f"), H("#d8d2c4"), H("#3b3b3b")], People = 0.6, Haze = true, Worn = true,
-        },
-        GroundLook.Matchday => new Palette
-        {
-            Night = true, Sky = [H("#060a1c"), H("#15173b"), H("#3d2753"), H("#b8573f")], Ground = H("#1a281f"), Paving = H("#3a3e44"), PavingLine = H("#2f3338"),
-            Road = H("#202328"), RoadLine = H("#6b6f77"), Grass = H("#3fae5c"), Grass2 = H("#35a052"), Line = H("#ffffff"), Concrete = H("#6c7179"), Riser = H("#565b63"),
-            Steel = H("#8b93a0"), Roof = H("#2a3140"), RoofAlpha = 0.62, FarRoof = 0.3, Wall = H("#3a3f4a"), Brick = H("#5b3a33"), Glass = H("#33475e"), GlassDark = H("#1c2a3a"),
-            SeatSat = 1.05, Crowd = 1, Tree = [H("#1d3324"), H("#18301f"), H("#223a29")], Trunk = H("#141c17"), Amb = 0.42, Dif = 0.3, Shadow = 0, Light = [0.4, 0.5, 0.75],
-            Hoard = [H("#00e5ff"), H("#ff3d7f"), H("#ffd600"), H("#76ff03"), H("#ffffff")], Car = [H("#30343c"), H("#3a3f48"), H("#2a2e35"), H("#454b55")], People = 1, Flags = true,
-        },
-        _ => new Palette
-        {
-            Sky = [H("#4fb3f6"), H("#bfe8ff")], Ground = H("#7ccf5a"), Paving = H("#f4e9d4"), PavingLine = H("#e6d6b8"), Road = H("#59606b"), RoadLine = H("#ffffff"),
-            Grass = H("#4cb35a"), Grass2 = H("#3fa24e"), Line = H("#ffffff"), Concrete = H("#e9e4da"), Riser = H("#cfc7b8"), Steel = H("#e8ecef"), Roof = H("#ffffff"),
-            RoofAlpha = 0.55, FarRoof = 0.24, Wall = H("#f2efe8"), Brick = H("#c2583b"), Glass = H("#7fd0f0"), GlassDark = H("#3a93c4"), SeatSat = 1.15, Crowd = 0.95,
-            Outline = H("#1f2f38"), Olw = 0.9, Tree = [H("#4fbf4a"), H("#3aa83d"), H("#67cf55")], Trunk = H("#8a5a33"), Amb = 0.62, Dif = 0.55, Shadow = 0.22,
-            Hoard = [H("#ffcc00"), H("#1e88e5"), H("#e53935"), H("#43a047"), H("#8e24aa"), H("#ff7043")], Car = [H("#e53935"), H("#1e88e5"), H("#fdd835"), H("#ffffff"), H("#43a047"), H("#fb8c00")],
-            People = 1, Fanzone = true, Blimp = true, Flags = true,
-        },
-    };
-
-    static readonly Rgb Highlight = H("#1f9d5c");
-
     // ---------------------------------------------------------------- set up
     readonly GroundScene _g;
-    readonly GroundLook _look;
-    readonly Palette S;
-    readonly double W, Hgt;
-    readonly bool _night;
-    readonly Rgb P1, P2;
-    readonly FontFamily _display;
-    DrawingContext _ctx = null!;
-    uint _seed;
-
-    // camera
-    readonly double ct, st, se, ce, s, cx, cy, k, olw;
-    readonly double[] L, sd;
-    readonly (double X, double Y) toCam;
 
     /// <summary>Where each part was drawn, front-most last; and the pitch.</summary>
     public List<(int Side, Point[] Outline)> Regions { get; } = [];
     public Point[] PitchOutline { get; private set; } = [];
 
+    /// <summary>The ground's camera: the whole ground and its surroundings, with room above for floodlights.</summary>
+    static IsoView ViewOf(GroundScene g, GroundLook look)
+        => new(IsoPalette.For(look).Plinth ? [-136, -140, 136, 118] : g.InTown ? [-100, -84, 100, 84] : [-84, -70, 84, 70], 64);
+
     public StadiumPainter(GroundScene g, GroundLook look, double width, double height, FontFamily display)
+        : base(look, width, height, display, g.KitPrimary, g.KitSecondary, ViewOf(g, look))
     {
-        _g = g; _look = look; S = PaletteFor(look); W = width; Hgt = height; _night = S.Night; _display = display;
-        P1 = Rgb.Of(g.KitPrimary).Saturate(S.SeatSat);
-        P2 = Rgb.Of(g.KitSecondary).Saturate(S.SeatSat);
-        // A white or black kit reads badly as seats against concrete: lean on the other colour.
-        if (Lum(P1) > 225) (P1, P2) = (P2, P1);
-        if (Math.Abs(Lum(P1) - Lum(P2)) < 18) P2 = Lum(P1) > 128 ? P1.Shade(0.55) : P1.Shade(1.6);
+        _g = g;
         _seed = 20261216u ^ g.KitPrimary;
-
-        double rot = 30 * Math.PI / 180, el = 38 * Math.PI / 180;
-        ct = Math.Cos(rot); st = Math.Sin(rot); se = Math.Sin(el); ce = Math.Cos(el);
-        double[] ext = S.Plinth ? [-136, -140, 136, 118] : g.InTown ? [-100, -84, 100, 84] : [-84, -70, 84, 70];
-        double umin = 1e9, umax = -1e9, vmin = 1e9, vmax = -1e9;
-        foreach (var (x, y) in new[] { (ext[0], ext[1]), (ext[2], ext[1]), (ext[2], ext[3]), (ext[0], ext[3]) })
-        {
-            double u = x * ct - y * st, v = x * st + y * ct;
-            umin = Math.Min(umin, u); umax = Math.Max(umax, u); vmin = Math.Min(vmin, v); vmax = Math.Max(vmax, v);
-        }
-        const double zTop = 64;
-        s = Math.Min(W / (umax - umin), Hgt / ((vmax - vmin) * se + zTop * ce * 0.5));
-        cx = W / 2 - (umin + umax) / 2 * s;
-        cy = Hgt / 2 - (vmin + vmax) / 2 * s * se + zTop * ce * s * 0.22;
-        toCam = (st, ct);
-        double ll = Math.Sqrt(S.Light[0] * S.Light[0] + S.Light[1] * S.Light[1] + S.Light[2] * S.Light[2]);
-        L = [S.Light[0] / ll, S.Light[1] / ll, S.Light[2] / ll];
-        sd = [-L[0] / L[2], -L[1] / L[2]];
-        k = s / 4.4;
-        olw = S.Olw * Math.Clamp(k, 0.5, 1.5);
-    }
-
-    static double Lum(Rgb c) => 0.3 * c.R + 0.59 * c.G + 0.11 * c.B;
-
-    double Rnd()
-    {
-        _seed += 0x6D2B79F5;
-        uint t = _seed;
-        t = (t ^ (t >> 15)) * (t | 1);
-        t ^= t + (t ^ (t >> 7)) * (t | 61);
-        return ((t ^ (t >> 14)) >> 0) / 4294967296.0;
-    }
-    T Pick<T>(IReadOnlyList<T> a) => a[(int)(Rnd() * a.Count) % a.Count];
-
-    Point P(double x, double y, double z = 0)
-    {
-        double u = x * ct - y * st, v = x * st + y * ct;
-        return new Point(cx + u * s, cy + v * s * se - z * s * ce);
-    }
-    Point P(V3 p) => P(p.X, p.Y, p.Z);
-    double Depth(double x, double y) => x * st + y * ct;
-
-    readonly record struct V3(double X, double Y, double Z);
-
-    Rgb Lit(Rgb c, double nx, double ny, double nz)
-    {
-        double d = Math.Max(0, nx * L[0] + ny * L[1] + nz * L[2]);
-        return c.Shade(S.Amb + S.Dif * d);
-    }
-
-    // ---------------------------------------------------------------- drawing helpers
-    static readonly Dictionary<(uint, byte), IBrush> BrushCache = [];
-    static IBrush B(Color c)
-    {
-        var key = (((uint)c.R << 16) | ((uint)c.G << 8) | c.B, c.A);
-        if (!BrushCache.TryGetValue(key, out var b)) BrushCache[key] = b = new SolidColorBrush(c);
-        return b;
-    }
-    Pen? Outline(double w = 1) => S.Outline is { } o ? new Pen(B(o.C(0.85)), olw * w) : null;
-
-    static StreamGeometry Geo(IReadOnlyList<Point> pts)
-    {
-        var g = new StreamGeometry();
-        using (var c = g.Open())
-        {
-            c.BeginFigure(pts[0], true);
-            for (int i = 1; i < pts.Count; i++) c.LineTo(pts[i]);
-            c.EndFigure(true);
-        }
-        return g;
-    }
-    void Fill(IReadOnlyList<Point> pts, IBrush? fill, IPen? pen = null)
-    {
-        if (pts.Count < 3) return;
-        _ctx.DrawGeometry(fill, pen, Geo(pts));
-    }
-    void Fill(IReadOnlyList<Point> pts, Color fill, IPen? pen = null) => Fill(pts, B(fill), pen);
-    void Poly(IEnumerable<V3> pts, Color? fill, IPen? pen = null) => Fill(pts.Select(P).ToList(), fill is { } f ? B(f) : null, pen);
-    void Face(IEnumerable<V3> pts, Rgb c, double nx, double ny, double nz, double a = 1, IPen? pen = null) => Poly(pts, Lit(c, nx, ny, nz).C(a), pen);
-    void Line(V3 a, V3 b, Color c, double w, bool dashed = false)
-        => _ctx.DrawLine(new Pen(B(c), w, dashed ? new DashStyle([4, 3], 0) : null), P(a), P(b));
-    void Circle(Point p, double r, Color c, IPen? pen = null) => _ctx.DrawEllipse(B(c), pen, p, Math.Max(0.3, r), Math.Max(0.3, r));
-    static Pen Dash(Rgb c, double w, double a = 1) => new Pen(B(c.C(a)), w, new DashStyle([3, 2], 0));
-    static V3[] Rect3(double x0, double y0, double x1, double y1, double z = 0) => [new(x0, y0, z), new(x1, y0, z), new(x1, y1, z), new(x0, y1, z)];
-
-    FormattedText Text(string text, double size, Color c, bool bold = true)
-        => new(text, CultureInfo.InvariantCulture, FlowDirection.LeftToRight, new Typeface(_display, FontStyle.Normal, bold ? FontWeight.Bold : FontWeight.Medium), Math.Max(1, size), B(c));
-
-    /// <summary>Draw on a plane in the world: local units are decimetres, x along <paramref name="ux"/>, y along <paramref name="uy"/>.</summary>
-    DrawingContext.PushedState Plane(V3 o, V3 ux, V3 uy)
-    {
-        Point O = P(o), X = P(o.X + ux.X * 0.1, o.Y + ux.Y * 0.1, o.Z + ux.Z * 0.1), Y = P(o.X + uy.X * 0.1, o.Y + uy.Y * 0.1, o.Z + uy.Z * 0.1);
-        return _ctx.PushTransform(new Matrix(X.X - O.X, X.Y - O.Y, Y.X - O.X, Y.Y - O.Y, O.X, O.Y));
-    }
-
-    static Point[] Hull(IEnumerable<Point> input)
-    {
-        var pts = input.OrderBy(p => p.X).ThenBy(p => p.Y).ToList();
-        if (pts.Count < 3) return [.. pts];
-        static double Cross(Point o, Point a, Point b) => (a.X - o.X) * (b.Y - o.Y) - (a.Y - o.Y) * (b.X - o.X);
-        var lo = new List<Point>(); var up = new List<Point>();
-        foreach (var p in pts) { while (lo.Count >= 2 && Cross(lo[^2], lo[^1], p) <= 0) lo.RemoveAt(lo.Count - 1); lo.Add(p); }
-        for (int i = pts.Count - 1; i >= 0; i--) { var p = pts[i]; while (up.Count >= 2 && Cross(up[^2], up[^1], p) <= 0) up.RemoveAt(up.Count - 1); up.Add(p); }
-        lo.RemoveAt(lo.Count - 1); up.RemoveAt(up.Count - 1);
-        return [.. lo, .. up];
-    }
-
-    /// <summary>Many small shapes of a few colours, drawn as one geometry per colour.</summary>
-    sealed class Batch
-    {
-        readonly Dictionary<uint, (StreamGeometry G, StreamGeometryContext C)> _by = [];
-        readonly List<uint> _order = [];
-        StreamGeometryContext For(Rgb c)
-        {
-            if (!_by.TryGetValue(c.Key, out var e)) { var g = new StreamGeometry(); e = (g, g.Open()); _by[c.Key] = e; _order.Add(c.Key); }
-            return e.C;
-        }
-        public void Rect(Rgb c, double x, double y, double w, double h)
-        {
-            var g = For(c);
-            g.BeginFigure(new Point(x, y), true); g.LineTo(new Point(x + w, y)); g.LineTo(new Point(x + w, y + h)); g.LineTo(new Point(x, y + h)); g.EndFigure(true);
-        }
-        public void Dot(Rgb c, Point p, double r)
-        {
-            var g = For(c);
-            g.BeginFigure(new Point(p.X + r, p.Y), true);
-            for (int i = 1; i < 6; i++) { double a = i * Math.PI / 3; g.LineTo(new Point(p.X + Math.Cos(a) * r, p.Y + Math.Sin(a) * r)); }
-            g.EndFigure(true);
-        }
-        public void Draw(DrawingContext ctx)
-        {
-            foreach (var key in _order)
-            {
-                var (g, c) = _by[key];
-                c.Dispose();
-                ctx.DrawGeometry(B(Color.FromRgb((byte)(key >> 16), (byte)(key >> 8), (byte)key)), null, g);
-            }
-            _by.Clear(); _order.Clear();
-        }
     }
 
     // ---------------------------------------------------------------- the ground's layout
@@ -1320,15 +1104,6 @@ internal sealed partial class StadiumPainter
     }
 
     // ---------------------------------------------------------------- light and finishing
-    void Glow(Point c, double r, Color inner)
-    {
-        var g = new RadialGradientBrush();
-        g.GradientStops.Add(new GradientStop(inner, 0));
-        g.GradientStops.Add(new GradientStop(Color.FromArgb((byte)(inner.A * 0.35), inner.R, inner.G, inner.B), 0.3));
-        g.GradientStops.Add(new GradientStop(Color.FromArgb(0, inner.R, inner.G, inner.B), 1));
-        _ctx.DrawEllipse(g, null, c, r, r);
-    }
-
     void Finish()
     {
         if (_night)
@@ -1381,14 +1156,6 @@ internal sealed partial class StadiumPainter
             Vignette(Color.FromArgb(46, 70, 60, 45));
         }
         if (_look == GroundLook.Tycoon) Vignette(Color.FromArgb(46, 10, 40, 80));
-    }
-
-    void Vignette(Color edge)
-    {
-        var g = new RadialGradientBrush { RadiusX = new RelativeScalar(0.75, RelativeUnit.Relative), RadiusY = new RelativeScalar(0.75, RelativeUnit.Relative) };
-        g.GradientStops.Add(new GradientStop(Color.FromArgb(0, edge.R, edge.G, edge.B), 0.55));
-        g.GradientStops.Add(new GradientStop(edge, 1));
-        _ctx.DrawRectangle(g, null, new Rect(0, 0, W, Hgt));
     }
 
     // ---------------------------------------------------------------- what's chosen, and names

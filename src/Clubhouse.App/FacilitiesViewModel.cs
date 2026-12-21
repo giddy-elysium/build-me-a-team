@@ -37,6 +37,23 @@ public sealed record FacilityGroup(string Name, string Summary, IReadOnlyList<Fa
 /// <summary>A labelled figure about the next level: cost, building time, upkeep, staff, lifespan.</summary>
 public sealed record FactRow(string Label, string Value);
 
+/// <summary>A free plot a new building could go on, as the plot list shows it.</summary>
+public sealed record PlotChoice(string Id, string Label)
+{
+    public override string ToString() => Label;
+}
+
+/// <summary>
+/// One requirement of an academy grade on the roadmap: met or missing, what closing it costs and when it would be
+/// ready. Picking it opens the facility (or, for the head of youth, the Staff page).
+/// </summary>
+public sealed record RoadmapRow(string Key, string Name, string Need, string Detail, bool Met)
+{
+    public string Kind => Met ? "good" : "warn";
+    public string Status => Met ? "Met" : "Missing";
+    public IRelayCommand? Pick { get; init; }
+}
+
 /// <summary>Which facilities a facilities page shows: the stadium's, or the training centre's.</summary>
 public enum FacilityPage { Stadium, Training, Academy }
 
@@ -94,6 +111,44 @@ public sealed partial class FacilitiesViewModel(ShellViewModel shell, FacilityPa
     [ObservableProperty] public partial string SiteKind { get; set; } = "neutral";
     [ObservableProperty] public partial bool CanBuildSite { get; set; }
     [ObservableProperty] public partial string SiteLabel { get; set; } = "";
+
+    // The campus, drawn on the Training centre and Youth academy pages: its plots, what stands on them, and the plot a
+    // new building goes on.
+    /// <summary>Whether the page draws its campus.</summary>
+    public bool ShowCampus => kind != FacilityPage.Stadium;
+    // The grade roadmap, on the Youth academy page.
+    public bool ShowRoadmap => kind == FacilityPage.Academy;
+    /// <summary>The grade the academy meets, and what it gives.</summary>
+    [ObservableProperty] public partial string RoadmapNow { get; set; } = "";
+    /// <summary>The next grade up, or that there is none.</summary>
+    [ObservableProperty] public partial string RoadmapNextTitle { get; set; } = "";
+    /// <summary>What the next grade would give over the current one.</summary>
+    [ObservableProperty] public partial string RoadmapBenefits { get; set; } = "";
+    /// <summary>Every requirement of the next grade, met and missing.</summary>
+    public ObservableCollection<RoadmapRow> Roadmap { get; } = [];
+    /// <summary>The gap in all: how many upgrades, their combined cost, and the latest date they'd be ready.</summary>
+    [ObservableProperty] public partial string RoadmapTotal { get; set; } = "";
+    [ObservableProperty] public partial string RoadmapKind { get; set; } = "neutral";
+
+    /// <summary>On the Youth academy page, the academy's visual stage and what the next one brings.</summary>
+    [ObservableProperty] public partial string CampusStage { get; set; } = "";
+    /// <summary>Which campus the page is about.</summary>
+    public CampusKind CampusKind => kind == FacilityPage.Academy ? CampusKind.Academy : CampusKind.Senior;
+    /// <summary>The campus as it stands, with the building being placed drawn as a ghost on its plot.</summary>
+    [ObservableProperty] public partial CampusScene? CampusDrawing { get; set; }
+    [ObservableProperty] public partial string CampusTitle { get; set; } = "";
+    [ObservableProperty] public partial string CampusCaption { get; set; } = "";
+    /// <summary>The plot ringed on the picture: the chosen facility's, or the one last clicked.</summary>
+    [ObservableProperty] public partial string? SelectedPlot { get; set; }
+    /// <summary>The free plots the chosen facility could be built on, closest fit first (only before it has a plot).</summary>
+    public ObservableCollection<PlotChoice> PlotChoices { get; } = [];
+    [ObservableProperty] public partial bool ChoosesPlot { get; set; }
+    /// <summary>The plot the chosen facility will be built on.</summary>
+    [ObservableProperty] public partial PlotChoice? ChosenPlot { get; set; }
+    /// <summary>Where the chosen facility stands, or the plot last clicked, in words.</summary>
+    [ObservableProperty] public partial string PlotText { get; set; } = "";
+    /// <summary>The building's look: its stage now, what the next level changes, and the phase of any work on it.</summary>
+    [ObservableProperty] public partial string LookText { get; set; } = "";
 
     public ObservableCollection<StatTile> Tiles { get; } = [];
     public ObservableCollection<FacilityGroup> Groups { get; } = [];
@@ -163,6 +218,12 @@ public sealed partial class FacilitiesViewModel(ShellViewModel shell, FacilityPa
         Describe();
     }
 
+    partial void OnChosenPlotChanged(PlotChoice? value)
+    {
+        if (value is not null) SelectedPlot = value.Id;
+        DrawCampus();
+    }
+
     string Category(int subTab) => subTab <= 0 ? "" : Categories[subTab - 1].Key;
 
     public override void Refresh(World world)
@@ -227,6 +288,16 @@ public sealed partial class FacilitiesViewModel(ShellViewModel shell, FacilityPa
             if (kind == FacilityPage.Training) DescribeTraining(world, id);
             else DescribeAcademy(world, id);
             DescribeSite(world, id);
+            Look = GroundLooks.Current;
+            bool shared = Clubhouse.Core.Clubs.Campus.Shared(club);
+            CampusTitle = shared ? "The training ground, beside the stadium" : Clubhouse.Core.Clubs.Campus.LayoutOf(club, CampusKind).Name;
+            CampusCaption = (shared
+                    ? "Without a training ground of its own, the first team and the academy share this small site and split its plots. "
+                    : kind == FacilityPage.Academy
+                        ? "The academy's own grounds at the training ground, with room for six youth pitches, small-sided areas, a hall and a mini-stadium. "
+                        : "The first team's own grounds, with room for eight pitches and an indoor hall. ")
+                + "Click a building or a pitch to open it, or a free plot to see what fits there. A new building goes on the plot you pick. The look is the one chosen on the Stadium page.";
+            CampusStage = kind == FacilityPage.Academy ? DescribeStage(world, id) : "";
         }
         Tiles.Add(new StatTile("Being built", building.Count == 0 ? "None" : building.Count.ToString(inv),
             building.Count == 0 ? "Pick a facility to build its next level" : $"Next ready {Format.ShortDate(building.Min(p => p.End))}"));
@@ -277,6 +348,58 @@ public sealed partial class FacilitiesViewModel(ShellViewModel shell, FacilityPa
         Pins = pins;
         Selected = keep ?? first;
         Describe();
+        DrawCampus();
+    }
+
+    /// <summary>Draw the campus again, with the building being placed as a ghost on the plot chosen for it.</summary>
+    void DrawCampus()
+    {
+        if (!ShowCampus || _world?.Career?.Club is not { } id)
+        {
+            CampusDrawing = null;
+            return;
+        }
+        string? preview = ChoosesPlot && ChosenPlot is not null && Selected is { } row ? row.Key : null;
+        var scene = CampusScene.Of(_world, id, CampusKind, preview, preview is null ? null : ChosenPlot!.Id) with { Pick = PickPlot };
+        if (CampusDrawing?.Version != scene.Version) CampusDrawing = scene;
+    }
+
+    /// <summary>
+    /// A plot clicked on the picture: a building or pitches of this campus open that facility; a free plot becomes the
+    /// chosen facility's plot if it fits there, and otherwise says what would.
+    /// </summary>
+    public void PickPlot(string plot)
+    {
+        if (_world?.Career?.Club is not { } id || CampusDrawing?.Piece(plot) is not { } piece) return;
+        var club = _world.Club(id);
+        if (piece.Facility is { } key && piece.Ours && !piece.Preview && Catalogue.Current.Find(key) is not null)
+        {
+            if (Find(key) is null && SelectedSubTab != 0) SelectedSubTab = 0;
+            if (Find(key) is { } row)
+            {
+                Selected = row;
+                SelectedPlot = plot;
+                if (!Clubhouse.Core.Clubs.Campus.Needs.ContainsKey(key)) PlotText = piece.Tip;
+                return;
+            }
+        }
+        SelectedPlot = plot;
+        if (piece.Kind == PlotKind.Building && piece.Facility is null)
+        {
+            if (PlotChoices.FirstOrDefault(c => c.Id == plot) is { } choice)
+            {
+                ChosenPlot = choice;
+                return;
+            }
+            var fits = Clubhouse.Core.Clubs.Campus.Needs.Keys
+                .Where(f => Clubhouse.Core.Clubs.Campus.KindOf(f) == CampusKind || Clubhouse.Core.Clubs.Campus.Shared(club))
+                .Where(f => Clubhouse.Core.Clubs.Campus.PlacementOf(club, f) is null && Clubhouse.Core.Clubs.Campus.Fits(piece.Plot, f))
+                .Select(f => Catalogue.Current.Find(f)?.Name.ToLowerInvariant() ?? f).ToList();
+            PlotText = $"Plot {plot} is free: a {piece.Plot.Size.ToString().ToLowerInvariant()} plot. "
+                       + (fits.Count == 0 ? "Every building that would fit it already has a plot." : $"It would take the {string.Join(", the ", fits)}.");
+            return;
+        }
+        PlotText = piece.Tip;
     }
 
     /// <summary>The Training centre's tiles and what it does for the players, against a typical club.</summary>
@@ -379,6 +502,7 @@ public sealed partial class FacilitiesViewModel(ShellViewModel shell, FacilityPa
 
         var grades = Catalogue.Current.AcademyGrades;
         var next = grades.LastOrDefault(g => grade is null || g.Grade < grade.Grade);
+        DescribeRoadmap(world, id, grade, next);
         if (!ChannelCurve.Staffed(world, id, Academy.Quality))
         {
             Note = $"Nobody is in charge as head of youth development: the academy's facilities give {ChannelCurve.Unstaffed:0%} of their effect"
@@ -392,6 +516,73 @@ public sealed partial class FacilitiesViewModel(ShellViewModel shell, FacilityPa
                 : $"For {next.Name}: " + string.Join(", ", missing.Select(m => $"{m.Def.Name.ToLowerInvariant()} level {m.Need} (now {m.Have})")) + ".";
         }
         else Note = "The academy meets the top standard. Each effect only shifts the odds: better academies make good prospects likelier, never certain.";
+    }
+
+    /// <summary>
+    /// The grade roadmap: the grade the academy meets and what it gives, then for the next grade each requirement met or
+    /// missing, what the missing ones cost together, and the latest date they'd be ready if all started today.
+    /// </summary>
+    void DescribeRoadmap(World world, ClubId id, AcademyGrade? grade, AcademyGrade? next)
+    {
+        var inv = CultureInfo.InvariantCulture;
+        var club = world.Club(id);
+        Roadmap.Clear();
+        RoadmapNow = grade is null ? "The academy meets no standard yet."
+            : $"{grade.Name}: {grade.About} It gives {Prospects(grade.Prospects)} and {grade.Level.ToString("+0.0;−0.0;0.0", inv)} levels on every prospect.";
+        if (next is null)
+        {
+            RoadmapNextTitle = "No higher grade";
+            RoadmapBenefits = "The academy meets the top standard.";
+            RoadmapTotal = "";
+            RoadmapKind = "good";
+            return;
+        }
+        RoadmapNextTitle = $"Next: {next.Name}";
+        int prospects = next.Prospects - (grade?.Prospects ?? 0);
+        double level = next.Level - (grade?.Level ?? 0);
+        RoadmapBenefits = $"{next.About} Against today: {(prospects > 0 ? $"{Prospects(prospects)} more" : "no more prospects")} a year, and {level.ToString("+0.0;−0.0;0.0", inv)} levels on every prospect.";
+        if (next.NeedsHead)
+        {
+            bool head = club.StaffIn(StaffRole.HeadOfYouth) is not null;
+            Roadmap.Add(new RoadmapRow("", "Head of youth development", "Someone in charge", head ? "In post." : "Hire one on the Staff page.", head)
+            { Pick = new RelayCommand(() => Shell.NavigateTo("Staff")) });
+        }
+        var steps = Academy.Gap(world, id, next);
+        foreach (var step in steps)
+        {
+            string key = step.Def.Key;
+            string detail = step.Met ? $"Level {step.Have}."
+                : $"Level {step.Have} now{(step.Building > step.Have ? $", level {step.Building} being built" : "")}: "
+                  + (step.Cost > 0 ? $"{Format.Money(step.Cost)} more, " : "")
+                  + $"ready by {Format.ShortDate(step.Ready!.Value)}."
+                  + (step.Blocked is { } why ? $" {why}" : "");
+            Roadmap.Add(new RoadmapRow(key, step.Def.Name, $"Level {step.Need}", detail, step.Met) { Pick = new RelayCommand(() => SelectFacility(key)) });
+        }
+        var missing = steps.Where(x => !x.Met).ToList();
+        bool noHead = next.NeedsHead && club.StaffIn(StaffRole.HeadOfYouth) is null;
+        if (missing.Count == 0 && !noHead)
+        {
+            RoadmapTotal = $"Everything {next.Name} needs is in place: the academy is graded at the next check.";
+            RoadmapKind = "good";
+            return;
+        }
+        int upgrades = missing.Sum(x => x.Upgrades);
+        var parts = new List<string>();
+        if (upgrades > 0)
+            parts.Add($"{(upgrades == 1 ? "One upgrade" : $"{upgrades.ToString(inv)} upgrades")} short: {Format.Money(missing.Sum(x => x.Cost))} in all, the last ready by {Format.ShortDate(missing.Max(x => x.Ready!.Value))} if each starts today and its levels follow one another.");
+        if (noHead) parts.Add("It also needs a head of youth development.");
+        if (missing.Any(x => x.Blocked is not null)) parts.Add("Some of it can't be started yet: see below.");
+        RoadmapTotal = string.Join(" ", parts);
+        RoadmapKind = missing.Any(x => x.Blocked is not null) ? "warn" : "info";
+    }
+
+    static string Prospects(int n) => n == 1 ? "one prospect" : $"{n} prospects";
+
+    /// <summary>Open a facility in the panel, showing every category if it is in another one.</summary>
+    public void SelectFacility(string key)
+    {
+        if (Find(key) is null && SelectedSubTab != 0) SelectedSubTab = 0;
+        if (Find(key) is { } row) Selected = row;
     }
 
     FacilityRow? Find(string key) => Groups.SelectMany(g => g.Rows).FirstOrDefault(r => r.Key == key);
@@ -421,6 +612,7 @@ public sealed partial class FacilitiesViewModel(ShellViewModel shell, FacilityPa
 
         var (next, why) = StadiumFacilities.Next(world, id, def.Key);
         NoNext = next is null ? why : null;
+        DescribePlot(world, club, def, level, next is not null);
         if (next is null)
         {
             NextTitle = NextGives = Approval = "";
@@ -458,6 +650,146 @@ public sealed partial class FacilitiesViewModel(ShellViewModel shell, FacilityPa
             ApprovalKind = ok ? "warn" : "bad";
         }
     }
+
+    /// <summary>
+    /// Where the chosen facility stands on the campus and how it looks: its plot (or the free plots to pick from before it
+    /// is built), its stage, what the next level changes, and the phase of any work on it.
+    /// </summary>
+    void DescribePlot(World world, Club club, FacilityDef def, int level, bool canBuild)
+    {
+        var keep = ChosenPlot?.Id;
+        PlotChoices.Clear();
+        PlotText = LookText = "";
+        if (!ShowCampus)
+        {
+            ChoosesPlot = false;
+            ChosenPlot = null;
+            return;
+        }
+        var campus = Clubhouse.Core.Clubs.Campus.LayoutOf(club, CampusKind);
+        string where = Clubhouse.Core.Clubs.Campus.Shared(club) ? "on the site beside the stadium" : "at the training ground";
+        if (Clubhouse.Core.Clubs.Campus.Needs.TryGetValue(def.Key, out var need))
+        {
+            if (Clubhouse.Core.Clubs.Campus.PlacementOf(club, def.Key) is { } at)
+            {
+                var plot = Clubhouse.Core.Clubs.Campus.LayoutOf(club, Clubhouse.Core.Clubs.Campus.KindOf(def.Key)).Plot(at.Plot);
+                PlotText = $"Stands on plot {at.Plot}, a {plot?.Size.ToString().ToLowerInvariant()} plot {where}.";
+                SelectedPlot = at.Plot;
+            }
+            else if (canBuild)
+            {
+                var free = Clubhouse.Core.Clubs.Campus.FreePlots(club, def.Key);
+                for (int i = 0; i < free.Count; i++)
+                    PlotChoices.Add(new PlotChoice(free[i].Id, $"Plot {free[i].Id}, {free[i].Size.ToString().ToLowerInvariant()}{(i == 0 ? " (closest fit)" : "")}"));
+                PlotText = free.Count == 0 ? $"There is no free plot big enough for it {where}."
+                    : $"It needs a {need.ToString().ToLowerInvariant()} plot or bigger. Pick one here or on the picture, where it is drawn as a ghost.";
+            }
+            else PlotText = $"It will go on a free {need.ToString().ToLowerInvariant()} plot {where} when it is built.";
+        }
+        else if (campus.Plots.FirstOrDefault(p => CampusScene.GroundsFacility(p) == def.Key && p.Kind == PlotKind.Pitch) is { } pitch)
+        {
+            int plots = campus.Plots.Count(p => CampusScene.GroundsFacility(p) == def.Key && p.Kind == PlotKind.Pitch);
+            int count = ArtCatalogue.Current.PitchesOf(def.Key)?.PitchesAt(level) ?? 0;
+            PlotText = $"{Math.Min(count, plots)} of the {plots} pitch plots {where} are in use.";
+            SelectedPlot = pitch.Id;
+            if (ArtCatalogue.Current.PitchesOf(def.Key) is { } pitches) LookText = PitchesChange(pitches, level);
+        }
+        else SelectedPlot = null;
+        ChoosesPlot = PlotChoices.Count > 0;
+        ChosenPlot = PlotChoices.FirstOrDefault(c => c.Id == keep) ?? PlotChoices.FirstOrDefault();
+
+        var art = ArtCatalogue.Current;
+        if (art.Building(def.Key) is not { } building) return;
+        var now = level == 0 ? null : building.StageAt(level);
+        var lines = new List<string>();
+        if (now is not null)
+            lines.Add(now.Body == "none" ? "No building of its own yet: it works from rooms in the others." : $"{now.Name} (levels {now.From}–{now.To}).");
+        if (level < building.Stages[^1].To)
+        {
+            var a = level == 0 ? null : BuildingLook.Of(art, def.Key, level);
+            var b = BuildingLook.Of(art, def.Key, level + 1);
+            if (b is { Built: true } && (a is not { Built: true } || a.Outline != b.Outline))
+                lines.Add($"Level {level + 1} {(a is { Built: true } ? "rebuilds it" : "builds it")} as {Article(b.Stage)} {b.Stage.ToLowerInvariant()} building.");
+            else if (a is not null && b is not null)
+            {
+                var added = b.Details.Select(d => d.Part).Except(a.Details.Select(d => d.Part)).ToList();
+                if (added.Count > 0) lines.Add($"Level {level + 1} adds {string.Join(" and ", added.Select(Part))}.");
+            }
+        }
+        if (StadiumFacilities.Building(world, club.Id, def.Key) is { Status: ProjectStatus.InProgress } work && work.Section != FacilityMaintenance.Refurbishment)
+        {
+            double progress = ProjectsViewModel.ProgressOf(work, world.Date);
+            lines.Add($"Work: {ProjectsViewModel.StageOf(progress).ToLowerInvariant()}, {progress:0%} of the way.");
+        }
+        LookText = string.Join(" ", lines);
+    }
+
+    /// <summary>The academy's visual stage, out of five, and what reaching the next one would show.</summary>
+    static string DescribeStage(World world, ClubId id)
+    {
+        var art = ArtCatalogue.Current;
+        var (index, stage) = CampusScene.AcademyStageOf(world, id);
+        string text = $"Stage {index + 1} of {art.Academy.Count}: {stage.Name}.";
+        if (index + 1 >= art.Academy.Count) return text + " The academy's grounds are as complete as they get, with the mini-stadium for its matches.";
+        var next = art.Academy[index + 1];
+        var grade = Catalogue.Current.AcademyGrades.FirstOrDefault(g => g.Grade == next.Grade);
+        var adds = new List<string>();
+        if (next.SmallSided > stage.SmallSided) adds.Add(next.SmallSided - stage.SmallSided == 1 ? "a small-sided area" : "small-sided areas");
+        foreach (var part in next.Details.Except(stage.Details))
+            adds.Add(part switch
+            {
+                "sign" => "a sign at the gate",
+                "fence" => "a fence round the pitches",
+                "planters" => "planters along the front",
+                "flags" => "flags by the gate",
+                "mini-stadium" => "the mini-stadium",
+                _ => part,
+            });
+        string needs = next.Grade < stage.Grade && grade is not null ? $"reaching {grade.Name}" : $"{(next.Pitches == 1 ? "a youth pitch" : $"{next.Pitches} youth pitches")} of its own";
+        return $"{text} Next, {next.Name}, comes with {needs}" + (adds.Count == 0 ? "." : $" and adds {string.Join(", ", adds)}.");
+    }
+
+    /// <summary>What the pitches have at a level, and what the next level adds to them, in words.</summary>
+    static string PitchesChange(PitchArt art, int level)
+    {
+        var now = new List<string>();
+        int pitches = art.PitchesAt(level), lit = art.FloodlitAt(level);
+        if (art.SchoolAt(level) && pitches == 0) now.Add("a borrowed school field");
+        if (pitches > 0) now.Add(pitches == 1 ? "one pitch" : $"{pitches} pitches");
+        if (lit > 0) now.Add($"{lit} floodlit");
+        if (art.AllWeatherAt(level)) now.Add("one of them all-weather");
+        if (art.KeepersAt(level)) now.Add("a goalkeepers' area");
+        if (art.HallAt(level)) now.Add("a full-size indoor hall");
+        else if (art.IndoorAt(level)) now.Add("an indoor pitch");
+        string text = now.Count == 0 ? "No pitches of its own yet." : $"Now: {string.Join(", ", now)}.";
+        if (level >= 10) return text;
+        var adds = new List<string>();
+        int more = art.PitchesAt(level + 1) - pitches, moreLit = art.FloodlitAt(level + 1) - lit;
+        if (more > 0) adds.Add(more == 1 ? "another pitch" : $"{more} more pitches");
+        if (moreLit > 0) adds.Add(moreLit == 1 ? "floodlights on another pitch" : $"floodlights on {moreLit} more pitches");
+        if (!art.AllWeatherAt(level) && art.AllWeatherAt(level + 1)) adds.Add("an all-weather pitch");
+        if (!art.KeepersAt(level) && art.KeepersAt(level + 1)) adds.Add("a goalkeepers' area");
+        if (!art.IndoorAt(level) && art.IndoorAt(level + 1)) adds.Add("an indoor pitch");
+        if (!art.HallAt(level) && art.HallAt(level + 1)) adds.Add("a full-size indoor hall");
+        return adds.Count == 0 ? text : $"{text} Level {level + 1} adds {string.Join(" and ", adds)}.";
+    }
+
+    static string Article(string word) => "aeiouAEIOU".Contains(word[0], StringComparison.Ordinal) ? "an" : "a";
+
+    /// <summary>A detail of a building, in words.</summary>
+    static string Part(string part) => part switch
+    {
+        "glazing" => "windows onto what goes on inside",
+        "sign" => "a sign",
+        "canopy" => "a canopy over the entrance",
+        "flags" => "flags",
+        "planters" => "planters",
+        "track" => "a running track",
+        "pool" => "a pool",
+        "solar" => "solar panels",
+        "extension" => "an extension",
+        _ => part,
+    };
 
     /// <summary>Whether the chosen facility can be repaired or refurbished, at what price, and why not.</summary>
     void DescribeCare(World world, ClubId id, FacilityDef def, Facility? mine)
@@ -533,7 +865,9 @@ public sealed partial class FacilitiesViewModel(ShellViewModel shell, FacilityPa
     async Task Build()
     {
         if (Selected is not { } row) return;
-        await Act(new UpgradeFacility(row.Key, Shell.ProjectTerms.StartOn, Shell.ProjectTerms.Staged, Shell.ProjectTerms.Propose));
+        string? plot = ChoosesPlot ? ChosenPlot?.Id : null;
+        var t = Shell.ProjectTerms;
+        await Act(new UpgradeFacility(row.Key, t.StartOn, t.Staged, t.Propose, plot));
     }
 
     [RelayCommand]

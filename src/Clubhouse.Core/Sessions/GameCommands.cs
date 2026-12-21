@@ -226,14 +226,15 @@ public sealed record BuildStand(StandSide Side, StadiumWork Work,
         => s.World.Career?.Club is { } club ? Stadium.Build(s.World, club, Side, Work, new ProjectTerms(StartOn, Staged, Propose)) : NoClub();
 }
 
-/// <summary>Build the next level of a stadium facility (a catalogue key).</summary>
+/// <summary>Build the next level of a facility (a catalogue key); a new campus building goes on <c>Plot</c>, or the first free one that fits.</summary>
 public sealed record UpgradeFacility(string Key,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] DateOnly? StartOn = null,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] bool Staged = false,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] bool Propose = false) : GameCommand
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] bool Propose = false,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? Plot = null) : GameCommand
 {
     internal override CommandResult Run(GameSession s)
-        => s.World.Career?.Club is { } club ? StadiumFacilities.Upgrade(s.World, club, Key, terms: new ProjectTerms(StartOn, Staged, Propose)) : NoClub();
+        => s.World.Career?.Club is { } club ? StadiumFacilities.Upgrade(s.World, club, Key, terms: new ProjectTerms(StartOn, Staged, Propose), plot: Plot) : NoClub();
 }
 
 /// <summary>Call off one of the club's projects, scheduled or under way (its id).</summary>

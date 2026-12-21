@@ -142,6 +142,14 @@ public sealed class Facility
     public DateOnly? Built;
 }
 
+/// <summary>A campus facility's plot: the site, the plot's id in that site's layout, and the facility on it.</summary>
+public sealed class CampusPlacement
+{
+    public required Clubs.CampusSite Site { get; init; }
+    public required string Plot { get; init; }
+    public required string Facility { get; init; }
+}
+
 /// <summary>A plot of the estate the club has bought: which, for how much, when.</summary>
 public sealed class LandHolding
 {
@@ -271,6 +279,8 @@ public sealed class Club
     public List<EstateBuilding> Buildings = [];
     /// <summary>When the club's own training ground opened, or null if it trains at the stadium.</summary>
     public DateOnly? TrainingGround;
+    /// <summary>Which campus facility stands on which plot (see <see cref="Clubs.Campus"/>).</summary>
+    public List<CampusPlacement> Campus = [];
     /// <summary>The ground rules of its division the ground doesn't meet, in catalogue order.</summary>
     public List<GroundIssue> GroundIssues = [];
     /// <summary>Key staff by role (index = (int)StaffRole); null is a vacancy.</summary>
