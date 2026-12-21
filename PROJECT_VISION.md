@@ -101,12 +101,8 @@ This is a living document. Update it when a significant product decision changes
 
 1. **Illustrated, not text-based.** The original "text-first" brief no longer applies.
 2. **Football manager and club tycoon, equally.** Infrastructure, the estate and heritage matter as much as the football; heritage and culture are the heart of the club.
-3. **Audience:** football management fans and tycoon fans (section 3).
+3. **Audience:** football management fans and tycoon fans (section 3). The first release goes to a small group of testers, not the public.
 4. **Platform:** Windows only.
 5. **Release and business model:** proprietary for now, with no commercial plan yet. Selling it later stays possible, and scope can change then.
 6. **Order of work:** expected to change often. Milestone order is a guide, not a commitment.
 7. **Data:** fictional only for now, to stay clear of copyright and licensing. Real-world databases could be reconsidered later.
-
-### Open questions for the project owner
-
-- Is the first release aimed at a small group of testers or a public audience?
