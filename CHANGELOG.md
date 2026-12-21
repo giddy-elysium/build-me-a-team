@@ -79,8 +79,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/2.0.0/),
 - **Older saves are brought up to date when loaded (infrastructure slice 1a).** The save format is now version 2. Each version step is a numbered migration that runs on a copy in memory; the save file itself is never changed, and a step that fails says which one. Saves from earlier builds are kept in `tests/golden/` and every build must load them.
 - Every finished piece of stadium work is kept in a dated change log, so the ground can be shown as it was on any past date. This is the start of the club's infrastructure history.
 - The infrastructure catalogue: what can be built is data shipped with the game, checked when it loads, with aliases so saves keep working when entries are renamed. It starts with the kinds of stand section (terrace, seated, safe standing, premium, executive boxes, accessible).
-
 - **A project vision.** [PROJECT_VISION.md](PROJECT_VISION.md) sets out what Clubhouse is for, who it is for, its pillars, where it is heading and the open questions for the project owner, as a short guide for contributors and AI assistants.
+
 ### Changed
 
 - **Saving no longer holds up the game while the file is written.** A save is built in memory first, which is the only part the game waits for (about 230 ms for a mid-season save on the reference machine, out of about 540 ms in all). The file is then written, checked and swapped in in the background while you play on. Until it is safely on disk, each command goes into the journals of both the old and the new save, so a save that fails loses nothing.
