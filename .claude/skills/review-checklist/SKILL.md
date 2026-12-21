@@ -1,12 +1,13 @@
 ---
-name: code-review
-description: Review a Clubhouse change before commit or pull request for the risks this project cares about (determinism, saves, journals, computer-run clubs, idempotent payments, scale). Use when asked to review a diff, a branch or a slice, or before opening a pull request.
+name: review-checklist
+description: Checklist for reviewing a Clubhouse change before commit or pull request for the risks this project cares about (determinism, saves, journals, computer-run clubs, idempotent payments, scale). Use when asked to review a diff, a branch or a slice, or before opening a pull request.
 ---
 
-# Code review
+# Review checklist
 
 ## When to use
 - Before a commit of a slice, before a pull request, or when asked to review.
+- Alongside the built-in `/code-review`, which hunts for bugs in general: this list adds the risks particular to Clubhouse.
 
 ## Workflow
 1. **Read the diff, not the repo:** `git diff main...HEAD --stat`, then only the files that matter. Read surrounding code only where a finding needs it.

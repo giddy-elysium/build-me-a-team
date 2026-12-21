@@ -8,7 +8,7 @@ Working instructions for AI agents on Clubhouse, an original football club manag
 - **Rules and checks:** [docs/CONTRIBUTING.md](docs/CONTRIBUTING.md). It covers the determinism rules, the tests each kind of change needs, code style, and commit types. Follow it rather than re-deriving it.
 - **Designs, plans and acceptance criteria:** the [GitHub wiki](https://github.com/giddy-elysium/build-me-a-team/wiki). Tests use the wiki's AC IDs in their display names, such as `AC-134`.
 - **Layout:** [docs/PROJECT_MAP.md](docs/PROJECT_MAP.md) maps the layers, the areas of each project, where tests go, and where to look first for common tasks. Open it when a task touches an area you don't know yet, instead of exploring folders.
-- **Workflows:** step-by-step skills in `.claude/skills/`: `feature-development`, `ui-design`, `code-review`, `debugging` and `testing`. Each `SKILL.md` starts with a one-line description of when it applies. Read only the one that fits the task.
+- **Workflows:** step-by-step skills in `.claude/skills/`: `feature-development`, `ui-design`, `review-checklist`, `debugging` and `testing`. Each `SKILL.md` starts with a one-line description of when it applies. Read only the one that fits the task.
 
 ## Working efficiently
 
