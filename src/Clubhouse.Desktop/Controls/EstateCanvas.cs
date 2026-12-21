@@ -190,7 +190,7 @@ public sealed class EstateCanvas : Control
     }
 
     /// <summary>The colour a square is filled with, under the current overlay.</summary>
-    static IBrush FillFor(EstateDrawing d, Tile t, double top)
+    static ImmutableSolidColorBrush FillFor(EstateDrawing d, Tile t, double top)
     {
         if (t.Parcel < 0 || d.Overlay == EstateOverlay.Use) return UseFill[t.Use];
         var p = d.Map.Parcels[t.Parcel];
@@ -213,10 +213,10 @@ public sealed class EstateCanvas : Control
 
     /// <summary>Heat colours in twenty steps, made once, so a heat overlay doesn't make a brush per square.</summary>
     static readonly ImmutableSolidColorBrush[] Heats = [.. Enumerable.Range(0, 21).Select(i => new ImmutableSolidColorBrush(Heat(i / 20.0)))];
-    static IBrush HeatBrush(double v) => Heats[(int)Math.Round(Math.Clamp(v, 0, 1) * 20)];
+    static ImmutableSolidColorBrush HeatBrush(double v) => Heats[(int)Math.Round(Math.Clamp(v, 0, 1) * 20)];
 
     /// <summary>The club infrastructure overlay's colour for a kind of building.</summary>
-    static IBrush KindFill(string category) => KindFills.TryGetValue(category, out var brush) ? brush : BuildingFill;
+    static ImmutableSolidColorBrush KindFill(string category) => KindFills.TryGetValue(category, out var brush) ? brush : BuildingFill;
     static readonly Dictionary<string, ImmutableSolidColorBrush> KindFills = new()
     {
         ["commercial"] = B(0x3b6fb6), ["supporters"] = B(0xc0392b), ["sustainability"] = B(0x2e8b57), ["football"] = B(0x7d4fa8),

@@ -369,12 +369,12 @@ internal abstract partial class IsoPainter
                     SolarRoof(x0, y0, x1, y1, roof);
                     break;
                 case "canopy":
-                {
-                    double cx0 = x0 + (x1 - x0) * 0.3, cx1 = cx0 + Math.Min(8, (x1 - x0) * 0.3), zc = Math.Min(3.4, h - 0.4);
-                    foreach (var x in new[] { cx0 + 0.3, cx1 - 0.3 }) Line(new(x, y1 + 2.2, 0), new(x, y1 + 2.2, zc), S.Steel.C(), Math.Max(0.8, 0.12 * s));
-                    Box(cx0, y1, cx1, y1 + 2.6, 0.35, P1, P1.Shade(1.1), zc);
-                    break;
-                }
+                    {
+                        double cx0 = x0 + (x1 - x0) * 0.3, cx1 = cx0 + Math.Min(8, (x1 - x0) * 0.3), zc = Math.Min(3.4, h - 0.4);
+                        foreach (var x in new[] { cx0 + 0.3, cx1 - 0.3 }) Line(new(x, y1 + 2.2, 0), new(x, y1 + 2.2, zc), S.Steel.C(), Math.Max(0.8, 0.12 * s));
+                        Box(cx0, y1, cx1, y1 + 2.6, 0.35, P1, P1.Shade(1.1), zc);
+                        break;
+                    }
                 case "flags":
                     for (int i = 0; i < 3; i++)
                     {
@@ -385,20 +385,20 @@ internal abstract partial class IsoPainter
                     }
                     break;
                 case "track":
-                {
-                    double ty0 = py + pd - FrontStripDepth, ty1 = py + pd - 0.3;
-                    Poly(Rect3(px + 0.5, ty0, px + pw - 0.5, ty1, 0.02), H("#c0533a").C());
-                    for (int lane = 1; lane < 3; lane++) Line(new(px + 0.5, ty0 + lane * (ty1 - ty0) / 3, 0.03), new(px + pw - 0.5, ty0 + lane * (ty1 - ty0) / 3, 0.03), Colors.White, 0.6);
-                    break;
-                }
+                    {
+                        double ty0 = py + pd - FrontStripDepth, ty1 = py + pd - 0.3;
+                        Poly(Rect3(px + 0.5, ty0, px + pw - 0.5, ty1, 0.02), H("#c0533a").C());
+                        for (int lane = 1; lane < 3; lane++) Line(new(px + 0.5, ty0 + lane * (ty1 - ty0) / 3, 0.03), new(px + pw - 0.5, ty0 + lane * (ty1 - ty0) / 3, 0.03), Colors.White, 0.6);
+                        break;
+                    }
                 case "pool":
-                {
-                    double ty0 = py + pd - FrontStripDepth, ty1 = py + pd - 0.3;
-                    Box(px + 2, ty0, px + pw - 2, ty1, 0.4, S.Concrete);
-                    Poly(Rect3(px + 2.5, ty0 + 0.4, px + pw - 2.5, ty1 - 0.4, 0.42), (_night ? H("#2a6f8f") : H("#4fc3f7")).C());
-                    for (double x = px + 5; x < px + pw - 3; x += 2.5) Line(new(x, ty0 + 0.4, 0.44), new(x, ty1 - 0.4, 0.44), Color.FromArgb(128, 255, 255, 255), 0.5);
-                    break;
-                }
+                    {
+                        double ty0 = py + pd - FrontStripDepth, ty1 = py + pd - 0.3;
+                        Box(px + 2, ty0, px + pw - 2, ty1, 0.4, S.Concrete);
+                        Poly(Rect3(px + 2.5, ty0 + 0.4, px + pw - 2.5, ty1 - 0.4, 0.42), (_night ? H("#2a6f8f") : H("#4fc3f7")).C());
+                        for (double x = px + 5; x < px + pw - 3; x += 2.5) Line(new(x, ty0 + 0.4, 0.44), new(x, ty1 - 0.4, 0.44), Color.FromArgb(128, 255, 255, 255), 0.5);
+                        break;
+                    }
                 case "planters":
                     for (double x = x0 + 1.5; x < x1 - 1; x += 4.5)
                     {
@@ -581,29 +581,29 @@ internal abstract partial class IsoPainter
                 break;
             case "frame":
             case "cladding":
-            {
-                Box(x0, y0, x1, y1, 0.4, S.Concrete.Shade(0.95), S.Concrete);
-                var steel = (_night ? H("#d98a4a") : H("#c4672c")).C();
-                if (phase == "cladding")
                 {
-                    var wall = b.Body is "glass" ? S.Glass : b.Body is "modern" ? S.Wall : b.Body == "cabin" ? H("#cfd8dc") : S.Brick;
-                    Poly([new(x0, y1, 0.4), new(x1, y1, 0.4), new(x1, y1, h), new(x0, y1, h)], Lit(wall, 0, 1, 0).C(), Outline(0.6));
-                    Poly([new(x1, y0, 0.4), new(x1, y1, 0.4), new(x1, y1, h), new(x1, y0, h)], Lit(wall, 1, 0, 0).C(), Outline(0.6));
-                    Poly(Rect3(x0, y0, x1, y1, h), Lit(S.Concrete.Shade(0.85), 0, 0, 1).C(0.9));
+                    Box(x0, y0, x1, y1, 0.4, S.Concrete.Shade(0.95), S.Concrete);
+                    var steel = (_night ? H("#d98a4a") : H("#c4672c")).C();
+                    if (phase == "cladding")
+                    {
+                        var wall = b.Body is "glass" ? S.Glass : b.Body is "modern" ? S.Wall : b.Body == "cabin" ? H("#cfd8dc") : S.Brick;
+                        Poly([new(x0, y1, 0.4), new(x1, y1, 0.4), new(x1, y1, h), new(x0, y1, h)], Lit(wall, 0, 1, 0).C(), Outline(0.6));
+                        Poly([new(x1, y0, 0.4), new(x1, y1, 0.4), new(x1, y1, h), new(x1, y0, h)], Lit(wall, 1, 0, 0).C(), Outline(0.6));
+                        Poly(Rect3(x0, y0, x1, y1, h), Lit(S.Concrete.Shade(0.85), 0, 0, 1).C(0.9));
+                    }
+                    double floorH = Math.Max(2.6, h / Math.Max(1, Math.Round(h / 3.5)));
+                    for (double x = x0; x <= x1 + 0.01; x += Math.Max(2, (x1 - x0) / Math.Max(1, Math.Round((x1 - x0) / 4))))
+                        foreach (var y in new[] { y0, y1 })
+                            Line(new(x, y, 0.4), new(x, y, h), steel, Math.Max(0.8, 0.18 * s));
+                    for (double z = floorH; z <= h + 0.01; z += floorH)
+                    {
+                        Line(new(x0, y1, z), new(x1, y1, z), steel, Math.Max(0.8, 0.16 * s));
+                        Line(new(x1, y0, z), new(x1, y1, z), steel, Math.Max(0.8, 0.16 * s));
+                    }
+                    Scaffolding(x0, y0, x1, y1, h, half: false);
+                    if (h >= 5) Crane(Math.Min(x1 + 2, px + pw - 1), y0 + 1, h + 14);
+                    break;
                 }
-                double floorH = Math.Max(2.6, h / Math.Max(1, Math.Round(h / 3.5)));
-                for (double x = x0; x <= x1 + 0.01; x += Math.Max(2, (x1 - x0) / Math.Max(1, Math.Round((x1 - x0) / 4))))
-                    foreach (var y in new[] { y0, y1 })
-                        Line(new(x, y, 0.4), new(x, y, h), steel, Math.Max(0.8, 0.18 * s));
-                for (double z = floorH; z <= h + 0.01; z += floorH)
-                {
-                    Line(new(x0, y1, z), new(x1, y1, z), steel, Math.Max(0.8, 0.16 * s));
-                    Line(new(x1, y0, z), new(x1, y1, z), steel, Math.Max(0.8, 0.16 * s));
-                }
-                Scaffolding(x0, y0, x1, y1, h, half: false);
-                if (h >= 5) Crane(Math.Min(x1 + 2, px + pw - 1), y0 + 1, h + 14);
-                break;
-            }
         }
         // Hoarding round the site, in the club's colour.
         var board = P1.Shade(0.95).C(0.92);

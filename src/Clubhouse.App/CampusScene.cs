@@ -94,54 +94,54 @@ public sealed record CampusScene(CampusLayout Layout, CampusKind Kind, bool Shar
             switch (plot.Kind)
             {
                 case PlotKind.Pitch:
-                {
-                    int n = used.GetValueOrDefault(facility);
-                    used[facility] = n + 1;
-                    int count = pitchArt?.PitchesAt(level) ?? 0;
-                    bool school = pitchArt?.SchoolAt(level) == true && n == 0 && count == 0;
-                    bool inUse = n < count || school;
-                    bool lit = n < (pitchArt?.FloodlitAt(level) ?? 0);
-                    // the all-weather pitch is the last one in use
-                    bool carpet = inUse && !school && pitchArt?.AllWeatherAt(level) == true && n == count - 1 && count > 1;
-                    string surface = school ? "school" : carpet ? "3g" : "grass";
-                    string what = !inUse ? $"room for another pitch when the {name.ToLowerInvariant()} grow"
-                        : school ? "a school field the academy borrows"
-                        : $"{(carpet ? "an all-weather pitch" : "a grass pitch")}{(lit ? " with floodlights" : "")}";
-                    pieces.Add(new CampusPiece(plot, facility, null, false, ours, inUse, $"{name}: {what}", surface, lit));
-                    break;
-                }
+                    {
+                        int n = used.GetValueOrDefault(facility);
+                        used[facility] = n + 1;
+                        int count = pitchArt?.PitchesAt(level) ?? 0;
+                        bool school = pitchArt?.SchoolAt(level) == true && n == 0 && count == 0;
+                        bool inUse = n < count || school;
+                        bool lit = n < (pitchArt?.FloodlitAt(level) ?? 0);
+                        // the all-weather pitch is the last one in use
+                        bool carpet = inUse && !school && pitchArt?.AllWeatherAt(level) == true && n == count - 1 && count > 1;
+                        string surface = school ? "school" : carpet ? "3g" : "grass";
+                        string what = !inUse ? $"room for another pitch when the {name.ToLowerInvariant()} grow"
+                            : school ? "a school field the academy borrows"
+                            : $"{(carpet ? "an all-weather pitch" : "a grass pitch")}{(lit ? " with floodlights" : "")}";
+                        pieces.Add(new CampusPiece(plot, facility, null, false, ours, inUse, $"{name}: {what}", surface, lit));
+                        break;
+                    }
                 case PlotKind.Keepers:
-                {
-                    bool on = pitchArt?.KeepersAt(level) == true;
-                    pieces.Add(new CampusPiece(plot, facility, null, false, ours, on,
-                        on ? $"{name}: the goalkeepers' area" : $"{name}: room for a goalkeepers' area (level {pitchArt?.KeepersFrom})"));
-                    break;
-                }
+                    {
+                        bool on = pitchArt?.KeepersAt(level) == true;
+                        pieces.Add(new CampusPiece(plot, facility, null, false, ours, on,
+                            on ? $"{name}: the goalkeepers' area" : $"{name}: room for a goalkeepers' area (level {pitchArt?.KeepersFrom})"));
+                        break;
+                    }
                 case PlotKind.Hall:
-                {
-                    bool indoor = pitchArt?.IndoorAt(level) == true, hall = pitchArt?.HallAt(level) == true;
-                    pieces.Add(new CampusPiece(plot, facility, null, false, ours, indoor || hall,
-                        hall ? $"{name}: a full-size indoor hall" : indoor ? $"{name}: an indoor pitch" : $"{name}: room for an indoor pitch (level {pitchArt?.IndoorFrom})",
-                        Full: hall));
-                    break;
-                }
+                    {
+                        bool indoor = pitchArt?.IndoorAt(level) == true, hall = pitchArt?.HallAt(level) == true;
+                        pieces.Add(new CampusPiece(plot, facility, null, false, ours, indoor || hall,
+                            hall ? $"{name}: a full-size indoor hall" : indoor ? $"{name}: an indoor pitch" : $"{name}: room for an indoor pitch (level {pitchArt?.IndoorFrom})",
+                            Full: hall));
+                        break;
+                    }
                 case PlotKind.SmallSided:
-                {
-                    int n = used.GetValueOrDefault("small-sided");
-                    used["small-sided"] = n + 1;
-                    bool on = n < stage.SmallSided;
-                    pieces.Add(new CampusPiece(plot, facility, null, false, ours, on,
-                        on ? $"{name}: a small-sided pitch for the youngest age groups" : $"{name}: room for a small-sided pitch"));
-                    break;
-                }
+                    {
+                        int n = used.GetValueOrDefault("small-sided");
+                        used["small-sided"] = n + 1;
+                        bool on = n < stage.SmallSided;
+                        pieces.Add(new CampusPiece(plot, facility, null, false, ours, on,
+                            on ? $"{name}: a small-sided pitch for the youngest age groups" : $"{name}: room for a small-sided pitch"));
+                        break;
+                    }
                 case PlotKind.MiniStadium:
-                {
-                    var top = cat.AcademyGrades.OrderBy(g => g.Grade).FirstOrDefault();
-                    bool on = stage.Has("mini-stadium");
-                    pieces.Add(new CampusPiece(plot, facility, null, false, ours, on,
-                        on ? $"The academy's mini-stadium, for {top!.Name} matches" : $"Room for a mini-stadium when the academy reaches {top?.Name ?? "the top standard"}"));
-                    break;
-                }
+                    {
+                        var top = cat.AcademyGrades.OrderBy(g => g.Grade).FirstOrDefault();
+                        bool on = stage.Has("mini-stadium");
+                        pieces.Add(new CampusPiece(plot, facility, null, false, ours, on,
+                            on ? $"The academy's mini-stadium, for {top!.Name} matches" : $"Room for a mini-stadium when the academy reaches {top?.Name ?? "the top standard"}"));
+                        break;
+                    }
             }
         }
 

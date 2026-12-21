@@ -114,7 +114,7 @@ public sealed partial class EstateViewModel(ShellViewModel shell) : ActionPage(s
     /// <summary>The buildings the suitability overlay can judge plots for; the hint is the building's key.</summary>
     static readonly IReadOnlyList<Choice> SuitChoices =
         [.. Catalogue.Current.Buildings.Where(b => b.UpgradeOf is null).Select((b, i) => new Choice(i, b.Name, b.Key))];
-    public IReadOnlyList<Choice> SuitFor => SuitChoices;
+    public IReadOnlyList<Choice> SuitFor { get; } = SuitChoices;
     [ObservableProperty] public partial Choice? Suit { get; set; } = SuitChoices[0];
     public bool ShowSuitFor => (EstateOverlay)(Overlay?.Value ?? 0) == EstateOverlay.Suitability;
     /// <summary>What the map's colours mean under the overlay chosen.</summary>
@@ -138,7 +138,7 @@ public sealed partial class EstateViewModel(ShellViewModel shell) : ActionPage(s
         new(0, "Every plot"), new(1, "For sale"), new(2, "The club's land"), new(3, "Free to build on"), new(4, "Near the ground"),
         new(5, "Protected"),
     ];
-    public IReadOnlyList<Choice> Filters => FilterChoices;
+    public IReadOnlyList<Choice> Filters { get; } = FilterChoices;
     [ObservableProperty] public partial Choice? Filter { get; set; } = FilterChoices[0];
     /// <summary>"12 plots match", when a search or filter is on.</summary>
     [ObservableProperty] public partial string SearchNote { get; set; } = "";
@@ -260,7 +260,7 @@ public sealed partial class EstateViewModel(ShellViewModel shell) : ActionPage(s
     }
 
     /// <summary>Whether a plot passes the filter chosen.</summary>
-    static bool Passes(int filter, Club club, EstateMap map, Parcel p, IReadOnlySet<int> owned, IReadOnlySet<int> forSale) => filter switch
+    static bool Passes(int filter, Club club, EstateMap map, Parcel p, HashSet<int> owned, HashSet<int> forSale) => filter switch
     {
         1 => forSale.Contains(p.Id),
         2 => owned.Contains(p.Id),
@@ -409,7 +409,7 @@ public sealed partial class EstateViewModel(ShellViewModel shell) : ActionPage(s
 
     /// <summary>What the heat and suitability overlays colour each plot by.</summary>
     (IReadOnlyDictionary<int, double>? Scores, IReadOnlyDictionary<int, EstatePlanning.Fit>? Fits) OverlayData(
-        World world, Club club, EstateMap map, EstateOverlay overlay, IReadOnlySet<int> forSale)
+        World world, Club club, EstateMap map, EstateOverlay overlay, HashSet<int> forSale)
     {
         switch (overlay)
         {
@@ -445,7 +445,7 @@ public sealed partial class EstateViewModel(ShellViewModel shell) : ActionPage(s
     };
 
     /// <summary>Several plots together: how much land, what it is worth, whether it joins up, and buying what is for sale.</summary>
-    void DescribeMany(World world, Club club, EstateMap map, IReadOnlySet<int> owned)
+    void DescribeMany(World world, Club club, EstateMap map, HashSet<int> owned)
     {
         var plots = _chosen.Select(i => map.Parcels[i]).ToList();
         int area = plots.Sum(p => p.Area);

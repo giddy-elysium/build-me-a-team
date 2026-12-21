@@ -81,7 +81,7 @@ public sealed partial class CalendarViewModel : PageViewModel
     public IReadOnlyList<string> WeekDays { get; } = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 
     public static readonly IReadOnlyList<string> PresetNames = ["Everything", "Matches only", "Club business", "Grounds", "Squad"];
-    public IReadOnlyList<string> Presets => PresetNames;
+    public IReadOnlyList<string> Presets { get; } = PresetNames;
     [ObservableProperty] public partial string Preset { get; set; } = "Everything";
 
     [ObservableProperty, NotifyPropertyChangedFor(nameof(HasSelection), nameof(OpenText), nameof(CanOpen), nameof(SelectedWhen),
@@ -229,61 +229,61 @@ public sealed partial class CalendarViewModel : PageViewModel
         switch (SelectedSubTab)
         {
             case Month:
-            {
-                var first = new DateOnly(a.Year, a.Month, 1);
-                var start = MondayOf(first);
-                var last = first.AddMonths(1).AddDays(-1);
-                int cells = (last.DayNumber - start.DayNumber + 1 + 6) / 7 * 7;
-                FillDays(w, start, cells, d => d.Month == a.Month, PerCell);
-                PeriodTitle = first.ToString("MMMM yyyy", CultureInfo.InvariantCulture);
-                break;
-            }
+                {
+                    var first = new DateOnly(a.Year, a.Month, 1);
+                    var start = MondayOf(first);
+                    var last = first.AddMonths(1).AddDays(-1);
+                    int cells = (last.DayNumber - start.DayNumber + 1 + 6) / 7 * 7;
+                    FillDays(w, start, cells, d => d.Month == a.Month, PerCell);
+                    PeriodTitle = first.ToString("MMMM yyyy", CultureInfo.InvariantCulture);
+                    break;
+                }
             case Week:
-            {
-                var start = MondayOf(a);
-                FillDays(w, start, 7, _ => true, int.MaxValue);
-                PeriodTitle = $"Week of {start.ToString("d MMMM yyyy", CultureInfo.InvariantCulture)}";
-                break;
-            }
+                {
+                    var start = MondayOf(a);
+                    FillDays(w, start, 7, _ => true, int.MaxValue);
+                    PeriodTitle = $"Week of {start.ToString("d MMMM yyyy", CultureInfo.InvariantCulture)}";
+                    break;
+                }
             case Day:
                 FillDays(w, a, 1, _ => true, int.MaxValue);
                 PeriodTitle = a.ToString("dddd d MMMM yyyy", CultureInfo.InvariantCulture);
                 break;
             case Season:
-            {
-                var start = SeasonStart(a);
-                var events = Shown(w, start, start.AddYears(1).AddDays(-1));
-                for (var m = start; m < start.AddYears(1); m = m.AddMonths(1))
                 {
-                    var inMonth = events.Where(e => e.Date.Year == m.Year && e.Date.Month == m.Month).ToList();
-                    int matches = inMonth.Count(e => e.Category == CalendarCategory.Match);
-                    var others = inMonth.Where(e => e.Category != CalendarCategory.Match && e.Title is not ("Monthly accounts" or "Board's monthly update")).ToList();
-                    string summary = matches switch { 0 => "No matches", 1 => "1 match", _ => $"{matches} matches" };
-                    Months.Add(new CalendarMonth(m.ToString("MMMM yyyy", CultureInfo.InvariantCulture), summary, [.. others.Select(Item)]));
+                    var start = SeasonStart(a);
+                    var events = Shown(w, start, start.AddYears(1).AddDays(-1));
+                    for (var m = start; m < start.AddYears(1); m = m.AddMonths(1))
+                    {
+                        var inMonth = events.Where(e => e.Date.Year == m.Year && e.Date.Month == m.Month).ToList();
+                        int matches = inMonth.Count(e => e.Category == CalendarCategory.Match);
+                        var others = inMonth.Where(e => e.Category != CalendarCategory.Match && e.Title is not ("Monthly accounts" or "Board's monthly update")).ToList();
+                        string summary = matches switch { 0 => "No matches", 1 => "1 match", _ => $"{matches} matches" };
+                        Months.Add(new CalendarMonth(m.ToString("MMMM yyyy", CultureInfo.InvariantCulture), summary, [.. others.Select(Item)]));
+                    }
+                    PeriodTitle = $"Season {start.Year}/{(start.Year + 1) % 100:00}";
+                    break;
                 }
-                PeriodTitle = $"Season {start.Year}/{(start.Year + 1) % 100:00}";
-                break;
-            }
             case Timeline:
                 Gantt = w.Career?.Club is { } club ? ProjectTimeline.Build(w, club, proposals: true) : ProjectTimeline.None;
                 PeriodTitle = "Building work, approved and proposed";
                 break;
             default:
-            {
-                var monday = MondayOf(w.Date);
-                var end = new DateOnly(w.SeasonYear + 1, 6, 30);
-                var events = Shown(w, w.Date, end);
-                for (var start = monday; start <= end; start = start.AddDays(7))
                 {
-                    var weekEnd = start.AddDays(6);
-                    var inWeek = events.Where(e => e.Date >= start && e.Date <= weekEnd).ToList();
-                    if (inWeek.Count == 0) continue;
-                    string title = start <= w.Date ? "This week" : $"Week of {Format.ShortDate(start)}";
-                    Weeks.Add(new CalendarWeek(title, [.. inWeek.Select(Item)]));
+                    var monday = MondayOf(w.Date);
+                    var end = new DateOnly(w.SeasonYear + 1, 6, 30);
+                    var events = Shown(w, w.Date, end);
+                    for (var start = monday; start <= end; start = start.AddDays(7))
+                    {
+                        var weekEnd = start.AddDays(6);
+                        var inWeek = events.Where(e => e.Date >= start && e.Date <= weekEnd).ToList();
+                        if (inWeek.Count == 0) continue;
+                        string title = start <= w.Date ? "This week" : $"Week of {Format.ShortDate(start)}";
+                        Weeks.Add(new CalendarWeek(title, [.. inWeek.Select(Item)]));
+                    }
+                    PeriodTitle = "From today to the end of the season";
+                    break;
                 }
-                PeriodTitle = "From today to the end of the season";
-                break;
-            }
         }
         if (SelectedEvent is { } sel && !Shown(w, sel.Date, sel.Date).Contains(sel)) SelectedEvent = null;
     }

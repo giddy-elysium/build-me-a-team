@@ -10,6 +10,8 @@ namespace Clubhouse.Tests;
 /// <summary>Grounds 2.0 slice G2a: scheduled work, staged payments and cancelling.</summary>
 public sealed class ProjectLifecycleTests
 {
+    static readonly double[] StageProgress = [0.0, 0.2, 0.5, 0.8, 0.95];
+
     /// <summary>A career club with money and a happy board, so the board approves what it is asked.</summary>
     static (World World, Club Club) Rich()
     {
@@ -216,7 +218,7 @@ public sealed class ProjectLifecycleTests
         Assert.Equal(ProjectTermsChoice.CloseSeason, terms.Start!.Value);
 
         Assert.Equal(["Clearing the site", "Foundations", "Building the frame", "Fitting out", "Finishing touches"],
-            new[] { 0.0, 0.2, 0.5, 0.8, 0.95 }.Select(ProjectsViewModel.StageOf));
+            StageProgress.Select(ProjectsViewModel.StageOf));
     }
 
     [Fact(DisplayName = "G2b The Projects page lists planned and running work with its stage and payments, and cancels after asking")]

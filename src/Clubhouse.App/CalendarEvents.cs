@@ -252,7 +252,9 @@ public static class CalendarEvents
             if (p.Status == ProjectStatus.Scheduled && p.Start >= from && p.Start <= to)
                 yield return ends with
                 {
-                    Date = p.Start, Title = "Building work starts", Detail = $"{Cap(ProjectLife.Describe(p))}, planned and approved: {Money(p.Cost)}.",
+                    Date = p.Start,
+                    Title = "Building work starts",
+                    Detail = $"{Cap(ProjectLife.Describe(p))}, planned and approved: {Money(p.Cost)}.",
                 };
             if (p.End >= from && p.End <= to) yield return ends;
             if (!p.Staged) continue;
