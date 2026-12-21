@@ -337,7 +337,7 @@ public sealed class ViewTests : IDisposable
         Assert.True(_sink.Problems.Count == 0, string.Join(Environment.NewLine, _sink.Problems.Distinct()));
     }
 
-    [AvaloniaFact(DisplayName = "G5a The Youth academy page draws the academy's own grounds, at each of its five stages")]
+    [AvaloniaFact(DisplayName = "G5a The Youth academy page draws the academy's own grounds, at each of its five stages, with its grade roadmap (G5b)")]
     public async Task Youth_academy_campus()
     {
         using var main = new MainViewModel(new CareerStore(_root), new AvaloniaDispatcher());
@@ -379,6 +379,10 @@ public sealed class ViewTests : IDisposable
             Assert.Equal(stage, canvas.Scene!.AcademyIndex);
             Assert.True(Shown<FacilitiesView>(window).FindControl<Border>("CampusStage")!.IsEffectivelyVisible);
             Snapshot(window, $"academy-campus-stage-{stage + 1}");
+            // G5b: the grade roadmap lists the next grade's requirements while there is one
+            var roadmap = Shown<FacilitiesView>(window).FindControl<ItemsControl>("Roadmap")!;
+            Assert.Equal(shell.Academy.Roadmap.Count, roadmap.ItemCount);
+            Assert.Equal(grade != 1, roadmap.ItemCount > 0);
         }
         Assert.Contains(canvas.Scene!.Pieces, p => p.Kind == Clubhouse.Core.Clubs.PlotKind.MiniStadium && p.InUse);
 

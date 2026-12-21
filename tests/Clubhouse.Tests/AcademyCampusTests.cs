@@ -162,4 +162,87 @@ public sealed class AcademyCampusTests
         Assert.Equal("academy-pitches", page.Selected!.Key);
         Assert.Equal("", shell.Training.CampusStage);
     }
+
+    // ---------------------------------------------------------------- G5b: the grade roadmap
+
+    /// <summary>A Category 3 academy two upgrades short of Category 2: the coaching and the scouting one level each.</summary>
+    static void TwoShort(World w, Club club)
+    {
+        Meet(w, club, 3);
+        Meet(w, club, 2);
+        club.Facilities.First(f => f.Key == "academy-coaching").Level -= 1;
+        club.Facilities.First(f => f.Key == "youth-scouting").Level -= 1;
+    }
+
+    [Fact(DisplayName = "G5b The gap to a grade lists each requirement met or missing, what the missing levels cost and when they'd be ready")]
+    public void Gap_to_a_grade()
+    {
+        var (w, club) = Bare(trainingGround: true);
+        TwoShort(w, club);
+        Assert.Equal(3, Academy.Grade(w, club.Id)!.Grade);
+        var cat2 = Catalogue.Current.AcademyGrades.Single(g => g.Grade == 2);
+        var gap = Academy.Gap(w, club.Id, cat2);
+        Assert.Equal(cat2.Needs.Select(n => n.Key), gap.Select(g => g.Def.Key));
+        var missing = gap.Where(g => !g.Met).ToList();
+        Assert.Equal(["academy-coaching", "youth-scouting"], missing.Select(m => m.Def.Key));
+        Assert.All(missing, m => Assert.Equal(1, m.Upgrades));
+        foreach (var m in missing)
+        {
+            Assert.Equal(m.Def.Level(m.Need).Cost, m.Cost);
+            Assert.Equal(w.Date.AddDays(m.Def.Level(m.Need).Days), m.Ready);
+            Assert.Null(m.Blocked);
+        }
+        Assert.All(gap.Where(g => g.Met), g => Assert.Equal((0L, (DateOnly?)null), (g.Cost, g.Ready)));
+
+        // work under way counts: its level is on the way, and the rest follows it
+        Assert.True(StadiumFacilities.Upgrade(w, club.Id, "youth-scouting").Ok);
+        var scouting = Academy.Gap(w, club.Id, cat2).Single(g => g.Def.Key == "youth-scouting");
+        Assert.Equal((0L, StadiumFacilities.Building(w, club.Id, "youth-scouting")!.End), (scouting.Cost, scouting.Ready!.Value));
+
+        // without a training ground, levels the stadium has no room for are blocked
+        var (w2, club2) = Bare(trainingGround: false);
+        Meet(w2, club2, 3);
+        var pitches = Academy.Gap(w2, club2.Id, cat2).Single(g => g.Def.Key == "academy-pitches");
+        Assert.Contains("training ground", pitches.Blocked);
+    }
+
+    [Fact(DisplayName = "G5b AC-127 Given a Category 3 academy two upgrades short of Category 2, the roadmap lists exactly those two, with their combined cost and the latest completion date, and clicking one selects that building")]
+    public async Task Roadmap_lists_the_gap()
+    {
+        using var dir = new TempDir();
+        using var worker = new GameWorker();
+        var (shell, _) = await AppTests.NewCareer(new CareerStore(dir.Path), worker);
+        using var _shell = shell;
+        var w = shell.World;
+        var club = w.Club(w.Career!.Club!.Value);
+        club.TrainingGround = TrainingGround.Founded;
+        foreach (var key in AcademyKeys) club.Facilities.First(f => f.Key == key).Level = 0;
+        club.StaffByRole[(int)StaffRole.HeadOfYouth] ??= w.Clubs.Select(c => c.StaffIn(StaffRole.HeadOfYouth)).First(p => p is not null);
+        club.Campus.Clear();
+        TwoShort(w, club);
+        var page = shell.Academy;
+        shell.NavigateTo("Youth academy");
+        page.SelectedSubTab = 1;
+        page.Refresh(w);
+        Assert.True(page.ShowRoadmap);
+        Assert.False(shell.Training.ShowRoadmap);
+        Assert.StartsWith("Category 3:", page.RoadmapNow);
+        Assert.Equal("Next: Category 2", page.RoadmapNextTitle);
+
+        var missing = page.Roadmap.Where(r => !r.Met).ToList();
+        Assert.Equal(["academy-coaching", "youth-scouting"], missing.Select(r => r.Key));
+        var defs = missing.Select(r => Catalogue.Current.Facility(r.Key)).ToList();
+        long cost = defs.Sum(d => d.Level(StadiumFacilities.LevelOf(club, d.Key) + 1).Cost);
+        var latest = defs.Max(d => w.Date.AddDays(d.Level(StadiumFacilities.LevelOf(club, d.Key) + 1).Days));
+        Assert.Contains("2 upgrades short", page.RoadmapTotal);
+        Assert.Contains(Format.Money(cost), page.RoadmapTotal);
+        Assert.Contains(Format.ShortDate(latest), page.RoadmapTotal);
+        Assert.All(page.Roadmap.Where(r => r.Met), r => Assert.Equal("Met", r.Status));
+
+        // clicking the missing scouting opens it, even from a category the page isn't showing
+        missing[1].Pick!.Execute(null);
+        Assert.Equal("youth-scouting", page.Selected!.Key);
+        missing[0].Pick!.Execute(null);
+        Assert.Equal("academy-coaching", page.Selected!.Key);
+    }
 }

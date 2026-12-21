@@ -43,6 +43,17 @@ public sealed record PlotChoice(string Id, string Label)
     public override string ToString() => Label;
 }
 
+/// <summary>
+/// One requirement of an academy grade on the roadmap: met or missing, what closing it costs and when it would be
+/// ready. Picking it opens the facility (or, for the head of youth, the Staff page).
+/// </summary>
+public sealed record RoadmapRow(string Key, string Name, string Need, string Detail, bool Met)
+{
+    public string Kind => Met ? "good" : "warn";
+    public string Status => Met ? "Met" : "Missing";
+    public IRelayCommand? Pick { get; init; }
+}
+
 /// <summary>Which facilities a facilities page shows: the stadium's, or the training centre's.</summary>
 public enum FacilityPage { Stadium, Training, Academy }
 
@@ -105,6 +116,20 @@ public sealed partial class FacilitiesViewModel(ShellViewModel shell, FacilityPa
     // new building goes on.
     /// <summary>Whether the page draws its campus.</summary>
     public bool ShowCampus => kind != FacilityPage.Stadium;
+    // The grade roadmap, on the Youth academy page.
+    public bool ShowRoadmap => kind == FacilityPage.Academy;
+    /// <summary>The grade the academy meets, and what it gives.</summary>
+    [ObservableProperty] public partial string RoadmapNow { get; set; } = "";
+    /// <summary>The next grade up, or that there is none.</summary>
+    [ObservableProperty] public partial string RoadmapNextTitle { get; set; } = "";
+    /// <summary>What the next grade would give over the current one.</summary>
+    [ObservableProperty] public partial string RoadmapBenefits { get; set; } = "";
+    /// <summary>Every requirement of the next grade, met and missing.</summary>
+    public ObservableCollection<RoadmapRow> Roadmap { get; } = [];
+    /// <summary>The gap in all: how many upgrades, their combined cost, and the latest date they'd be ready.</summary>
+    [ObservableProperty] public partial string RoadmapTotal { get; set; } = "";
+    [ObservableProperty] public partial string RoadmapKind { get; set; } = "neutral";
+
     /// <summary>On the Youth academy page, the academy's visual stage and what the next one brings.</summary>
     [ObservableProperty] public partial string CampusStage { get; set; } = "";
     /// <summary>Which campus the page is about.</summary>
@@ -477,6 +502,7 @@ public sealed partial class FacilitiesViewModel(ShellViewModel shell, FacilityPa
 
         var grades = Catalogue.Current.AcademyGrades;
         var next = grades.LastOrDefault(g => grade is null || g.Grade < grade.Grade);
+        DescribeRoadmap(world, id, grade, next);
         if (!ChannelCurve.Staffed(world, id, Academy.Quality))
         {
             Note = $"Nobody is in charge as head of youth development: the academy's facilities give {ChannelCurve.Unstaffed:0%} of their effect"
@@ -490,6 +516,73 @@ public sealed partial class FacilitiesViewModel(ShellViewModel shell, FacilityPa
                 : $"For {next.Name}: " + string.Join(", ", missing.Select(m => $"{m.Def.Name.ToLowerInvariant()} level {m.Need} (now {m.Have})")) + ".";
         }
         else Note = "The academy meets the top standard. Each effect only shifts the odds: better academies make good prospects likelier, never certain.";
+    }
+
+    /// <summary>
+    /// The grade roadmap: the grade the academy meets and what it gives, then for the next grade each requirement met or
+    /// missing, what the missing ones cost together, and the latest date they'd be ready if all started today.
+    /// </summary>
+    void DescribeRoadmap(World world, ClubId id, AcademyGrade? grade, AcademyGrade? next)
+    {
+        var inv = CultureInfo.InvariantCulture;
+        var club = world.Club(id);
+        Roadmap.Clear();
+        RoadmapNow = grade is null ? "The academy meets no standard yet."
+            : $"{grade.Name}: {grade.About} It gives {Prospects(grade.Prospects)} and {grade.Level.ToString("+0.0;−0.0;0.0", inv)} levels on every prospect.";
+        if (next is null)
+        {
+            RoadmapNextTitle = "No higher grade";
+            RoadmapBenefits = "The academy meets the top standard.";
+            RoadmapTotal = "";
+            RoadmapKind = "good";
+            return;
+        }
+        RoadmapNextTitle = $"Next: {next.Name}";
+        int prospects = next.Prospects - (grade?.Prospects ?? 0);
+        double level = next.Level - (grade?.Level ?? 0);
+        RoadmapBenefits = $"{next.About} Against today: {(prospects > 0 ? $"{Prospects(prospects)} more" : "no more prospects")} a year, and {level.ToString("+0.0;−0.0;0.0", inv)} levels on every prospect.";
+        if (next.NeedsHead)
+        {
+            bool head = club.StaffIn(StaffRole.HeadOfYouth) is not null;
+            Roadmap.Add(new RoadmapRow("", "Head of youth development", "Someone in charge", head ? "In post." : "Hire one on the Staff page.", head)
+            { Pick = new RelayCommand(() => Shell.NavigateTo("Staff")) });
+        }
+        var steps = Academy.Gap(world, id, next);
+        foreach (var step in steps)
+        {
+            string key = step.Def.Key;
+            string detail = step.Met ? $"Level {step.Have}."
+                : $"Level {step.Have} now{(step.Building > step.Have ? $", level {step.Building} being built" : "")}: "
+                  + (step.Cost > 0 ? $"{Format.Money(step.Cost)} more, " : "")
+                  + $"ready by {Format.ShortDate(step.Ready!.Value)}."
+                  + (step.Blocked is { } why ? $" {why}" : "");
+            Roadmap.Add(new RoadmapRow(key, step.Def.Name, $"Level {step.Need}", detail, step.Met) { Pick = new RelayCommand(() => SelectFacility(key)) });
+        }
+        var missing = steps.Where(x => !x.Met).ToList();
+        bool noHead = next.NeedsHead && club.StaffIn(StaffRole.HeadOfYouth) is null;
+        if (missing.Count == 0 && !noHead)
+        {
+            RoadmapTotal = $"Everything {next.Name} needs is in place: the academy is graded at the next check.";
+            RoadmapKind = "good";
+            return;
+        }
+        int upgrades = missing.Sum(x => x.Upgrades);
+        var parts = new List<string>();
+        if (upgrades > 0)
+            parts.Add($"{(upgrades == 1 ? "One upgrade" : $"{upgrades.ToString(inv)} upgrades")} short: {Format.Money(missing.Sum(x => x.Cost))} in all, the last ready by {Format.ShortDate(missing.Max(x => x.Ready!.Value))} if each starts today and its levels follow one another.");
+        if (noHead) parts.Add("It also needs a head of youth development.");
+        if (missing.Any(x => x.Blocked is not null)) parts.Add("Some of it can't be started yet: see below.");
+        RoadmapTotal = string.Join(" ", parts);
+        RoadmapKind = missing.Any(x => x.Blocked is not null) ? "warn" : "info";
+    }
+
+    static string Prospects(int n) => n == 1 ? "one prospect" : $"{n} prospects";
+
+    /// <summary>Open a facility in the panel, showing every category if it is in another one.</summary>
+    public void SelectFacility(string key)
+    {
+        if (Find(key) is null && SelectedSubTab != 0) SelectedSubTab = 0;
+        if (Find(key) is { } row) Selected = row;
     }
 
     FacilityRow? Find(string key) => Groups.SelectMany(g => g.Rows).FirstOrDefault(r => r.Key == key);

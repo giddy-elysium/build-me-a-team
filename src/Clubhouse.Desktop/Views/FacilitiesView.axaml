@@ -122,6 +122,33 @@
           </StackPanel>
         </Border>
 
+        <!-- The academy's grade roadmap: what the next grade needs, met and missing; a missing one opens its facility -->
+        <Border Classes="card" IsVisible="{Binding ShowRoadmap}">
+          <StackPanel Spacing="8">
+            <TextBlock Classes="card-title" Text="Grade roadmap" />
+            <TextBlock Classes="small" Text="{Binding RoadmapNow}" TextWrapping="Wrap" />
+            <TextBlock Classes="body-strong" Text="{Binding RoadmapNextTitle}" />
+            <TextBlock Classes="small muted" Text="{Binding RoadmapBenefits}" TextWrapping="Wrap" />
+            <ItemsControl Name="Roadmap" ItemsSource="{Binding Roadmap}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="vm:RoadmapRow">
+                  <Button Classes="facility" Command="{Binding Pick}">
+                    <Grid ColumnDefinitions="220,90,*,90">
+                      <TextBlock Classes="body-strong" Text="{Binding Name}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                      <TextBlock Grid.Column="1" Classes="small" Text="{Binding Need}" VerticalAlignment="Center" />
+                      <TextBlock Grid.Column="2" Classes="small muted" Text="{Binding Detail}" TextWrapping="Wrap" VerticalAlignment="Center" Margin="0,0,12,0" />
+                      <Border Grid.Column="3" Classes="chip" c:Kind.Class="{Binding Kind}" HorizontalAlignment="Left" VerticalAlignment="Center"><TextBlock Text="{Binding Status}" /></Border>
+                    </Grid>
+                  </Button>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+            <Border Classes="note" c:Kind.Class="{Binding RoadmapKind}" IsVisible="{Binding RoadmapTotal, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+              <TextBlock Name="RoadmapTotal" Text="{Binding RoadmapTotal}" TextWrapping="Wrap" />
+            </Border>
+          </StackPanel>
+        </Border>
+
         <!-- What all the facilities together do today -->
         <Border Classes="card" IsVisible="{Binding Empty, Converter={x:Static ObjectConverters.IsNull}}">
           <StackPanel Spacing="8">
