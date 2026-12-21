@@ -307,6 +307,11 @@ public sealed class EstatePageTests : IDisposable
         Assert.Equal("", page.PlotTitle);
         Assert.Empty(page.Facts);
         Assert.Empty(page.Chosen);
+        Assert.False(page.HasPlot);
+        // and a negative id is dropped the same way, instead of crashing the page
+        page.Choose([-1], PickMode.Replace);
+        Assert.Empty(page.Chosen);
+        Assert.False(page.HasPlot);
     }
 
     [Fact(DisplayName = "Estate page: several plots are described together, and buying them all says how many were bought")]

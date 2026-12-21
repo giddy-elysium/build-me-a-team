@@ -330,7 +330,13 @@ public sealed partial class EstateViewModel(ShellViewModel shell) : ActionPage(s
                     Status(p, owned), new CommunityToolkit.Mvvm.Input.RelayCommand(() => Pick(pid))));
             }
         }
-        _chosen.RemoveAll(i => i < 0 || i >= map.Parcels.Count);
+        if (_chosen.RemoveAll(i => i < 0 || i >= map.Parcels.Count) > 0)
+        {
+            // A plot id that isn't on this map (a stale or bad pick) is dropped, and the selection follows.
+            _selected = _chosen.Count == 1 ? _chosen[0] : null;
+            OnPropertyChanged(nameof(HasPlot));
+            OnPropertyChanged(nameof(HasPlots));
+        }
         var overlay = (EstateOverlay)(Overlay?.Value ?? 0);
         var (scores, fits) = OverlayData(world, club, map, overlay, forSale);
         Legend = LegendFor(overlay);
