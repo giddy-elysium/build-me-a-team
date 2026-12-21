@@ -299,6 +299,9 @@ public class PersistenceTests
         using var dir = new TempDir();
         var store = new CareerStore(dir.Path);
         var (game, _) = PlayCareer(store, autosave: true);
+        // Autosaves are written in the background. Wait for them, so the newest save and its journal are the ones
+        // read below; on a slow machine later autosaves could otherwise rotate over the slot read here.
+        game.WhenSaved().GetAwaiter().GetResult();
         string careerId = game.Career.Id;
         ulong final = game.World.ComputeHash();
         string lastJournal = game.JournalPath;
