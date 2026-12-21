@@ -7,13 +7,8 @@ Working instructions for AI agents on Clubhouse, an original football club manag
 - **Product direction:** [PROJECT_VISION.md](PROJECT_VISION.md). Read it before proposing a significant feature or a change of direction. It describes ambition, not requirements, and its future opportunities are not tasks.
 - **Rules and checks:** [docs/CONTRIBUTING.md](docs/CONTRIBUTING.md). It covers the determinism rules, the tests each kind of change needs, code style, and commit types. Follow it rather than re-deriving it.
 - **Designs, plans and acceptance criteria:** the [GitHub wiki](https://github.com/giddy-elysium/build-me-a-team/wiki). Tests use the wiki's AC IDs in their display names, such as `AC-134`.
-- **Layout:** see the README's *Project layout*. Areas newer than the README:
-  - `Core/Estate`: land, estate buildings and revenue.
-  - `Core/Infrastructure`: the facility catalogue, from `Core/Content/infrastructure.json`.
-  - `Core/Clubs/Projects.cs`: the building-project lifecycle.
-  - `App/Content/art.json`: building art data.
-  - `Desktop/Iso`: the isometric drawing kit shared by the stadium and the campuses.
-  - `Desktop/Controls`: the canvases and painters.
+- **Layout:** [docs/PROJECT_MAP.md](docs/PROJECT_MAP.md) maps the layers, the areas of each project, where tests go, and where to look first for common tasks. Open it when a task touches an area you don't know yet, instead of exploring folders.
+- **Workflows:** step-by-step skills in `.claude/skills/`: `feature-development`, `ui-design`, `code-review`, `debugging` and `testing`. Each `SKILL.md` starts with a one-line description of when it applies. Read only the one that fits the task.
 
 ## Working efficiently
 
