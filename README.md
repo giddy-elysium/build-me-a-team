@@ -7,7 +7,7 @@
 [![Dependabot](https://img.shields.io/badge/Dependabot-enabled-025E8C?logo=dependabot&logoColor=white)](.github/dependabot.yml)
 [![Keep a Changelog v2.0.0](https://img.shields.io/badge/changelog-Keep%20a%20Changelog%20v2.0.0-%23E05735)](CHANGELOG.md)
 
-Clubhouse is a single-player football club management game for Windows. It is built on data and text, with illustrated grounds and a calendar you can see.
+Clubhouse is an illustrated, single-player football club management and tycoon game for Windows: you manage the team and build the whole club around it.
 
 You run the whole club: the first team, recruitment, staff, finances and the stadium. The board sets your budget and can sack you, and your career carries on in the same living world when it does.
 

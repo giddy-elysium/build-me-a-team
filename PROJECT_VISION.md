@@ -4,7 +4,7 @@
 
 ## 1. Project overview
 
-Clubhouse (working title) is an original, single-player football club management game for the Windows desktop. You run the whole club — the first team, recruitment, staff, money, the stadium and the land around it — answering to a board that sets your budget and can sack you. When it does, your career carries on in the same living world.
+Clubhouse (working title) is an original, single-player, illustrated football club management and tycoon game for the Windows desktop. You run and build the whole club — the first team, recruitment, staff, money, the stadium and the land around it — answering to a board that sets your budget and can sack you. When it does, your career carries on in the same living world.
 
 The experience it aims for: the feeling of being responsible for a real institution over many seasons, where every decision leaves a visible mark and the world keeps moving whether or not you are in a job.
 
@@ -18,10 +18,13 @@ Over time Clubhouse should become a deep, modern-scale football management world
 
 ## 3. Target audience
 
-*Inferred; to be confirmed by the project owner.*
+Two audiences, equally important:
 
-- Players of deep football management games who enjoy systems, numbers and long careers.
-- Players who like to build and plan — "tycoon" players drawn by the stadium, estate and facilities as much as by the football.
+- **Football management fans:** players of deep football management games who enjoy systems, numbers and long careers.
+- **Tycoon fans:** players who like to build and plan, drawn by the stadium, the estate and the facilities as much as by the football.
+
+And within both:
+
 - Both hands-on micro-managers and players who prefer to delegate most departments and make the big calls.
 
 What they should get: decisions that matter, feedback they can understand, a fast pace when they want it, and a club that feels like *theirs*.
@@ -37,6 +40,7 @@ These come from the design brief and the decisions made so far. New work should 
 5. **Fast.** Continue feels instant; a season can be simulated in seconds.
 6. **Trustworthy careers.** Saves don't get lost or broken by updates, and the same save plus the same actions always gives the same world.
 7. **Original.** Fictional names, clubs, sponsors and competitions throughout.
+8. **Build the whole club.** The football and the club-building carry equal weight. The ground, the facilities, the estate, and above all the club's heritage and culture are its beating heart, not a side game.
 
 ## 5. Product differentiation
 
@@ -51,6 +55,7 @@ What makes, or could make, Clubhouse distinctive:
 
 ## 6. User experience and design ambition
 
+- **Illustrated, not text-based.** The game is shown in pictures wherever a picture helps: the ground, the campuses, the estate, the calendar. Data stays clear and readable alongside them.
 - **Clarity first.** Calm, legible data screens that scale to large worlds; every page within a few clicks; time always visible.
 - **One learnable visual language.** A shared design system (tokens, icons, area colours), amber reserved for "needs you", the club's own kit colours in the frame.
 - **Pictures that help decisions.** Illustration and interaction should make planning easier and more satisfying (seeing a stand rise, choosing where to build) and never hide information or slow the game down.
@@ -92,12 +97,16 @@ Outcomes that would undermine the intended experience:
 
 This is a living document. Update it when a significant product decision changes the game's identity, audience, pillars or direction — not for individual features. Record the detail of such decisions in the wiki and keep this page short.
 
+### Decisions by the project owner (December 2026)
+
+1. **Illustrated, not text-based.** The original "text-first" brief no longer applies.
+2. **Football manager and club tycoon, equally.** Infrastructure, the estate and heritage matter as much as the football; heritage and culture are the heart of the club.
+3. **Audience:** football management fans and tycoon fans (section 3).
+4. **Platform:** Windows only.
+5. **Release and business model:** proprietary for now, with no commercial plan yet. Selling it later stays possible, and scope can change then.
+6. **Order of work:** expected to change often. Milestone order is a guide, not a commitment.
+7. **Data:** fictional only for now, to stay clear of copyright and licensing. Real-world databases could be reconsidered later.
+
 ### Open questions for the project owner
 
-1. **Text-first or illustrated?** The original brief says text-first with no illustrations in the first release; Grounds 2.0 makes the grounds and calendar illustrated. Is "text-first" still part of the identity, or is it now "data-first, illustrated where it helps"?
-2. **Football manager or club tycoon?** How much weight should infrastructure, estate and heritage carry relative to the football itself?
-3. **Who is the primary audience,** and is the first release aimed at a small group of testers or a public audience?
-4. **Platform.** The game targets Windows, but the UI framework is cross-platform. Is macOS or Linux ever a goal?
-5. **Release and business model.** The licence is proprietary; is there a commercial release, pricing or distribution plan that should shape scope?
-6. **Order of work.** M6 (grounds) is progressing ahead of M1 (first release) and M2 (department depth). Is that the intended priority?
-7. **Real-world data.** M5 mentions importing a database; should Clubhouse support user-made real-world databases, or stay fictional only?
+- Is the first release aimed at a small group of testers or a public audience?
