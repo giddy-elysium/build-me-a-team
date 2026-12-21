@@ -89,13 +89,29 @@ public sealed class CareerStore(string root, Func<DateTime>? utcNow = null)
         Recover(careerId);
         var slots = new List<SaveSlot>();
         foreach (var path in Directory.GetFiles(SavesDir(careerId), "*" + Ext))
-        {
-            string name = Path.GetFileNameWithoutExtension(path);
-            string? recovered = File.Exists(path + RecoveredMarker) ? File.ReadAllText(path + RecoveredMarker) : null;
-            try { slots.Add(new SaveSlot(name, path, SaveFile.ReadMeta(path), recovered, null)); }
-            catch (SaveFormatException e) { slots.Add(new SaveSlot(name, path, null, recovered, e.Message)); }
-        }
+            if (ReadSlot(path) is { } slot) slots.Add(slot);
         return [.. slots.OrderByDescending(s => s.Meta?.SavedAtUtc ?? DateTime.MinValue).ThenBy(s => s.Name, StringComparer.Ordinal)];
+    }
+
+    /// <summary>
+    /// One entry of the save list, or null if a background save is swapping a new file into the slot right now: for a
+    /// moment the file is missing or cannot be opened, and the next look at the list shows it.
+    /// </summary>
+    internal static SaveSlot? ReadSlot(string path, bool retried = false)
+    {
+        string name = Path.GetFileNameWithoutExtension(path);
+        string? recovered = null;
+        try
+        {
+            recovered = File.Exists(path + RecoveredMarker) ? File.ReadAllText(path + RecoveredMarker) : null;
+            return new SaveSlot(name, path, SaveFile.ReadMeta(path), recovered, null);
+        }
+        catch (SaveFormatException e) { return new SaveSlot(name, path, null, recovered, e.Message); }
+        catch (Exception e) when (e is IOException or Microsoft.Data.Sqlite.SqliteException && !retried)
+        {
+            if (IsWriting(path) || !File.Exists(path)) return null;
+            return ReadSlot(path, retried: true); // the swap may have finished just now
+        }
     }
 
     /// <summary>
