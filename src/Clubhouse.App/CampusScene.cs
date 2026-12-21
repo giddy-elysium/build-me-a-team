@@ -28,9 +28,10 @@ public sealed record CampusPiece(CampusPlot Plot, string? Facility, BuildingLook
 /// A campus to draw: its layout, the club's colours, and every plot with what stands on it. Made from the world by
 /// <see cref="Of"/>; the art data says how each facility's level looks.
 /// </summary>
+/// <param name="AcademyLook">The academy's visual stage (from its grade and its pitches) and its index, 0..4.</param>
 /// <param name="Version">Changes whenever anything drawn changes, so the picture is redrawn only then.</param>
 public sealed record CampusScene(CampusLayout Layout, CampusKind Kind, bool Shared, uint KitPrimary, uint KitSecondary,
-                                 IReadOnlyList<CampusPiece> Pieces, string Version)
+                                 IReadOnlyList<CampusPiece> Pieces, AcademyStage AcademyLook, int AcademyIndex, string Version)
 {
     /// <summary>Called with a plot's id when it is clicked.</summary>
     public Action<string>? Pick { get; init; }
@@ -58,6 +59,7 @@ public sealed record CampusScene(CampusLayout Layout, CampusKind Kind, bool Shar
         var layout = Campus.LayoutOf(club, kind);
         bool shared = Campus.Shared(club);
         var pieces = new List<CampusPiece>();
+        var (stageIndex, stage) = AcademyStageOf(world, id);
 
         // Pitch plots are filled in layout order from the pitch facility's level; the floodlit ones come first.
         var used = new Dictionary<string, int>();
@@ -127,16 +129,15 @@ public sealed record CampusScene(CampusLayout Layout, CampusKind Kind, bool Shar
                 {
                     int n = used.GetValueOrDefault("small-sided");
                     used["small-sided"] = n + 1;
-                    bool on = level >= 2 + n * 2;
+                    bool on = n < stage.SmallSided;
                     pieces.Add(new CampusPiece(plot, facility, null, false, ours, on,
                         on ? $"{name}: a small-sided pitch for the youngest age groups" : $"{name}: room for a small-sided pitch"));
                     break;
                 }
                 case PlotKind.MiniStadium:
                 {
-                    var grade = Academy.Grade(world, id);
                     var top = cat.AcademyGrades.OrderBy(g => g.Grade).FirstOrDefault();
-                    bool on = grade is not null && top is not null && grade.Grade == top.Grade;
+                    bool on = stage.Has("mini-stadium");
                     pieces.Add(new CampusPiece(plot, facility, null, false, ours, on,
                         on ? $"The academy's mini-stadium, for {top!.Name} matches" : $"Room for a mini-stadium when the academy reaches {top?.Name ?? "the top standard"}"));
                     break;
@@ -145,10 +146,19 @@ public sealed record CampusScene(CampusLayout Layout, CampusKind Kind, bool Shar
         }
 
         var version = new StringBuilder();
-        version.Append(CultureInfo.InvariantCulture, $"{layout.Key}|{kind}|{club.KitPrimary:x}|{club.KitSecondary:x}");
+        version.Append(CultureInfo.InvariantCulture, $"{layout.Key}|{kind}|{club.KitPrimary:x}|{club.KitSecondary:x}|{stageIndex}");
         foreach (var p in pieces)
             version.Append(CultureInfo.InvariantCulture, $"|{p.Id}:{p.Facility}:{p.Look?.Outline}:{p.Look?.Details.Count}:{p.Look?.Condition}:{p.Look?.Phase}:{p.Preview}:{p.InUse}:{p.Surface}:{p.Floodlit}:{p.Full}:{p.Ours}");
-        return new CampusScene(layout, kind, shared, club.KitPrimary, club.KitSecondary, pieces, version.ToString());
+        return new CampusScene(layout, kind, shared, club.KitPrimary, club.KitSecondary, pieces, stage, stageIndex, version.ToString());
+    }
+
+    /// <summary>The academy's visual stage: from its grade (the lowest if it has none) and the youth pitches of its own.</summary>
+    public static (int Index, AcademyStage Stage) AcademyStageOf(World world, ClubId id)
+    {
+        var club = world.Club(id);
+        int grade = Academy.Grade(world, id)?.Grade ?? Catalogue.Current.AcademyGrades.Select(g => g.Grade).DefaultIfEmpty(4).Max();
+        int pitches = ArtCatalogue.Current.PitchesOf("academy-pitches")?.PitchesAt(StadiumFacilities.LevelOf(club, "academy-pitches")) ?? 0;
+        return ArtCatalogue.Current.AcademyStageAt(grade, pitches);
     }
 
     /// <summary>The building a facility shows: as built, in its phase of work, or as a ghost when planned or previewed.</summary>

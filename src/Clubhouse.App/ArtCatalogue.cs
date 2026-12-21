@@ -61,6 +61,16 @@ public sealed record PitchArt(string Facility, string Size, IReadOnlyList<int> C
     public bool SchoolAt(int level) => level >= 1 && level <= SchoolUntil;
 }
 
+/// <summary>
+/// One of the academy's five visual stages: reached at <see cref="Grade"/> or better (1 is the best) with at least
+/// <see cref="Pitches"/> youth pitches of its own. It sets how many small-sided areas are in use and how the academy's
+/// grounds are dressed: a sign at the gate, a fence round the pitches, planters, flags, and the mini-stadium.
+/// </summary>
+public sealed record AcademyStage(string Name, int Grade, int Pitches, int SmallSided, IReadOnlyList<string> Details)
+{
+    public bool Has(string part) => Details.Contains(part);
+}
+
 /// <summary>What a building under construction shows while its project is <see cref="Until"/> of the way through.</summary>
 /// <param name="Phase">site (fenced and cleared), foundations, frame (steel and scaffolding), cladding (walls up, scaffolding), finishing.</param>
 /// <param name="Name">The stage's name, as the Projects page says it.</param>
@@ -82,6 +92,8 @@ public sealed class ArtCatalogue
     public static readonly IReadOnlyList<string> Parts = ["sign", "glazing", "canopy", "flags", "solar", "track", "pool", "extension", "planters"];
     /// <summary>What glazing can show inside.</summary>
     public static readonly IReadOnlyList<string> Insides = ["gym", "medical", "science", "coaching", "classroom"];
+    /// <summary>How the academy's grounds can be dressed at a stage.</summary>
+    public static readonly IReadOnlyList<string> AcademyParts = ["sign", "fence", "planters", "flags", "mini-stadium"];
     /// <summary>The construction phases, in order.</summary>
     public static readonly IReadOnlyList<string> Phases = ["site", "foundations", "frame", "cladding", "finishing"];
     /// <summary>Plot sizes: width along the front and depth, metres.</summary>
@@ -95,6 +107,8 @@ public sealed class ArtCatalogue
     public int Version { get; private init; }
     public IReadOnlyList<BuildingArt> Buildings { get; private init; } = [];
     public IReadOnlyList<PitchArt> Pitches { get; private init; } = [];
+    /// <summary>The academy's five visual stages, from borrowed pitches to an elite academy.</summary>
+    public IReadOnlyList<AcademyStage> Academy { get; private init; } = [];
     public IReadOnlyList<ConstructionArt> Construction { get; private init; } = [];
     public IReadOnlyList<ConditionArt> Condition { get; private init; } = [];
     /// <summary>Facilities that are people rather than buildings (coaches, scouts): they have no art.</summary>
@@ -114,6 +128,18 @@ public sealed class ArtCatalogue
     public BuildingArt? Building(string facility) => Buildings.FirstOrDefault(b => b.Facility == facility);
     public PitchArt? PitchesOf(string facility) => Pitches.FirstOrDefault(p => p.Facility == facility);
 
+    /// <summary>
+    /// The academy's stage (its index, 0..4, and the stage) for its grade (1 is the best) and the youth pitches it has:
+    /// the last stage whose grade and pitches it meets.
+    /// </summary>
+    public (int Index, AcademyStage Stage) AcademyStageAt(int grade, int pitches)
+    {
+        int at = 0;
+        for (int i = 0; i < Academy.Count; i++)
+            if (grade <= Academy[i].Grade && pitches >= Academy[i].Pitches) at = i;
+        return (at, Academy[at]);
+    }
+
     /// <summary>What a project that far through shows (0..1).</summary>
     public ConstructionArt PhaseAt(double progress) => Construction.FirstOrDefault(c => progress < c.Until) ?? Construction[^1];
 
@@ -128,7 +154,7 @@ public sealed class ArtCatalogue
     };
 
     sealed record Dto(int Version, string? About, List<ConstructionArt>? Construction, List<ConditionArt>? Condition, List<string>? People,
-                      List<BuildingArt>? Buildings, List<PitchArt>? Pitches);
+                      List<BuildingArt>? Buildings, List<AcademyStage>? Academy, List<PitchArt>? Pitches);
 
     /// <summary>Read and check art data. Throws <see cref="FormatException"/> naming every problem found.</summary>
     public static ArtCatalogue Parse(string json)
@@ -147,6 +173,7 @@ public sealed class ArtCatalogue
             Version = dto.Version,
             Buildings = dto.Buildings ?? [],
             Pitches = dto.Pitches ?? [],
+            Academy = dto.Academy ?? [],
             Construction = dto.Construction ?? [],
             Condition = dto.Condition ?? [],
             People = dto.People ?? [],
@@ -174,6 +201,8 @@ public sealed class ArtCatalogue
 
         foreach (var b in Buildings) CheckBuilding(b, catalogue.Find(b.Facility), problems);
         foreach (var p in Pitches) CheckPitches(p, catalogue.Find(p.Facility), problems);
+
+        CheckAcademy(catalogue, problems);
 
         if (Construction.Count == 0) problems.Add("It has no construction phases.");
         else
@@ -225,6 +254,35 @@ public sealed class ArtCatalogue
         }
         if (next - 1 != def.MaxLevel) problems.Add($"{b.Facility}: the stages cover levels 1 to {next - 1}, but it has {def.MaxLevel}.");
         if (b.Stages.Count > 0 && b.Stages[^1].Built == false) problems.Add($"{b.Facility}: its top stage must be a building.");
+    }
+
+    void CheckAcademy(Catalogue catalogue, List<string> problems)
+    {
+        if (Academy.Count != 5) { problems.Add($"The academy needs five stages; the art has {Academy.Count}."); if (Academy.Count == 0) return; }
+        var grades = catalogue.AcademyGrades.Select(g => g.Grade).ToHashSet();
+        int max = PitchesOf("academy-pitches")?.Count.Max() ?? 0;
+        for (int i = 0; i < Academy.Count; i++)
+        {
+            var a = Academy[i];
+            string at = $"Academy stage '{a.Name}'";
+            if (!grades.Contains(a.Grade)) problems.Add($"{at}: the catalogue has no grade {a.Grade}.");
+            if (a.Pitches < 0 || a.Pitches > max) problems.Add($"{at} needs {a.Pitches} pitches; the academy shows 0 to {max}.");
+            if (a.SmallSided is < 0 or > 2) problems.Add($"{at}: an academy has room for 0 to 2 small-sided areas.");
+            foreach (var d in a.Details)
+                if (!AcademyParts.Contains(d)) problems.Add($"{at}: unknown detail '{d}'.");
+            if (i > 0)
+            {
+                var b = Academy[i - 1];
+                if (a.Grade > b.Grade || (a.Grade == b.Grade && a.Pitches <= b.Pitches) || a.Pitches < b.Pitches)
+                    problems.Add($"{at} must come after '{b.Name}': a better grade or more pitches.");
+                if (a.SmallSided < b.SmallSided || b.Details.Except(a.Details).Any()) problems.Add($"{at} takes away something '{b.Name}' had.");
+            }
+        }
+        if (Academy[0].Pitches != 0 || Academy[0].Grade != catalogue.AcademyGrades.Select(g => g.Grade).DefaultIfEmpty(0).Max())
+            problems.Add("The first academy stage must be the lowest grade, with no pitches of its own.");
+        if (Academy[^1].Grade != catalogue.AcademyGrades.Select(g => g.Grade).DefaultIfEmpty(0).Min() || !Academy[^1].Has("mini-stadium"))
+            problems.Add("The last academy stage must be the top grade, with the mini-stadium.");
+        if (Academy.Take(Academy.Count - 1).Any(a => a.Has("mini-stadium"))) problems.Add("Only the top academy stage has the mini-stadium.");
     }
 
     static void CheckPitches(PitchArt p, FacilityDef? def, List<string> problems)

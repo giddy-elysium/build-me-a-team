@@ -337,6 +337,55 @@ public sealed class ViewTests : IDisposable
         Assert.True(_sink.Problems.Count == 0, string.Join(Environment.NewLine, _sink.Problems.Distinct()));
     }
 
+    [AvaloniaFact(DisplayName = "G5a The Youth academy page draws the academy's own grounds, at each of its five stages")]
+    public async Task Youth_academy_campus()
+    {
+        using var main = new MainViewModel(new CareerStore(_root), new AvaloniaDispatcher());
+        var window = new MainWindow { DataContext = main, Width = 1440, Height = 900 };
+        window.Show();
+        Shown<StartView>(window);
+        await Assert.IsType<StartViewModel>(main.Current).StartCareerCommand.ExecuteAsync(null);
+        var shell = Assert.IsType<ShellViewModel>(main.Current);
+        var w = shell.World;
+        var club = w.Club(w.Career!.Club!.Value);
+        club.TrainingGround = Clubhouse.Core.Clubs.TrainingGround.Founded;
+        var keys = Clubhouse.Core.Infrastructure.Catalogue.Current.Facilities
+            .Where(f => Clubhouse.Core.Infrastructure.Catalogue.AcademyCategories.Any(c => c.Key == f.Category)).Select(f => f.Key).ToList();
+        foreach (var key in keys)
+        {
+            var f = club.Facilities.FirstOrDefault(x => x.Key == key);
+            if (f is null) club.Facilities.Add(f = new Clubhouse.Core.Domain.Facility { Key = key });
+            f.Level = 0;
+        }
+        club.StaffByRole[(int)Clubhouse.Core.Domain.StaffRole.HeadOfYouth] ??= w.Clubs.Select(c => c.StaffIn(Clubhouse.Core.Domain.StaffRole.HeadOfYouth)).First(p => p is not null);
+        club.Facilities.First(f => f.Key == "academy-pitches").Level = 1;
+        club.Campus.Clear();
+        Clubhouse.Core.Clubs.Campus.PlaceAll(w, club);
+
+        Visit(shell, shell.Academy);
+        shell.Academy.SelectedSubTab = 0;
+        var canvas = Shown<FacilitiesView>(window).FindControl<Clubhouse.Desktop.Controls.CampusCanvas>("Campus")!;
+        int stage = -1;
+        foreach (int grade in new[] { 4, 4, 3, 2, 1 })
+        {
+            stage++;
+            if (stage == 1) club.Facilities.First(f => f.Key == "academy-pitches").Level = 2;
+            if (stage >= 2)
+                foreach (var n in Clubhouse.Core.Infrastructure.Catalogue.Current.AcademyGrades.Single(g => g.Grade == grade).Needs)
+                    if (club.Facilities.First(f => f.Key == n.Key).Level < n.Level) club.Facilities.First(f => f.Key == n.Key).Level = n.Level;
+            Clubhouse.Core.Clubs.Campus.PlaceAll(w, club);
+            shell.Academy.Refresh(w);
+            Dispatcher.UIThread.RunJobs();
+            Assert.Equal(stage, canvas.Scene!.AcademyIndex);
+            Assert.True(Shown<FacilitiesView>(window).FindControl<Border>("CampusStage")!.IsEffectivelyVisible);
+            Snapshot(window, $"academy-campus-stage-{stage + 1}");
+        }
+        Assert.Contains(canvas.Scene!.Pieces, p => p.Kind == Clubhouse.Core.Clubs.PlotKind.MiniStadium && p.InUse);
+
+        window.Close();
+        Assert.True(_sink.Problems.Count == 0, string.Join(Environment.NewLine, _sink.Problems.Distinct()));
+    }
+
     [AvaloniaFact(DisplayName = "Match centre: kick-off, the live match with a substitution and a tactic change, and full-time bind in the real window")]
     public async Task Match_centre_live()
     {

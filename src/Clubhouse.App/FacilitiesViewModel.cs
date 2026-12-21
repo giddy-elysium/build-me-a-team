@@ -101,9 +101,12 @@ public sealed partial class FacilitiesViewModel(ShellViewModel shell, FacilityPa
     [ObservableProperty] public partial bool CanBuildSite { get; set; }
     [ObservableProperty] public partial string SiteLabel { get; set; } = "";
 
-    // The campus, drawn on the Training centre page: its plots, what stands on them, and the plot a new building goes on.
+    // The campus, drawn on the Training centre and Youth academy pages: its plots, what stands on them, and the plot a
+    // new building goes on.
     /// <summary>Whether the page draws its campus.</summary>
-    public bool ShowCampus => kind == FacilityPage.Training;
+    public bool ShowCampus => kind != FacilityPage.Stadium;
+    /// <summary>On the Youth academy page, the academy's visual stage and what the next one brings.</summary>
+    [ObservableProperty] public partial string CampusStage { get; set; } = "";
     /// <summary>Which campus the page is about.</summary>
     public CampusKind CampusKind => kind == FacilityPage.Academy ? CampusKind.Academy : CampusKind.Senior;
     /// <summary>The campus as it stands, with the building being placed drawn as a ghost on its plot.</summary>
@@ -265,8 +268,11 @@ public sealed partial class FacilitiesViewModel(ShellViewModel shell, FacilityPa
             CampusTitle = shared ? "The training ground, beside the stadium" : Clubhouse.Core.Clubs.Campus.LayoutOf(club, CampusKind).Name;
             CampusCaption = (shared
                     ? "Without a training ground of its own, the first team and the academy share this small site and split its plots. "
-                    : "The first team's own grounds, with room for eight pitches and an indoor hall. ")
+                    : kind == FacilityPage.Academy
+                        ? "The academy's own grounds at the training ground, with room for six youth pitches, small-sided areas, a hall and a mini-stadium. "
+                        : "The first team's own grounds, with room for eight pitches and an indoor hall. ")
                 + "Click a building or a pitch to open it, or a free plot to see what fits there. A new building goes on the plot you pick. The look is the one chosen on the Stadium page.";
+            CampusStage = kind == FacilityPage.Academy ? DescribeStage(world, id) : "";
         }
         Tiles.Add(new StatTile("Being built", building.Count == 0 ? "None" : building.Count.ToString(inv),
             building.Count == 0 ? "Pick a facility to build its next level" : $"Next ready {Format.ShortDate(building.Min(p => p.End))}"));
@@ -623,6 +629,31 @@ public sealed partial class FacilitiesViewModel(ShellViewModel shell, FacilityPa
             lines.Add($"Work: {ProjectsViewModel.StageOf(progress).ToLowerInvariant()}, {progress:0%} of the way.");
         }
         LookText = string.Join(" ", lines);
+    }
+
+    /// <summary>The academy's visual stage, out of five, and what reaching the next one would show.</summary>
+    static string DescribeStage(World world, ClubId id)
+    {
+        var art = ArtCatalogue.Current;
+        var (index, stage) = CampusScene.AcademyStageOf(world, id);
+        string text = $"Stage {index + 1} of {art.Academy.Count}: {stage.Name}.";
+        if (index + 1 >= art.Academy.Count) return text + " The academy's grounds are as complete as they get, with the mini-stadium for its matches.";
+        var next = art.Academy[index + 1];
+        var grade = Catalogue.Current.AcademyGrades.FirstOrDefault(g => g.Grade == next.Grade);
+        var adds = new List<string>();
+        if (next.SmallSided > stage.SmallSided) adds.Add(next.SmallSided - stage.SmallSided == 1 ? "a small-sided area" : "small-sided areas");
+        foreach (var part in next.Details.Except(stage.Details))
+            adds.Add(part switch
+            {
+                "sign" => "a sign at the gate",
+                "fence" => "a fence round the pitches",
+                "planters" => "planters along the front",
+                "flags" => "flags by the gate",
+                "mini-stadium" => "the mini-stadium",
+                _ => part,
+            });
+        string needs = next.Grade < stage.Grade && grade is not null ? $"reaching {grade.Name}" : $"{(next.Pitches == 1 ? "a youth pitch" : $"{next.Pitches} youth pitches")} of its own";
+        return $"{text} Next, {next.Name}, comes with {needs}" + (adds.Count == 0 ? "." : $" and adds {string.Join(", ", adds)}.");
     }
 
     /// <summary>What the pitches have at a level, and what the next level adds to them, in words.</summary>

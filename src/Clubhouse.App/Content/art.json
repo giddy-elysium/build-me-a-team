@@ -92,6 +92,13 @@
       ]
     }
   ],
+  "academy": [
+    { "name": "Borrowed", "grade": 4, "pitches": 0, "smallSided": 0, "details": [] },
+    { "name": "Grassroots", "grade": 4, "pitches": 1, "smallSided": 0, "details": [ "sign" ] },
+    { "name": "Part-time", "grade": 3, "pitches": 1, "smallSided": 1, "details": [ "sign", "fence" ] },
+    { "name": "Full-time", "grade": 2, "pitches": 3, "smallSided": 2, "details": [ "sign", "fence", "planters" ] },
+    { "name": "Elite", "grade": 1, "pitches": 4, "smallSided": 2, "details": [ "sign", "fence", "planters", "flags", "mini-stadium" ] }
+  ],
   "pitches": [
     {
       "facility": "training-pitches", "size": "full",

@@ -415,7 +415,7 @@ internal abstract partial class IsoPainter
     protected const double FrontStripDepth = ArtCatalogue.FrontStrip;
 
     /// <summary>A sign board on the front wall near the top, in the club's colour, with the building's name.</summary>
-    void Sign(string text, double x0, double x1, double y1, double h)
+    protected void Sign(string text, double x0, double x1, double y1, double h)
     {
         double sw = Math.Min(x1 - x0 - 1, Math.Max(4, text.Length * 0.85)), sx0 = x1 - 0.6 - sw;
         double z1 = h - 0.25, z0 = Math.Max(0.4, z1 - 1.3);

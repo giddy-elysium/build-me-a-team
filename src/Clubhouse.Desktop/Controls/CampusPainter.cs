@@ -76,6 +76,7 @@ internal sealed class CampusPainter : IsoPainter
             double h2 = 5 + Rnd() * 3, r2 = 2.2 + Rnd() * 1.2;
             standing.Add((Depth(x1 + 3, ty), () => TreeAt(x1 + 3, ty, h2, r2)));
         }
+        if (_c.Kind == CampusKind.Academy) Dressing(standing);
         foreach (var (_, draw) in standing.OrderBy(s => s.Depth)) draw();
 
         // A low hedge along the front, with the gate.
@@ -83,6 +84,49 @@ internal sealed class CampusPainter : IsoPainter
         foreach (var (hx0, hx1) in new[] { (x0, gx - 5), (gx + 5, x1) })
             Box(hx0, y1 + 0.4, hx1, y1 + 1.4, 1.1, S.Grass2.Shade(0.8), S.Grass2.Shade(0.9));
         Glows();
+    }
+
+    /// <summary>
+    /// How the academy's stage dresses its grounds: a sign at the gate, a fence round the youth pitches, planters along
+    /// the front and flags by the gate. (Small-sided areas and the mini-stadium come with the stage through their plots.)
+    /// </summary>
+    void Dressing(List<(double Depth, Action Draw)> standing)
+    {
+        var stage = _c.AcademyLook;
+        double x0 = _b[0], x1 = _b[2], y1 = _b[3], gx = (x0 + x1) / 2;
+        if (stage.Has("fence"))
+        {
+            var youth = _c.Pieces.Where(p => p.Kind == PlotKind.Pitch && p.Plot.For == CampusKind.Academy && p.InUse).Select(p => p.Plot).ToList();
+            if (youth.Count > 0)
+            {
+                double fx0 = youth.Min(p => p.X0) + 0.5, fy0 = youth.Min(p => p.Y0) + 0.5, fx1 = youth.Max(p => p.X1) - 0.5, fy1 = youth.Max(p => p.Y1) - 0.5;
+                standing.Add((Depth(fx0, fy0) - 1e3, () => FenceSides(fx0, fy0, fx1, fy1, 2, P2.Shade(0.8), near: false)));
+                standing.Add((Depth(fx1, fy1), () => FenceSides(fx0, fy0, fx1, fy1, 2, P2.Shade(0.8), near: true)));
+            }
+        }
+        if (stage.Has("planters"))
+            for (double x = x0 + 6; x < x1 - 4; x += 12)
+            {
+                double px = x;
+                standing.Add((Depth(px, y1 + 2), () => Circle(P(px, y1 + 2, 0.9), 0.9 * s, (S.Tree.Length > 0 ? S.Tree[0] : S.Grass).Shade(0.9).C(), Outline(0.5))));
+            }
+        if (stage.Has("flags"))
+            for (int i = 0; i < 3; i++)
+            {
+                double fx = gx + 7 + i * 2.6, fy = y1 + 2.4;
+                var col = i % 2 == 0 ? P1 : P2;
+                standing.Add((Depth(fx, fy), () =>
+                {
+                    Line(new(fx, fy, 0), new(fx, fy, 7), (_night ? H("#9aa3ad") : H("#6b7280")).C(), Math.Max(0.8, 0.1 * s));
+                    Poly([new(fx, fy, 7), new(fx + 1.6 * ct, fy - 1.6 * st, 6.9), new(fx + 1.6 * ct, fy - 1.6 * st, 5.9), new(fx, fy, 6)], col.C(), Outline(0.5));
+                }));
+            }
+        if (stage.Has("sign"))
+            standing.Add((Depth(gx - 9, y1 + 2.4), () =>
+            {
+                foreach (var x in new[] { gx - 12, gx - 6 }) Line(new(x, y1 + 2.4, 0), new(x, y1 + 2.4, 2.6), S.Steel.C(), Math.Max(0.8, 0.12 * s));
+                Sign("ACADEMY", gx - 12.5, gx - 5.5, y1 + 2.4, 3.6);
+            }));
     }
 
     /// <summary>A plot's ground outline on the picture, raised to a height for a standing thing.</summary>

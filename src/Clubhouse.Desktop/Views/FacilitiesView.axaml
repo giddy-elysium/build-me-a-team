@@ -115,6 +115,9 @@
             <TextBlock Classes="card-title" Text="{Binding CampusTitle}" />
             <c:CampusCanvas Name="Campus" Scene="{Binding CampusDrawing}" Look="{Binding Look}" SelectedPlot="{Binding SelectedPlot}"
                             HorizontalAlignment="Stretch" />
+            <Border Name="CampusStage" Classes="note" c:Kind.Class="info" IsVisible="{Binding CampusStage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+              <TextBlock Text="{Binding CampusStage}" TextWrapping="Wrap" />
+            </Border>
             <TextBlock Classes="caption muted" TextWrapping="Wrap" Text="{Binding CampusCaption}" />
           </StackPanel>
         </Border>
