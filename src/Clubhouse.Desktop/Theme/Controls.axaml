@@ -1,6 +1,6 @@
 <!--
   Clubhouse components, built only from the design tokens (Theme/Tokens.axaml). See docs/design-system/README.md.
-  Classes: Button.primary .secondary .on-chrome .amber .icon .sm · Border.card .hero .tile .chip(.good .warn .bad .info .neutral)
+  Classes: Button.primary .secondary .on-chrome .amber .icon .sm (ToggleButton .secondary .sm) · Border.card .hero .tile .chip(.good .warn .bad .info .neutral)
   .pos(.gk .df .mf .fw) .badge .panel .area-tile(.sm) .week-day .crest .yours · TextBlock.muted .on-chrome .on-chrome-muted
   .on-chrome-label .unread .warning .error · Button.nav(.selected) · ListBox.subtabs
 -->
@@ -26,7 +26,7 @@
   <Style Selector="TextBlock.on-chrome-label"><Setter Property="Foreground" Value="{StaticResource Brush.chrome-label}" /></Style>
 
   <!-- Buttons: the shared shape -->
-  <Style Selector="Button.primary, Button.secondary, Button.on-chrome, Button.amber">
+  <Style Selector="Button.primary, Button.secondary, ToggleButton.secondary, Button.on-chrome, Button.amber">
     <Setter Property="MinHeight" Value="{StaticResource Size.control-height}" />
     <Setter Property="Padding" Value="18,0" />
     <Setter Property="CornerRadius" Value="{StaticResource Radius.radius-md}" />
@@ -35,10 +35,12 @@
     <Setter Property="VerticalContentAlignment" Value="Center" />
     <Setter Property="HorizontalContentAlignment" Value="Center" />
   </Style>
-  <Style Selector="Button.sm">
+  <Style Selector="Button.sm, ToggleButton.sm">
     <Setter Property="MinHeight" Value="{StaticResource Size.control-height-sm}" />
     <Setter Property="Padding" Value="14,0" />
     <Setter Property="FontSize" Value="{StaticResource FontSize.body}" />
+    <Setter Property="VerticalContentAlignment" Value="Center" />
+    <Setter Property="HorizontalContentAlignment" Value="Center" />
   </Style>
   <Style Selector="Button.icon">
     <Setter Property="Width" Value="{StaticResource Size.control-height}" />
@@ -62,13 +64,13 @@
   </Style>
 
   <!-- Secondary: white with a border. Reject, Compare, Cancel. -->
-  <Style Selector="Button.secondary">
+  <Style Selector="Button.secondary, ToggleButton.secondary">
     <Setter Property="Background" Value="{StaticResource Brush.surface}" />
     <Setter Property="Foreground" Value="{StaticResource Brush.ink}" />
     <Setter Property="BorderBrush" Value="{StaticResource Brush.line-strong}" />
     <Setter Property="BorderThickness" Value="1" />
   </Style>
-  <Style Selector="Button.secondary:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+  <Style Selector="Button.secondary:pointerover /template/ ContentPresenter#PART_ContentPresenter, ToggleButton.secondary:pointerover /template/ ContentPresenter#PART_ContentPresenter">
     <Setter Property="Background" Value="{StaticResource Brush.surface-sunken}" />
     <Setter Property="BorderBrush" Value="{StaticResource Brush.ink-muted}" />
     <Setter Property="Foreground" Value="{StaticResource Brush.ink}" />

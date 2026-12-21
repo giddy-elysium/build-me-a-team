@@ -175,11 +175,11 @@
           <c:EstateCanvas Name="Map" Drawing="{Binding Drawing}" ShowGrid="{Binding ShowGrid}" />
           <!-- The map's own controls, over its top-right corner -->
           <StackPanel Orientation="Horizontal" Spacing="4" Margin="8" HorizontalAlignment="Right" VerticalAlignment="Top">
-            <Button Name="ZoomOut" Classes="sm" Content="−" Click="OnZoomOut" ToolTip.Tip="Zoom out (−)" MinWidth="30" />
-            <Button Name="ZoomIn" Classes="sm" Content="+" Click="OnZoomIn" ToolTip.Tip="Zoom in (+)" MinWidth="30" />
-            <Button Name="Recentre" Classes="sm" Content="Recentre" Click="OnRecentre" ToolTip.Tip="Back to the ground (Home)" />
-            <ToggleButton Name="Grid" Classes="sm" Content="Grid" IsChecked="{Binding ShowGrid}" ToolTip.Tip="Show the squares" />
-            <Button Name="FullScreen" Classes="sm" Content="{Binding FullScreenLabel}" Command="{Binding ToggleFullScreenCommand}" />
+            <Button Name="ZoomOut" Classes="secondary sm" Content="−" Click="OnZoomOut" ToolTip.Tip="Zoom out (−)" MinWidth="30" />
+            <Button Name="ZoomIn" Classes="secondary sm" Content="+" Click="OnZoomIn" ToolTip.Tip="Zoom in (+)" MinWidth="30" />
+            <Button Name="Recentre" Classes="secondary sm" Content="Recentre" Click="OnRecentre" ToolTip.Tip="Back to the ground (Home)" />
+            <ToggleButton Name="Grid" Classes="secondary sm" Content="Grid" IsChecked="{Binding ShowGrid}" ToolTip.Tip="Show the squares" />
+            <Button Name="FullScreen" Classes="secondary sm" Content="{Binding FullScreenLabel}" Command="{Binding ToggleFullScreenCommand}" />
           </StackPanel>
         </Panel>
       </DockPanel>

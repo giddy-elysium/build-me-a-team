@@ -102,10 +102,10 @@ In the app these are style classes in `Theme/Controls.axaml`:
 | Component | Class | Use |
 |---|---|---|
 | Primary button | `Button.primary` | The main action; Continue |
-| Secondary button | `Button.secondary` | Reject, Cancel, Compare |
+| Secondary button | `Button.secondary` (also `ToggleButton.secondary`) | Reject, Cancel, Compare; tools drawn over a map or picture, so they stay readable |
 | Button on chrome | `Button.on-chrome` | Buttons in the top bar and hero cards |
 | Amber button | `Button.amber` | Only to answer something waiting on the player |
-| Smaller and icon-only buttons | `.sm`, `.icon` | Add to any button. Icon buttons need a tooltip |
+| Smaller and icon-only buttons | `.sm`, `.icon` | Add to any button (`.sm` also to a `ToggleButton`). Icon buttons need a tooltip |
 | Card | `Border.card` | Every panel on paper |
 | Hero | `Border.hero` | A chrome-coloured feature card, such as the next match |
 | Stat tile | `Border.tile` | A big number with a caption |
