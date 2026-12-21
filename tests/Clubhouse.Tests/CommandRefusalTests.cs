@@ -1,7 +1,5 @@
-using Clubhouse.Core.Clubs;
 using Clubhouse.Core.Domain;
 using Clubhouse.Core.Generation;
-using Clubhouse.Core.Match;
 using Clubhouse.Core.Sessions;
 
 namespace Clubhouse.Tests;
