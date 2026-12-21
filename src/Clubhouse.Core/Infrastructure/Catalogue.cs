@@ -322,7 +322,7 @@ public sealed class Catalogue
         // Every division's starting ground must meet its own prerequisites.
         for (int tier = 1; tier <= Facilities.Select(f => f.Start?.Count ?? 0).DefaultIfEmpty(0).Max(); tier++)
             foreach (var f in Facilities.Where(f => f.Levels is { Count: > 0 } && f.Start is { Count: > 0 }))
-                for (int level = 1; level <= f.StartLevel(tier); level++)
+                for (int level = 1; level <= Math.Min(f.StartLevel(tier), f.Levels.Count); level++) // a start above the top is reported above
                     foreach (var n in f.Level(level).Needs)
                         if (byKey.TryGetValue(n.Key, out var need) && need.Start is { Count: > 0 } && need.StartLevel(tier) < n.Level)
                             problems.Add($"In division {tier}, '{f.Key}' starts at level {f.StartLevel(tier)} but '{n.Key}' starts below level {n.Level}.");

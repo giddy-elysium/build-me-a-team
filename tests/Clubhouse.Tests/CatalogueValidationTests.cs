@@ -59,6 +59,7 @@ public sealed class CatalogueValidationTests
         ["facility with no starting levels"] = (() => Valid(facilities: [Fac("gym") with { Start = [] }]), "has no starting levels"),
         ["facility with null starting levels"] = (() => Valid(facilities: [Fac("gym") with { Start = null! }]), "has no starting levels"),
         ["facility starting below zero"] = (() => Valid(facilities: [Fac("gym", "pitch", 3, 1, -1)]), "starts at a level it doesn't have"),
+        ["facility starting above its top"] = (() => Valid(facilities: [Fac("gym", "pitch", 3, 1, 4)]), "starts at a level it doesn't have"),
         ["site limit below zero"] = (() => Valid(facilities: [Fac("gym", "training") with { SiteLimit = -1 }]), "room at the stadium for a level it doesn't have"),
         ["site limit above its top"] = (() => Valid(facilities: [Fac("gym", "training") with { SiteLimit = 4 }]), "room at the stadium for a level it doesn't have"),
         ["site limit at the stadium"] = (() => Valid(facilities: [Fac("gym", "media") with { SiteLimit = 2 }]), "is at the stadium, so it can't need a training ground"),
